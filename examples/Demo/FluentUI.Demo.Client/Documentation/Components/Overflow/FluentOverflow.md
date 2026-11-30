@@ -24,10 +24,14 @@ Then refresh the page to see the difference between this example and the one abo
 This example shows a fully customized More button and tooltip content, and includes add/remove actions to demonstrate dynamic overflow recalculation.
 {{ OverflowCustomExample }}
 
-The following example uses a `FluentPopover` to display the overflowed items. Clicking the custom More button toggles the value bound to the popover's `Opened` parameter. 
+The following example uses a `FluentPopover` to display the overflowed items. Clicking the custom More button toggles the value bound to the popover's `Opened` parameter.
 If you do not define a `MoreTemplate`, use `FluentOverflow.OnMoreClick` to handle clicks on the default More button instead.
 
 {{ OverflowCustomPopupExample }}
+
+Here we use an `OverflowTemplate` to display the overflowed items in a `FluentPopover`. We use the `OnMoreClick` event to toggle the popover's `Opened` parameter. The `OverflowContext<TItem>` passed to the template provides the `IdMoreButton` property to anchor the popover to the More button.
+
+{{ OverflowDefaultPopupExample.razor}}
 
 ## Selector-based overflow
 
@@ -41,6 +45,8 @@ Supply `Items` to render source objects through `ItemTemplate`, whose context is
 In this mode, `MaxRenderedItems="20"` renders only the first 20 source items for browser measurement. All remaining source items are pre-overflowed, even when those first 20 fit. The limit is a hard rendering ceiling, not a batch size. Values less than or equal to zero render all source items.
 
 `MoreTemplate` and `OverflowTemplate` receive an `OverflowContext<TItem>`. Its `Items` property contains all overflowed source objects in source order, including those never rendered. `OverflowCount` includes these omitted items, and `IdMoreButton` anchors a custom popup. `ItemsOverflow` and `OnOverflowRaised` continue to expose measured DOM records (`Id`, `Text`, `Index`); use `overflow.Items` for the complete typed collection.
+
+A custom `MoreTemplate` is rendered directly as a trigger child. Set `slot="trigger"` on its root element and use `IdMoreButton` for the popup or tooltip anchor.
 
 Without an `OverflowTemplate`, the default tooltip lists all overflowed items as text. Use `ItemText` to select a display property for complex objects. With a custom template, use LINQ operators such as `Take` to limit the rendered overflow content. Use `OnMoreClick` to open a custom popup from the default badge without supplying a `MoreTemplate`. Keep the `FluentPopover` mounted and conditionally render its item content when opened; this lets the popover connect to the DOM before opening while avoiding early creation of its item components.
 

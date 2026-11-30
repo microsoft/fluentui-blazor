@@ -1,4 +1,4 @@
-<FluentOverflow TItem="string" @ref="_overflow"
+﻿<FluentOverflow TItem="string" @ref="_overflow"
                 Id="@($"test-overflow-{Index}")"
                 Class="@OverflowClass"
                 Style="@OverflowStyle"
@@ -18,7 +18,7 @@
         }
     </ChildContent>
     <MoreTemplate Context="overflow">
-        <span class="overflow-indicator">+@overflow.OverflowCount</span>
+        <span slot="trigger" class="overflow-indicator">+@overflow.OverflowCount</span>
     </MoreTemplate>
     <OverflowTemplate Context="overflow" />
 </FluentOverflow>

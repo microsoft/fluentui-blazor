@@ -1,0 +1,42 @@
+﻿<div class="resizable-horizontal">
+    <FluentOverflow TItem="string"
+                    OnMoreClick="@(() => _opened = !_opened)">
+        <ChildContent>
+            @foreach (var item in Items)
+            {
+                <FluentBadge>@item</FluentBadge>
+            }
+        </ChildContent>
+
+        <OverflowTemplate>
+            <FluentPopover AnchorId="@context.IdMoreButton"
+                           @bind-Opened="_opened">
+                @if (_opened)
+                {
+                    @foreach (var item in context.ItemsOverflow)
+                    {
+                        <div>@item.Text</div>
+                    }
+                }
+            </FluentPopover>
+        </OverflowTemplate>
+    </FluentOverflow>
+</div>
+
+<style>
+    .resizable-horizontal {
+        background-color: var(--colorNeutralBackground4);
+        overflow: auto;
+        resize: horizontal;
+        padding: 10px;
+        min-width: 60px;
+    }
+</style>
+
+@code {
+    private bool _opened;
+    static string[] Items = new[] { "Blazor", "Aspire", "Microsoft", ".NET",
+                                    "WinUI", "WinForms", "MAUI", "Fluent", "GitHub",
+                                    "Office 365", "Installation", "Azure", "DevOps", "NuGet" };
+
+}

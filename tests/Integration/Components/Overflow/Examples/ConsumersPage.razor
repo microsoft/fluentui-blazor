@@ -1,4 +1,4 @@
-@page "/overflow/consumers"
+﻿@page "/overflow/consumers"
 
 <HeadContent>
     <link rel="stylesheet" href="_content/Microsoft.FluentUI.AspNetCore.Components/Microsoft.FluentUI.AspNetCore.Components.bundle.scp.css" />
@@ -50,7 +50,7 @@
             <span id="@($"behavior-item-{index}")" class="managed" style="width: 70px;">Item @index</span>
         }
     </ChildContent>
-    <MoreTemplate Context="overflow"><span id="custom-count">+@overflow.OverflowCount</span></MoreTemplate>
+    <MoreTemplate Context="overflow"><span slot="trigger" id="custom-count">+@overflow.OverflowCount</span></MoreTemplate>
 </FluentOverflow>
 
 <FluentOverflow TItem="string" Id="priority-overflow"

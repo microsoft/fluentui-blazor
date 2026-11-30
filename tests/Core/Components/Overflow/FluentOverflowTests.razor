@@ -61,7 +61,7 @@
         var cut = Render(@<FluentOverflow TItem="ResourceUrl" Id="overflow" Items="@items" MaxRenderedItems="10"
                                          OnOverflowRaised="@(values => raisedItems = values)">
             <ItemTemplate Context="url"><FluentBadge>@url.DisplayName</FluentBadge></ItemTemplate>
-            <MoreTemplate Context="overflow"><span id="count">@overflow.OverflowCount</span></MoreTemplate>
+            <MoreTemplate Context="overflow"><span slot="trigger" id="count">@overflow.OverflowCount</span></MoreTemplate>
             <OverflowTemplate Context="overflow">
                 @{ templateContext = overflow; }
                 <div id="overflow-items" data-anchor="@overflow.IdMoreButton">
@@ -269,7 +269,7 @@
                     <span class="managed">Item @index</span>
                 }
             </ChildContent>
-            <MoreTemplate><output>@context.OverflowCount</output></MoreTemplate>
+            <MoreTemplate><output slot="trigger">@context.OverflowCount</output></MoreTemplate>
             <OverflowTemplate>
                 @foreach (var item in context.ItemsOverflow)
                 {
@@ -306,7 +306,7 @@
     {
         var cut = Render(@<FluentOverflow TItem="string" Id="overflow">
             <ChildContent><span>Initial content</span></ChildContent>
-            <MoreTemplate><FluentButton>+@context.OverflowCount</FluentButton></MoreTemplate>
+            <MoreTemplate><FluentButton slot="trigger">+@context.OverflowCount</FluentButton></MoreTemplate>
             <OverflowTemplate>
                 <FluentTooltip Anchor="@context.IdMoreButton" UseTooltipService="false">
                     @foreach (var item in context.ItemsOverflow)
@@ -326,13 +326,13 @@
             OverflowCount = 1,
         });
 
-        Assert.Equal("+1", cut.Find("#overflow-more fluent-button").TextContent.Trim());
+        Assert.Equal("+1", cut.Find("[slot='trigger']").TextContent.Trim());
         Assert.Equal("Second", cut.Find(".overflow-record").TextContent);
 
         overflow.Render(parameters => parameters.Add(component => component.ChildContent,
             builder => builder.AddMarkupContent(0, "<span>Updated content</span>")));
 
-        Assert.Equal("+1", cut.Find("#overflow-more fluent-button").TextContent.Trim());
+        Assert.Equal("+1", cut.Find("[slot='trigger']").TextContent.Trim());
         Assert.Equal("Second", cut.Find(".overflow-record").TextContent);
     }
 
@@ -360,10 +360,10 @@
         var cut = Render(@<FluentOverflow TItem="string" Id="overflow"><span>Item</span></FluentOverflow>);
         var host = cut.Find("fluent-overflow");
 
-        var status = cut.Find("[overflow-status]");
+        var status = cut.Find(".visually-hidden[role='status']");
         Assert.Equal("status", status.GetAttribute("role"));
-        Assert.Equal("polite", status.GetAttribute("aria-live"));
-        Assert.Equal("true", status.GetAttribute("aria-atomic"));
+        Assert.False(status.HasAttribute("aria-live"));
+        Assert.False(status.HasAttribute("aria-atomic"));
         Assert.Empty(status.TextContent);
 
         await host.TriggerEventAsync("onoverflowchange", new OverflowChangedEventArgs
@@ -373,7 +373,7 @@
             OverflowCount = 1,
         });
 
-        Assert.Equal(IFluentLocalizer.GetDefault("Overflow_StatusItemCount", 1), cut.Find("[overflow-status]").TextContent);
+        Assert.Equal(IFluentLocalizer.GetDefault("Overflow_StatusItemCount", 1), cut.Find(".visually-hidden[role='status']").TextContent);
 
         await host.TriggerEventAsync("onoverflowchange", new OverflowChangedEventArgs
         {
@@ -382,11 +382,11 @@
             OverflowCount = 0,
         });
 
-        Assert.Equal(IFluentLocalizer.GetDefault("Overflow_StatusNoItems"), cut.Find("[overflow-status]").TextContent);
+        Assert.Equal(IFluentLocalizer.GetDefault("Overflow_StatusNoItems"), cut.Find(".visually-hidden[role='status']").TextContent);
     }
 
     [Fact]
-    public void FluentOverflow_DefaultMoreAction_InvokesCallbackForClickAndKeyboard()
+    public void FluentOverflow_DefaultMoreAction_InvokesCallbackForClick()
     {
         var invocationCount = 0;
         var cut = Render(@<FluentOverflow TItem="string" Id="overflow" OnMoreClick="@(() => invocationCount++)">
@@ -394,14 +394,12 @@
         </FluentOverflow>);
         var trigger = cut.Find("#overflow-more");
 
-        Assert.Equal("button", trigger.GetAttribute("role"));
-        Assert.Equal("0", trigger.GetAttribute("tabindex"));
+        Assert.Equal("button", trigger.TagName, ignoreCase: true);
+        Assert.Equal("button", trigger.GetAttribute("type"));
+        Assert.Equal("dialog", trigger.GetAttribute("aria-haspopup"));
         trigger.Click();
-        trigger.KeyDown("Enter");
-        trigger.KeyDown(" ");
-        trigger.KeyDown("Escape");
 
-        Assert.Equal(3, invocationCount);
+        Assert.Equal(1, invocationCount);
     }
 
     [Fact]
@@ -419,13 +417,13 @@
     {
         var invocationCount = 0;
         var cut = Render(@<FluentOverflow TItem="string" Id="overflow" OnMoreClick="@(() => invocationCount++)">
-            <MoreTemplate><button>Custom</button></MoreTemplate>
+            <MoreTemplate><button slot="trigger">Custom</button></MoreTemplate>
         </FluentOverflow>);
-        var trigger = cut.Find("#overflow-more");
+        var trigger = cut.Find("[slot='trigger']");
 
         Assert.False(trigger.HasAttribute("role"));
         Assert.False(trigger.HasAttribute("tabindex"));
-        trigger.KeyDown("Enter");
+        Assert.False(trigger.HasAttribute("aria-label"));
         Assert.Equal(0, invocationCount);
     }
 

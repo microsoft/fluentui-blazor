@@ -172,6 +172,10 @@ public class FluentOverflowTests : FluentPlaywrightBaseTest
         await Assertions.Expect(host.Locator("#custom-count")).ToHaveTextAsync($"+{hiddenCount}");
         await host.Locator("[slot='trigger']").HoverAsync();
         await Assertions.Expect(page.Locator("fluent-tooltip[anchor='behavior-overflow-more']")).ToContainTextAsync("Item 5");
+
+        var describedBy = await host.Locator("[slot='trigger']").GetAttributeAsync("aria-describedby");
+        var describedIds = describedBy?.Split(' ', StringSplitOptions.RemoveEmptyEntries) ?? [];
+        Assert.DoesNotContain(describedIds, id => id.StartsWith("tooltip-", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -234,7 +238,12 @@ public class FluentOverflowTests : FluentPlaywrightBaseTest
         await trigger.FocusAsync();
         await trigger.PressAsync("Enter");
         await Assertions.Expect(popup).ToBeVisibleAsync();
-        await trigger.ClickAsync();
+        await page.Keyboard.PressAsync("Escape");
         await Assertions.Expect(popup).ToBeHiddenAsync();
+
+        var scrollTop = await page.EvaluateAsync<int>("() => window.scrollY");
+        await trigger.PressAsync("Space");
+        await Assertions.Expect(popup).ToBeVisibleAsync();
+        Assert.Equal(scrollTop, await page.EvaluateAsync<int>("() => window.scrollY"));
     }
 }
