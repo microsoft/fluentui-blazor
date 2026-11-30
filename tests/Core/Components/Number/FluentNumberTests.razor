@@ -1,4 +1,5 @@
-﻿@using Xunit;
+﻿@using Microsoft.FluentUI.AspNetCore.Components.Extensions
+@using Xunit;
 @inherits FluentUITestContext
 @code
 {
@@ -53,6 +54,22 @@
 
         // Assert
         cut.Verify();
+    }
+
+    [Theory]
+    [InlineData(TextInputSize.Small)]
+    [InlineData(TextInputSize.Medium)]
+    [InlineData(TextInputSize.Large)]
+    [InlineData(null)]
+    public void FluentNumber_Size(TextInputSize? size)
+    {
+        // Arrange and Act
+        var cut = Render(@<FluentNumberInput TValue="int" Size="@size" />);
+
+        // Assert - the styles of the step buttons select on the control-size attribute of the input
+        var input = cut.Find("fluent-text-input");
+        Assert.Equal(size.ToAttributeValue(), input.GetAttribute("control-size"));
+        Assert.NotNull(cut.Find("div[button-step='up']"));
     }
 
     [Fact]
