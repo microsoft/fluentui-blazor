@@ -50,7 +50,7 @@
             <span id="@($"behavior-item-{index}")" class="managed" style="width: 70px;">Item @index</span>
         }
     </ChildContent>
-    <MoreTemplate Context="overflow"><span slot="trigger" id="custom-count">+@overflow.OverflowCount</span></MoreTemplate>
+    <MoreTemplate Context="overflow"><span slot="trigger" id="@overflow.IdMoreButton">+@overflow.OverflowCount</span></MoreTemplate>
 </FluentOverflow>
 
 <FluentOverflow TItem="string" Id="priority-overflow"
@@ -72,11 +72,14 @@
 <button data-testid="resize-bounded" @onclick="@(() => _boundedNarrow = !_boundedNarrow)">Resize bounded overflow</button>
 <FluentOverflow TItem="int" Id="bounded-overflow" Items="@(Enumerable.Range(0, 100))" MaxRenderedItems="10"
                 OnMoreClick="@(() => _boundedOpened = !_boundedOpened)"
+                MoreAriaHasPopup="dialog"
+                MoreAriaExpanded="@_boundedOpened"
+                MoreAriaControls="bounded-overflow-popup"
                 Style="@($"width: {(_boundedNarrow ? 180 : 400)}px; --fluent-overflow-gap: 0px;")">
     <ItemTemplate Context="item"><span class="bounded-item" style="width: 40px; flex: none;">@item</span></ItemTemplate>
     <OverflowTemplate Context="overflow">
         <output id="bounded-count">@overflow.OverflowCount</output>
-        <FluentPopover AnchorId="@overflow.IdMoreButton" @bind-Opened="_boundedOpened">
+        <FluentPopover Id="bounded-overflow-popup" AnchorId="@overflow.IdMoreButton" @bind-Opened="_boundedOpened">
             @if (_boundedOpened)
             {
                 @foreach (var item in overflow.Items)

@@ -1,6 +1,9 @@
 ﻿<div class="resizable-horizontal">
     <FluentOverflow TItem="string"
-                    OnMoreClick="@(() => _opened = !_opened)">
+                    OnMoreClick="@(() => _opened = !_opened)"
+                    MoreAriaHasPopup="dialog"
+                    MoreAriaExpanded="@_opened"
+                    MoreAriaControls="overflow-default-popup">
         <ChildContent>
             @foreach (var item in Items)
             {
@@ -9,7 +12,8 @@
         </ChildContent>
 
         <OverflowTemplate>
-            <FluentPopover AnchorId="@context.IdMoreButton"
+            <FluentPopover Id="overflow-default-popup"
+                           AnchorId="@context.IdMoreButton"
                            @bind-Opened="_opened">
                 @if (_opened)
                 {

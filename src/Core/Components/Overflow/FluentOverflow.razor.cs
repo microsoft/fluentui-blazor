@@ -79,6 +79,27 @@ public partial class FluentOverflow<TItem> : FluentComponentBase
     public EventCallback<MouseEventArgs> OnMoreClick { get; set; }
 
     /// <summary>
+    /// Gets or sets the value for the default more button's <c>aria-haspopup</c> attribute.
+    /// This parameter is not applied to <see cref="MoreTemplate"/> content.
+    /// </summary>
+    [Parameter]
+    public string? MoreAriaHasPopup { get; set; }
+
+    /// <summary>
+    /// Gets or sets the value for the default more button's <c>aria-expanded</c> attribute.
+    /// This parameter is not applied to <see cref="MoreTemplate"/> content.
+    /// </summary>
+    [Parameter]
+    public bool? MoreAriaExpanded { get; set; }
+
+    /// <summary>
+    /// Gets or sets the value for the default more button's <c>aria-controls</c> attribute.
+    /// This parameter is not applied to <see cref="MoreTemplate"/> content.
+    /// </summary>
+    [Parameter]
+    public string? MoreAriaControls { get; set; }
+
+    /// <summary>
     /// Gets or sets the orientation of the items flow.
     /// </summary>
     [Parameter]

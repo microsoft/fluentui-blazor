@@ -48,6 +48,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.Overflow {
     private readonly menuSlot: HTMLSlotElement;
     private controller?: OverflowController;
     private customTriggerDescriptionObserver?: MutationObserver;
+    private tooltipDescriptionDocumentObserver?: MutationObserver;
     private lastPresentedCount = '';
 
     /** Creates the shadow DOM and caches its layout elements. */
@@ -151,6 +152,8 @@ export namespace Microsoft.FluentUI.Blazor.Components.Overflow {
       this.setDefaultAttributes();
       this.customTriggerDescriptionObserver?.disconnect();
       this.customTriggerDescriptionObserver = undefined;
+      this.tooltipDescriptionDocumentObserver?.disconnect();
+      this.tooltipDescriptionDocumentObserver = undefined;
       this.triggerSlot.addEventListener('slotchange', this.handleCustomizationSlotChange);
       this.menuSlot.addEventListener('slotchange', this.handleCustomizationSlotChange);
       this.addEventListener('toggle', this.handleTooltipToggle, true);
@@ -233,6 +236,8 @@ export namespace Microsoft.FluentUI.Blazor.Components.Overflow {
       this.controller = undefined;
       this.customTriggerDescriptionObserver?.disconnect();
       this.customTriggerDescriptionObserver = undefined;
+      this.tooltipDescriptionDocumentObserver?.disconnect();
+      this.tooltipDescriptionDocumentObserver = undefined;
       this.triggerSlot.removeEventListener('slotchange', this.handleCustomizationSlotChange);
       this.menuSlot.removeEventListener('slotchange', this.handleCustomizationSlotChange);
       this.removeEventListener('toggle', this.handleTooltipToggle, true);
@@ -310,18 +315,60 @@ export namespace Microsoft.FluentUI.Blazor.Components.Overflow {
     private syncCustomTriggerTooltipDescription(trigger: Element | undefined, menu: Element | undefined): void {
       this.customTriggerDescriptionObserver?.disconnect();
       this.customTriggerDescriptionObserver = undefined;
+      this.tooltipDescriptionDocumentObserver?.disconnect();
+      this.tooltipDescriptionDocumentObserver = undefined;
 
-      if (!trigger || menu?.localName !== 'fluent-tooltip' || trigger.classList.contains('fluent-overflow-more')) {
+      if (!trigger || trigger.classList.contains('fluent-overflow-more')) {
         return;
       }
 
-      const removeDescription = (): void => this.removeTooltipDescription(trigger, menu);
+      const tooltip = menu?.localName === 'fluent-tooltip'
+        ? menu
+        : this.findTooltipByAnchor(trigger);
+      if (!tooltip) {
+        const observeTooltipRendering = (): void => {
+          const renderedTooltip = this.findTooltipByAnchor(trigger);
+          if (renderedTooltip) {
+            this.tooltipDescriptionDocumentObserver?.disconnect();
+            this.tooltipDescriptionDocumentObserver = undefined;
+
+            const removeDescription = (): void => this.removeTooltipDescription(trigger, renderedTooltip);
+            removeDescription();
+            this.customTriggerDescriptionObserver = new MutationObserver(removeDescription);
+            this.customTriggerDescriptionObserver.observe(trigger, {
+              attributes: true,
+              attributeFilter: ['aria-describedby'],
+            });
+          }
+        };
+        this.tooltipDescriptionDocumentObserver = new MutationObserver(observeTooltipRendering);
+        this.tooltipDescriptionDocumentObserver.observe(document, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ['anchor', 'id'],
+        });
+        return;
+      }
+
+      const removeDescription = (): void => this.removeTooltipDescription(trigger, tooltip);
       removeDescription();
       this.customTriggerDescriptionObserver = new MutationObserver(removeDescription);
       this.customTriggerDescriptionObserver.observe(trigger, {
         attributes: true,
         attributeFilter: ['aria-describedby'],
       });
+    }
+
+    /** Finds a Razor-rendered tooltip whose anchor is the custom trigger. */
+    private findTooltipByAnchor(trigger: Element): Element | undefined {
+      const triggerId = trigger.id;
+      if (!triggerId) {
+        return undefined;
+      }
+
+      return Array.from(document.getElementsByTagName('fluent-tooltip'))
+        .find((tooltip) => tooltip.getAttribute('anchor') === triggerId);
     }
 
     /** Removes package-managed tooltip IDs from custom trigger descriptions. */
@@ -340,7 +387,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.Overflow {
         .split(/\s+/)
         .filter((id) => id !== tooltip.id);
       if (ids.length) {
-        trigger.setAttribute('aria-describedby', ids.join(' '));
+        this.setAttributeIfChanged(trigger, 'aria-describedby', ids.join(' '));
       } else {
         trigger.removeAttribute('aria-describedby');
       }

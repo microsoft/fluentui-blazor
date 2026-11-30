@@ -396,10 +396,34 @@
 
         Assert.Equal("button", trigger.TagName, ignoreCase: true);
         Assert.Equal("button", trigger.GetAttribute("type"));
-        Assert.Equal("dialog", trigger.GetAttribute("aria-haspopup"));
+        Assert.False(trigger.HasAttribute("aria-haspopup"));
+        Assert.False(trigger.HasAttribute("aria-expanded"));
+        Assert.False(trigger.HasAttribute("aria-controls"));
         trigger.Click();
 
         Assert.Equal(1, invocationCount);
+    }
+
+    [Fact]
+    public void FluentOverflow_DefaultMoreAction_RendersConfiguredAriaAttributes()
+    {
+        var cut = Render(@<FluentOverflow TItem="string" Id="overflow" OnMoreClick="@(() => { })"
+                                         MoreAriaHasPopup="dialog" MoreAriaExpanded="true" MoreAriaControls="popup-id">
+            <span>Item</span>
+        </FluentOverflow>);
+
+        var trigger = cut.Find("#overflow-more");
+        Assert.Equal("dialog", trigger.GetAttribute("aria-haspopup"));
+        Assert.Equal("true", trigger.GetAttribute("aria-expanded"));
+        Assert.Equal("popup-id", trigger.GetAttribute("aria-controls"));
+
+        cut.FindComponent<FluentOverflow<string>>().Render(parameters => parameters
+            .Add(component => component.MoreAriaExpanded, false)
+            .Add(component => component.MoreAriaControls, null));
+
+        trigger = cut.Find("#overflow-more");
+        Assert.Equal("false", trigger.GetAttribute("aria-expanded"));
+        Assert.False(trigger.HasAttribute("aria-controls"));
     }
 
     [Fact]
@@ -410,13 +434,15 @@
 
         Assert.Equal("0", trigger.GetAttribute("tabindex"));
         Assert.False(trigger.HasAttribute("role"));
+        Assert.False(trigger.HasAttribute("aria-haspopup"));
     }
 
     [Fact]
     public void FluentOverflow_CustomMoreTemplate_DoesNotInvokeDefaultAction()
     {
         var invocationCount = 0;
-        var cut = Render(@<FluentOverflow TItem="string" Id="overflow" OnMoreClick="@(() => invocationCount++)">
+        var cut = Render(@<FluentOverflow TItem="string" Id="overflow" OnMoreClick="@(() => invocationCount++)"
+                                         MoreAriaHasPopup="dialog" MoreAriaExpanded="true" MoreAriaControls="popup-id">
             <MoreTemplate><button slot="trigger">Custom</button></MoreTemplate>
         </FluentOverflow>);
         var trigger = cut.Find("[slot='trigger']");
@@ -424,6 +450,9 @@
         Assert.False(trigger.HasAttribute("role"));
         Assert.False(trigger.HasAttribute("tabindex"));
         Assert.False(trigger.HasAttribute("aria-label"));
+        Assert.False(trigger.HasAttribute("aria-haspopup"));
+        Assert.False(trigger.HasAttribute("aria-expanded"));
+        Assert.False(trigger.HasAttribute("aria-controls"));
         Assert.Equal(0, invocationCount);
     }
 

@@ -169,9 +169,11 @@ public class FluentOverflowTests : FluentPlaywrightBaseTest
         await Assertions.Expect(host.Locator("#fixed-item")).ToBeVisibleAsync();
         await Assertions.Expect(host.Locator("#ellipsis-item")).Not.ToHaveAttributeAsync("hidden", "");
         await Assertions.Expect(host.Locator("#unmanaged-item")).ToBeVisibleAsync();
-        await Assertions.Expect(host.Locator("#custom-count")).ToHaveTextAsync($"+{hiddenCount}");
+        await Assertions.Expect(host.Locator("#behavior-overflow-more")).ToHaveTextAsync($"+{hiddenCount}");
         await host.Locator("[slot='trigger']").HoverAsync();
-        await Assertions.Expect(page.Locator("fluent-tooltip[anchor='behavior-overflow-more']")).ToContainTextAsync("Item 5");
+        var tooltip = page.Locator("fluent-tooltip[anchor='behavior-overflow-more']");
+        await Assertions.Expect(tooltip).ToBeVisibleAsync();
+        await Assertions.Expect(tooltip).ToContainTextAsync("Item 5");
 
         var describedBy = await host.Locator("[slot='trigger']").GetAttributeAsync("aria-describedby");
         var describedIds = describedBy?.Split(' ', StringSplitOptions.RemoveEmptyEntries) ?? [];
@@ -225,21 +227,28 @@ public class FluentOverflowTests : FluentPlaywrightBaseTest
         await Assertions.Expect(host.Locator(".bounded-item[hidden]")).ToHaveCountAsync(7);
         await Assertions.Expect(page.Locator("#bounded-count")).ToHaveTextAsync("97");
         var trigger = host.Locator("[slot='trigger']");
+        await Assertions.Expect(trigger).ToHaveAttributeAsync("aria-haspopup", "dialog");
+        await Assertions.Expect(trigger).ToHaveAttributeAsync("aria-expanded", "false");
+        await Assertions.Expect(trigger).ToHaveAttributeAsync("aria-controls", "bounded-overflow-popup");
         var popup = page.Locator("fluent-popover-b[anchor-id='bounded-overflow-more'] [part='dialog']");
         await trigger.ClickAsync();
         await Assertions.Expect(popup).ToBeVisibleAsync();
+        await Assertions.Expect(trigger).ToHaveAttributeAsync("aria-expanded", "true");
         await Assertions.Expect(page.Locator(".bounded-popup-item")).ToHaveCountAsync(97);
         await Assertions.Expect(page.Locator(".bounded-popup-item").Last).ToHaveTextAsync("99");
         await Assertions.Expect(host.Locator(".bounded-item")).ToHaveCountAsync(10);
 
         await page.Keyboard.PressAsync("Escape");
         await Assertions.Expect(popup).ToBeHiddenAsync();
+        await Assertions.Expect(trigger).ToHaveAttributeAsync("aria-expanded", "false");
         await Assertions.Expect(page.Locator(".bounded-popup-item")).ToHaveCountAsync(0);
         await trigger.FocusAsync();
         await trigger.PressAsync("Enter");
         await Assertions.Expect(popup).ToBeVisibleAsync();
+        await Assertions.Expect(trigger).ToHaveAttributeAsync("aria-expanded", "true");
         await page.Keyboard.PressAsync("Escape");
         await Assertions.Expect(popup).ToBeHiddenAsync();
+        await Assertions.Expect(trigger).ToHaveAttributeAsync("aria-expanded", "false");
 
         var scrollTop = await page.EvaluateAsync<int>("() => window.scrollY");
         await trigger.PressAsync("Space");

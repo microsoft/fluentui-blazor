@@ -46,7 +46,9 @@ In this mode, `MaxRenderedItems="20"` renders only the first 20 source items for
 
 `MoreTemplate` and `OverflowTemplate` receive an `OverflowContext<TItem>`. Its `Items` property contains all overflowed source objects in source order, including those never rendered. `OverflowCount` includes these omitted items, and `IdMoreButton` anchors a custom popup. `ItemsOverflow` and `OnOverflowRaised` continue to expose measured DOM records (`Id`, `Text`, `Index`); use `overflow.Items` for the complete typed collection.
 
-A custom `MoreTemplate` is rendered directly as a trigger child. Set `slot="trigger"` on its root element and use `IdMoreButton` for the popup or tooltip anchor.
+When the default more button opens popup content through `OnMoreClick`, `MoreAriaHasPopup`, `MoreAriaExpanded`, and `MoreAriaControls` describe that relationship to assistive technologies. These parameters are optional and apply only to the default more button; custom `MoreTemplate` content owns its ARIA attributes.
+
+A custom `MoreTemplate` is rendered directly as a trigger child. Set `slot="trigger"` and `Id="@context.IdMoreButton"` on the root element. Use the same `IdMoreButton` value for a popup or tooltip anchor. The trigger slot is excluded from overflow measurement.
 
 Without an `OverflowTemplate`, the default tooltip lists all overflowed items as text. Use `ItemText` to select a display property for complex objects. With a custom template, use LINQ operators such as `Take` to limit the rendered overflow content. Use `OnMoreClick` to open a custom popup from the default badge without supplying a `MoreTemplate`. Keep the `FluentPopover` mounted and conditionally render its item content when opened; this lets the popover connect to the DOM before opening while avoiding early creation of its item components.
 

@@ -30,7 +30,9 @@
                 style="@MoreButtonStyleValue"
                 slot="trigger"
                 type="button"
-                aria-haspopup="dialog"
+                aria-haspopup="@MoreAriaHasPopup"
+                aria-expanded="@(MoreAriaExpanded?.ToString().ToLowerInvariant())"
+                aria-controls="@MoreAriaControls"
                 @onclick="OnMoreClick">
             <FluentBadge Appearance="BadgeAppearance.Filled"
                          Style="min-width: 32px; max-width:32px;"
