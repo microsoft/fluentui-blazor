@@ -3,6 +3,7 @@ import type IMaskType from 'imask';
 import type { InputMask } from 'imask';
 import * as FluentUIComponents from '@fluentui/web-components'
 import { ExternalLibraryLoader, Library } from '../../ExternalLibs';
+import { getAriaValueNow, getAriaValueText } from './TextMaskedValue';
 
 /**
  * See the imask docs at: https://github.com/uNmAnNeR/imaskjs
@@ -144,6 +145,10 @@ export namespace Microsoft.FluentUI.Blazor.Components.TextMasked {
         inputElement.removeEventListener('change', inputElement.maskChangeHandler);
         inputElement.maskChangeHandler = undefined;
       }
+      if (inputElement.maskAcceptHandler) {
+        inputElement.mask.off('accept', inputElement.maskAcceptHandler);
+        inputElement.maskAcceptHandler = undefined;
+      }
       if (inputElement.maskKeydownHandler) {
         inputElement.removeEventListener('keydown', inputElement.maskKeydownHandler);
         inputElement.maskKeydownHandler = undefined;
@@ -161,17 +166,25 @@ export namespace Microsoft.FluentUI.Blazor.Components.TextMasked {
       inputElement.mask = IMask(inputElement, maskOptions);
 
       const syncAriaValueNow = () => {
-        const maskedNumber = inputElement.mask as (InputMask & { number?: number }) | undefined;
-        const unmaskedValue = maskedNumber?.unmaskedValue?.trim() ?? '';
-        const numericValue = maskedNumber?.number;
+        const ariaValueNow = getAriaValueNow(inputElement.mask);
 
-        if (unmaskedValue.length === 0 || typeof numericValue !== 'number' || !Number.isFinite(numericValue)) {
+        if (ariaValueNow === null) {
           inputElement.removeAttribute('aria-valuenow');
-          return;
+        } else {
+          inputElement.setAttribute('aria-valuenow', ariaValueNow);
         }
 
-        inputElement.setAttribute('aria-valuenow', Object.is(numericValue, -0) ? '0' : String(numericValue));
+        const ariaValueText = getAriaValueText(inputElement.value);
+        if (ariaValueText === null) {
+          inputElement.removeAttribute('aria-valuetext');
+        } else {
+          inputElement.setAttribute('aria-valuetext', ariaValueText);
+        }
       };
+
+      inputElement.maskAcceptHandler = syncAriaValueNow;
+      inputElement.mask.on('accept', inputElement.maskAcceptHandler);
+      syncAriaValueNow();
 
       // Workaround to update FluentTextInput value
       inputElement.maskInputHandler = () => {
@@ -263,5 +276,6 @@ export namespace Microsoft.FluentUI.Blazor.Components.TextMasked {
     maskChangeHandler?: (event: Event) => void;
     maskChangeObserver?: MutationObserver;
     maskKeydownHandler?: (event: KeyboardEvent) => void;
+    maskAcceptHandler?: (event?: InputEvent) => void;
   }
 }

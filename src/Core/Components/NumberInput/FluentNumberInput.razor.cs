@@ -32,7 +32,6 @@ public partial class FluentNumberInput<TValue> : FluentInputImmediateBase<TValue
 
     private readonly Type UnderlyingType = Nullable.GetUnderlyingType(typeof(TValue)) ?? typeof(TValue);
     private readonly TValue ZeroValue;
-    private string?[]? _lastSpinButtonAccessibilityAttributes;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FluentNumberInput{TValue}"/> class.
@@ -174,44 +173,31 @@ public partial class FluentNumberInput<TValue> : FluentInputImmediateBase<TValue
             {
                 await JSRuntime.InvokeVoidAsync("Microsoft.FluentUI.Blazor.Utilities.Attributes.applyShadowStyle", Element, ":host .control", ControlStyle);
             }
-        }
 
-        await ApplySpinButtonAccessibilityAsync();
+            await ApplySpinButtonAccessibilityAsync();
+        }
 
         await base.OnAfterRenderAsync(firstRender);
     }
 
     private async Task ApplySpinButtonAccessibilityAsync()
     {
-        var attributes = new (string Name, string? Value)[]
+        var attributes = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
-            ("role", "spinbutton"),
-            ("aria-label", GetAriaLabelWithRequired()),
-            ("aria-valuemin", FormatAriaValue(Min)),
-            ("aria-valuemax", FormatAriaValue(Max)),
-            ("aria-valuenow", FormatAriaValue(CurrentValue)),
-            ("aria-readonly", ReadOnly ? "true" : null),
-            ("aria-required", Required == true ? "true" : null),
-            ("aria-disabled", Disabled == true ? "true" : null),
+            ["role"] = "spinbutton",
+            ["aria-label"] = GetAriaLabelWithRequired(),
+            ["aria-valuemin"] = FormatAriaValue(Min),
+            ["aria-valuemax"] = FormatAriaValue(Max),
+            ["aria-readonly"] = ReadOnly ? "true" : null,
+            ["aria-required"] = Required == true ? "true" : null,
+            ["aria-disabled"] = Disabled == true ? "true" : null,
         };
 
-        var attributeNames = attributes.Select(attribute => attribute.Name).ToArray();
-        var attributeValues = attributes.Select(attribute => attribute.Value).ToArray();
-
-        if (_lastSpinButtonAccessibilityAttributes is not null &&
-            attributeValues.SequenceEqual(_lastSpinButtonAccessibilityAttributes))
-        {
-            return;
-        }
-
-        await JSRuntime.InvokeVoidAsync(
+        await JSRuntime.TryInvokeFluentVoidAsync(
             "Microsoft.FluentUI.Blazor.Utilities.Attributes.copyToShadowMultiple",
             Element,
             ".control",
-            attributeNames,
-            attributeValues);
-
-        _lastSpinButtonAccessibilityAttributes = attributeValues;
+            attributes);
     }
 
     /// <summary>

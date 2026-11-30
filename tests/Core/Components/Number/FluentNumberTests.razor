@@ -44,13 +44,13 @@
 
         // Assert
         var input = cut.Find("fluent-text-input");
-        Assert.Equal("spinbutton", input.GetAttribute("role"));
-        Assert.Equal("Quantity", input.GetAttribute("aria-label"));
-        Assert.Equal("10", input.GetAttribute("aria-valuemin"));
-        Assert.Equal("100", input.GetAttribute("aria-valuemax"));
-        Assert.Equal("42", input.GetAttribute("aria-valuenow"));
-        Assert.Equal("polite", input.GetAttribute("aria-live"));
-        Assert.Equal("true", input.GetAttribute("aria-atomic"));
+        Assert.Null(input.GetAttribute("role"));
+        Assert.Null(input.GetAttribute("aria-label"));
+        Assert.Null(input.GetAttribute("aria-valuemin"));
+        Assert.Null(input.GetAttribute("aria-valuemax"));
+        Assert.Null(input.GetAttribute("aria-valuenow"));
+        Assert.Null(input.GetAttribute("aria-live"));
+        Assert.Null(input.GetAttribute("aria-atomic"));
     }
 
     [Fact]
@@ -61,12 +61,12 @@
 
         // Assert
         var input = cut.Find("fluent-text-input");
-        Assert.Equal("spinbutton", input.GetAttribute("role"));
-        Assert.Equal("Quantity, Required", input.GetAttribute("aria-label"));
-        Assert.Equal("42", input.GetAttribute("aria-valuenow"));
-        Assert.Equal("true", input.GetAttribute("aria-readonly"));
-        Assert.Equal("true", input.GetAttribute("aria-required"));
-        Assert.Equal("true", input.GetAttribute("aria-disabled"));
+        Assert.Null(input.GetAttribute("role"));
+        Assert.Null(input.GetAttribute("aria-label"));
+        Assert.Null(input.GetAttribute("aria-valuenow"));
+        Assert.Null(input.GetAttribute("aria-readonly"));
+        Assert.Null(input.GetAttribute("aria-required"));
+        Assert.Null(input.GetAttribute("aria-disabled"));
     }
 
     [Fact]
@@ -81,7 +81,7 @@
     }
 
     [Fact]
-    public void FluentNumber_SpinButtonAccessibility_BatchesOnlyChangedSets()
+    public void FluentNumber_SpinButtonAccessibility_IsCopiedOnlyOnFirstRender()
     {
         // Arrange & Act
         var cut = Render(@<FluentNumberInput TValue="int" Label="Quantity" Value="42" Min="10" Max="100" />);
@@ -94,16 +94,19 @@
         cut.Render();
         Assert.Single(JSInterop.Invocations[identifier]);
 
-        // Changed value: one batched interop
+        // Changed value is synchronized by IMask, not by C#
         number.Render(parameters => parameters.Add(component => component.Value, 43));
-        Assert.Equal(2, JSInterop.Invocations[identifier].Count);
+        Assert.Single(JSInterop.Invocations[identifier]);
 
-        var invocation = JSInterop.Invocations[identifier].Last();
+        var invocation = JSInterop.Invocations[identifier].Single();
         Assert.Equal(".control", invocation.Arguments[1]);
-        var attributeNames = Assert.IsAssignableFrom<IEnumerable<string>>(invocation.Arguments[2]);
-        var attributeValues = Assert.IsAssignableFrom<IEnumerable<string?>>(invocation.Arguments[3]);
-        Assert.Contains("aria-valuenow", attributeNames);
-        Assert.Contains("43", attributeValues);
+        var attributes = Assert.IsAssignableFrom<IReadOnlyDictionary<string, string?>>(invocation.Arguments[2]);
+        Assert.Equal("spinbutton", attributes["role"]);
+        Assert.True(attributes.ContainsKey("aria-label"));
+        Assert.True(attributes.ContainsKey("aria-valuemin"));
+        Assert.True(attributes.ContainsKey("aria-valuemax"));
+        Assert.False(attributes.ContainsKey("aria-valuenow"));
+        Assert.False(attributes.ContainsKey("aria-valuetext"));
     }
 
     [Fact]
