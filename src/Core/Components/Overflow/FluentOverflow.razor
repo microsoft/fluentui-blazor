@@ -10,6 +10,7 @@
                  selector="@(Items is null ? Selector : null)"
                  visible-on-load="@(VisibleOnLoad ? "true" : "false")"
                  pre-overflow-count="@(Items is null ? null : PreOverflowCount)"
+                 discover-tooltip="@(DiscoverTooltip ? "true" : null)"
                  @onoverflowchange="@OnOverflowChangedAsync"
                  @attributes="@AdditionalAttributes">
     @if (Items is null)

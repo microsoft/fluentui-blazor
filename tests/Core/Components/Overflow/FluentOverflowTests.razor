@@ -21,6 +21,18 @@
         var overflow = cut.Find("fluent-overflow");
         Assert.Null(overflow.GetAttribute("max-overflow-items"));
         Assert.Null(overflow.GetAttribute("pre-overflow-count"));
+        Assert.Null(overflow.GetAttribute("discover-tooltip"));
+    }
+
+    [Fact]
+    public void FluentOverflow_DiscoverTooltip_OptInRendersAttribute()
+    {
+        var cut = Render(@<FluentOverflow TItem="string" Id="overflow" DiscoverTooltip="true">
+            <ChildContent><div>Item 1</div></ChildContent>
+            <MoreTemplate Context="overflow"><span slot="trigger">+@overflow.OverflowCount</span></MoreTemplate>
+        </FluentOverflow>);
+
+        Assert.Equal("true", cut.Find("fluent-overflow").GetAttribute("discover-tooltip"));
     }
 
     [Theory]

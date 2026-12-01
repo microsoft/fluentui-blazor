@@ -147,6 +147,13 @@ public partial class FluentOverflow<TItem> : FluentComponentBase
     public bool UseTooltipService { get; set; }
 
     /// <summary>
+    /// Gets or sets whether custom triggers should discover tooltip elements rendered after the overflow component.
+    /// This requires the trigger to have an ID. Defaults to <see langword="false"/>.
+    /// </summary>
+    [Parameter]
+    public bool DiscoverTooltip { get; set; }
+
+    /// <summary>
     /// Event raised when overflow items change.
     /// </summary>
     [Parameter]

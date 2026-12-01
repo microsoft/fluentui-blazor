@@ -40,6 +40,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.Overflow {
       'selector',
       'threshold',
       'visible-on-load',
+      'discover-tooltip',
     ];
 
     private readonly container: HTMLElement;
@@ -144,6 +145,11 @@ export namespace Microsoft.FluentUI.Blazor.Components.Overflow {
     /** Controls whether the component is visible before its first layout completes. */
     set visibleOnLoad(value: boolean) {
       this.setAttribute('visible-on-load', String(value));
+    }
+
+    /** Whether late sibling tooltip discovery is enabled for a custom trigger. */
+    get discoverTooltip(): boolean {
+      return this.getAttribute('discover-tooltip') === 'true';
     }
 
     /** Starts overflow management when the element enters the document. */
@@ -318,14 +324,14 @@ export namespace Microsoft.FluentUI.Blazor.Components.Overflow {
       this.tooltipDescriptionDocumentObserver?.disconnect();
       this.tooltipDescriptionDocumentObserver = undefined;
 
-      if (!trigger || trigger.classList.contains('fluent-overflow-more')) {
+      if (!trigger || !trigger.id || trigger.classList.contains('fluent-overflow-more')) {
         return;
       }
 
       const tooltip = menu?.localName === 'fluent-tooltip'
         ? menu
         : this.findTooltipByAnchor(trigger);
-      if (!tooltip) {
+      if (!tooltip && this.discoverTooltip) {
         const observeTooltipRendering = (): void => {
           const renderedTooltip = this.findTooltipByAnchor(trigger);
           if (renderedTooltip) {
@@ -348,6 +354,10 @@ export namespace Microsoft.FluentUI.Blazor.Components.Overflow {
           attributes: true,
           attributeFilter: ['anchor', 'id'],
         });
+        return;
+      }
+
+      if (!tooltip) {
         return;
       }
 
