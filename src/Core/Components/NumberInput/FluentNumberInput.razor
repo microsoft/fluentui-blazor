@@ -9,6 +9,7 @@
                        appearance="@Appearance.ToAttributeValue()"
                        autocomplete="off"
                        autofocus="@Autofocus"
+                       aria-label="@AriaLabel"
                        disabled="@Disabled"
                        id="@Id"
                        inputmode="numeric"
@@ -25,7 +26,6 @@
                        @onchange="@ChangeHandlerAsync"
                        @ontextimmediate="@InputHandlerAsync"
                        @attributes="AdditionalAttributes">
-
         @if (StartTemplate != null)
         {
             <div slot="@FluentSlot.Start">
