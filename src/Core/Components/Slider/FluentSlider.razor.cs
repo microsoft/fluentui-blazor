@@ -117,7 +117,12 @@ public partial class FluentSlider<[DynamicallyAccessedMembers(DynamicallyAccesse
     {
         if (firstRender)
         {
-            await JSRuntime.TryInvokeFluentVoidAsync("Microsoft.FluentUI.Blazor.Utilities.Attributes.syncAriaValueNow", Element);
+            await JSRuntime.TryInvokeFluentVoidAsync(
+                "Microsoft.FluentUI.Blazor.Utilities.Attributes.syncAttributeFromProperty",
+                Element,
+                "aria-valuenow",
+                "value",
+                new[] { "input", "change" });
         }
 
         await base.OnAfterRenderAsync(firstRender);

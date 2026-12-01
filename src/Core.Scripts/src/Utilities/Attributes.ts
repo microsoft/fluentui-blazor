@@ -104,6 +104,54 @@ export namespace Microsoft.FluentUI.Blazor.Utilities.Attributes {
     return reportValidityMethod.call(element);
   }
 
+ 
+  /**
+   * Synchronizes an HTML attribute with a property whenever one of the supplied events occurs.
+   * @param elementOrId The element or its ID.
+   * @param attributeName The HTML attribute to synchronize.
+   * @param propertyName The JavaScript property whose value is copied to the attribute.
+   * @param eventNames The events that trigger synchronization.
+   * @returns True if synchronization was initialized, false if it was already initialized or the element was not found.
+   */
+  export function syncAttributeFromProperty(
+    elementOrId: HTMLElement | string,
+    attributeName: string,
+    propertyName: string,
+    eventNames: string[] = []): boolean {
+
+    if (eventNames.length === 0) {
+      return false;
+    }
+
+    const element = typeof elementOrId === 'string'
+      ? document.getElementById(elementOrId)
+      : elementOrId;
+
+    if (element == null || element == undefined) {
+      return false;
+    }
+
+    const fuib = getInternalData(element);
+    const syncKey = `sync-${attributeName}-${propertyName}-${eventNames.join(',')}`;
+    if (fuib[syncKey]) {
+      return false;
+    }
+
+    const sync = () => {
+      const value = (element as any)[propertyName];
+      setOrRemoveAttribute(element, attributeName, value === null || value === undefined || value === '' ? null : String(value));
+    };
+
+    for (const eventName of eventNames) {
+      element.addEventListener(eventName, sync);
+    }
+
+    fuib[syncKey] = true;
+    sync();
+
+    return true;
+  }
+
   /**
   * Observe the change in the HTML `attributeName` attribute to update the element's `propertyName` JavaScript property.
   * @param element The element to observe.
@@ -118,33 +166,6 @@ export namespace Microsoft.FluentUI.Blazor.Utilities.Attributes {
   *   observeAttributeChange(element, 'checked', 'boolean')                    // Observe the 'checked' HTML attribute to update the 'checked' JavaScript property.
   *   observeAttributeChange(element, 'indeterminate', 'boolean', '', true)    // Observe the 'indeterminate' HTML attribute to update all registered JavaScript property (forceRefresh=true).
   */
-  export function syncAriaValueNow(element: HTMLElement): boolean {
-    if (element == null || element == undefined) {
-      return false;
-    }
-
-    const fuib = getInternalData(element);
-    if (fuib['sync-aria-valuenow']) {
-      return false;
-    }
-
-    const sync = () => {
-      const value = (element as any).value;
-      if (value === null || value === undefined || value === '') {
-        element.removeAttribute('aria-valuenow');
-      } else {
-        element.setAttribute('aria-valuenow', String(value));
-      }
-    };
-
-    element.addEventListener('input', sync);
-    element.addEventListener('change', sync);
-    fuib['sync-aria-valuenow'] = true;
-    sync();
-
-    return true;
-  }
-
   export function observeAttributeChange(element: HTMLElement, attributeName: string, propertyType: 'number' | 'string' | 'boolean' = 'string', propertyName: string = '', forceRefresh: boolean = false): boolean {
 
     if (element == null || element == undefined) {
