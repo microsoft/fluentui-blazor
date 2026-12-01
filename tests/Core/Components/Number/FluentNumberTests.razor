@@ -63,7 +63,7 @@
         // Assert
         var input = cut.Find("fluent-text-input");
         Assert.Null(input.GetAttribute("role"));
-        Assert.Null(input.GetAttribute("aria-label"));
+        Assert.NotNull(input.GetAttribute("aria-label"));
         Assert.Null(input.GetAttribute("aria-valuenow"));
         Assert.Null(input.GetAttribute("aria-readonly"));
         Assert.Null(input.GetAttribute("aria-required"));
