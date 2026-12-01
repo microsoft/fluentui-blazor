@@ -14,14 +14,10 @@ namespace Microsoft.FluentUI.AspNetCore.Components;
 /// FluentSlider component, a slider control that allows users to select from a range of values.    
 /// </summary>
 /// <typeparam name="TValue"></typeparam>
-public partial class FluentSlider<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TValue> : FluentInputBase<TValue>, ITooltipComponent, IFluentComponentElementBase
+public partial class FluentSlider<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TValue> : FluentInputBase<TValue>, ITooltipComponent
     where TValue : struct, IComparable<TValue>
 {
     private readonly Debounce _debounce = new();
-
-    /// <inheritdoc cref="IFluentComponentElementBase.Element" />
-    [Parameter]
-    public ElementReference Element { get; set; }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FluentSlider{TValue}"/> class.
@@ -119,7 +115,7 @@ public partial class FluentSlider<[DynamicallyAccessedMembers(DynamicallyAccesse
         {
             await JSRuntime.TryInvokeFluentVoidAsync(
                 "Microsoft.FluentUI.Blazor.Utilities.Attributes.syncAttributeFromProperty",
-                Element,
+                Id,
                 "aria-valuenow",
                 "value",
                 new[] { "input", "change" });
