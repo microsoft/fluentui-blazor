@@ -14,10 +14,14 @@ namespace Microsoft.FluentUI.AspNetCore.Components;
 /// FluentSlider component, a slider control that allows users to select from a range of values.    
 /// </summary>
 /// <typeparam name="TValue"></typeparam>
-public partial class FluentSlider<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TValue> : FluentInputBase<TValue>, ITooltipComponent
+public partial class FluentSlider<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TValue> : FluentInputBase<TValue>, ITooltipComponent, IFluentComponentElementBase
     where TValue : struct, IComparable<TValue>
 {
     private readonly Debounce _debounce = new();
+
+    /// <inheritdoc cref="IFluentComponentElementBase.Element" />
+    [Parameter]
+    public ElementReference Element { get; set; }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FluentSlider{TValue}"/> class.
@@ -106,6 +110,17 @@ public partial class FluentSlider<[DynamicallyAccessedMembers(DynamicallyAccesse
     protected override async Task OnInitializedAsync()
     {
         await base.RenderTooltipAsync(Tooltip);
+    }
+
+    /// <inheritdoc cref="ComponentBase.OnAfterRenderAsync(bool)" />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await JSRuntime.TryInvokeFluentVoidAsync("Microsoft.FluentUI.Blazor.Utilities.Attributes.syncAriaValueNow", Element);
+        }
+
+        await base.OnAfterRenderAsync(firstRender);
     }
 
     /// <summary>

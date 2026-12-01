@@ -118,6 +118,33 @@ export namespace Microsoft.FluentUI.Blazor.Utilities.Attributes {
   *   observeAttributeChange(element, 'checked', 'boolean')                    // Observe the 'checked' HTML attribute to update the 'checked' JavaScript property.
   *   observeAttributeChange(element, 'indeterminate', 'boolean', '', true)    // Observe the 'indeterminate' HTML attribute to update all registered JavaScript property (forceRefresh=true).
   */
+  export function syncAriaValueNow(element: HTMLElement): boolean {
+    if (element == null || element == undefined) {
+      return false;
+    }
+
+    const fuib = getInternalData(element);
+    if (fuib['sync-aria-valuenow']) {
+      return false;
+    }
+
+    const sync = () => {
+      const value = (element as any).value;
+      if (value === null || value === undefined || value === '') {
+        element.removeAttribute('aria-valuenow');
+      } else {
+        element.setAttribute('aria-valuenow', String(value));
+      }
+    };
+
+    element.addEventListener('input', sync);
+    element.addEventListener('change', sync);
+    fuib['sync-aria-valuenow'] = true;
+    sync();
+
+    return true;
+  }
+
   export function observeAttributeChange(element: HTMLElement, attributeName: string, propertyType: 'number' | 'string' | 'boolean' = 'string', propertyName: string = '', forceRefresh: boolean = false): boolean {
 
     if (element == null || element == undefined) {

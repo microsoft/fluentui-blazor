@@ -4,8 +4,9 @@
 @typeparam TValue
 
 <FluentField InputComponent="@this" ForId="@Id" Class="@ClassValue" Style="@StyleValue">
-	<fluent-slider slot="@FluentSlot.FieldInput"
-                   id="@Id"
+	<fluent-slider @ref="@Element"
+				   slot="@FluentSlot.FieldInput"
+				   id="@Id"
                    role="slider"
                    disabled="@Disabled"
                    min="@FormatValueAsStringOrNull(Min)"

@@ -20,6 +20,16 @@
     }
 
     [Fact]
+    public void FluentSlider_RendersAriaValueNow()
+    {
+        // Arrange && Act
+        var cut = Render(@<FluentSlider Value="10" ImmediateDelay="1000" />);
+
+        // Assert
+        Assert.Equal("10", cut.Find("fluent-slider").GetAttribute("aria-valuenow"));
+    }
+
+    [Fact]
     public void FluentSlider_Min_Max()
     {
         // Arrange && Act
