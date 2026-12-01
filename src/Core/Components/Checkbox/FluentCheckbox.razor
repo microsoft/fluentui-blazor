@@ -21,6 +21,8 @@
                      required="@Required"
                      shape="@Shape.ToAttributeValue()"
                      size="@Size.ToAttributeValue()"
+                     role="checkbox"
+                     aria-checked="@AriaChecked"
                      tabindex="@AdditionalAttributes.GetValueIfNoAdditionalAttribute("tabindex", "-1", when: () => ReadOnly)"
                      @onfocusout="@FocusOutHandlerAsync"
                      @onclick:preventDefault="@ReadOnly"
