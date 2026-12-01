@@ -559,8 +559,25 @@ export class PolarChart extends ChartBase {
           const text = createSvgElement<SVGTextElement>('text');
           text.classList.add('polar-point-text');
           text.dataset.legend = entry.legend;
-          text.setAttribute('x', String(centerX + relativeX));
-          text.setAttribute('y', String(centerY + relativeY - markerRadius - 4));
+          // Offset perpendicular to the spoke (preferring the downward side, or right for vertical spokes)
+          // so the text stays next to its marker without overlapping the axis line.
+          const [spokeX, spokeY] = pointRadial(angle, 1);
+          let normalX = -spokeY;
+          let normalY = spokeX;
+          if (normalY < -1e-6 || (Math.abs(normalY) <= 1e-6 && normalX < 0)) {
+            normalX = -normalX;
+            normalY = -normalY;
+          }
+          const textOffset = markerRadius + 6;
+          text.setAttribute('x', String(centerX + relativeX + normalX * textOffset));
+          text.setAttribute('y', String(centerY + relativeY + normalY * textOffset));
+          if (Math.abs(normalX) < 0.35) {
+            text.style.textAnchor = 'middle';
+            text.style.dominantBaseline = 'hanging';
+          } else {
+            text.style.textAnchor = normalX > 0 ? 'start' : 'end';
+            text.style.dominantBaseline = 'central';
+          }
           text.textContent = point.source.text;
           markerLayer.appendChild(text);
           labels.push(text);
