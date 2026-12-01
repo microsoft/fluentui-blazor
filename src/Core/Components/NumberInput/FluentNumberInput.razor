@@ -1,4 +1,4 @@
-@namespace Microsoft.FluentUI.AspNetCore.Components
+﻿@namespace Microsoft.FluentUI.AspNetCore.Components
 @using Microsoft.FluentUI.AspNetCore.Components.Extensions
 @typeparam TValue
 @inherits FluentInputImmediateBase<TValue>
@@ -9,7 +9,6 @@
                        appearance="@Appearance.ToAttributeValue()"
                        autocomplete="off"
                        autofocus="@Autofocus"
-                       aria-label="@AriaLabel"
                        disabled="@Disabled"
                        id="@Id"
                        inputmode="numeric"
@@ -39,7 +38,7 @@
             {
                 @EndTemplate
             }
-            
+
             @if (StepButtons != NumberInputStepVisibility.Hidden && IsNotEquals(Step, ZeroValue))
             {
                 <div auto-hide="@(StepButtons == NumberInputStepVisibility.Auto ? "true" : null)">
@@ -49,7 +48,7 @@
                                     Color="@Color.Default" />
                     </div>
                     <div button-step="down">
-                        <FluentIcon Value="@(new CoreIcons.Regular.Size20.ChevronDown())" 
+                        <FluentIcon Value="@(new CoreIcons.Regular.Size20.ChevronDown())"
                                     OnClick="@DecrementValue"
                                     Color="@Color.Default" />
                     </div>

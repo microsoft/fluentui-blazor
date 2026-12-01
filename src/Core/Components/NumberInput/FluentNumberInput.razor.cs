@@ -173,9 +173,31 @@ public partial class FluentNumberInput<TValue> : FluentInputImmediateBase<TValue
             {
                 await JSRuntime.InvokeVoidAsync("Microsoft.FluentUI.Blazor.Utilities.Attributes.applyShadowStyle", Element, ":host .control", ControlStyle);
             }
+
+            await ApplySpinButtonAccessibilityAsync();
         }
 
         await base.OnAfterRenderAsync(firstRender);
+    }
+
+    private async Task ApplySpinButtonAccessibilityAsync()
+    {
+        var attributes = new Dictionary<string, string?>(StringComparer.Ordinal)
+        {
+            ["role"] = "spinbutton",
+            ["aria-label"] = GetAriaLabelWithRequired(),
+            ["aria-valuemin"] = Min is null ? null : Convert.ToString(Min, CultureInfo.InvariantCulture),
+            ["aria-valuemax"] = Max is null ? null : Convert.ToString(Max, CultureInfo.InvariantCulture),
+            ["aria-readonly"] = ReadOnly ? "true" : null,
+            ["aria-required"] = Required == true ? "true" : null,
+            ["aria-disabled"] = Disabled == true ? "true" : null,
+        };
+
+        await JSRuntime.TryInvokeFluentVoidAsync(
+            "Microsoft.FluentUI.Blazor.Utilities.Attributes.copyToShadowMultiple",
+            Element,
+            ".control",
+            attributes);
     }
 
     /// <summary>

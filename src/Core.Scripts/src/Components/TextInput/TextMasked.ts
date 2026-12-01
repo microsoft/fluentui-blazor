@@ -4,6 +4,7 @@ import type { InputMask } from 'imask';
 import * as FluentUIComponents from '@fluentui/web-components'
 import { ExternalLibraryLoader, Library } from '../../ExternalLibs';
 
+
 /**
  * See the imask docs at: https://github.com/uNmAnNeR/imaskjs
  *
@@ -144,6 +145,10 @@ export namespace Microsoft.FluentUI.Blazor.Components.TextMasked {
         inputElement.removeEventListener('change', inputElement.maskChangeHandler);
         inputElement.maskChangeHandler = undefined;
       }
+      if (inputElement.maskAcceptHandler) {
+        inputElement.mask.off('accept', inputElement.maskAcceptHandler);
+        inputElement.maskAcceptHandler = undefined;
+      }
       if (inputElement.maskKeydownHandler) {
         inputElement.removeEventListener('keydown', inputElement.maskKeydownHandler);
         inputElement.maskKeydownHandler = undefined;
@@ -160,9 +165,31 @@ export namespace Microsoft.FluentUI.Blazor.Components.TextMasked {
 
       inputElement.mask = IMask(inputElement, maskOptions);
 
+      const syncAriaValueNow = () => {
+        const ariaValueNow = getAriaValueNow(inputElement.mask);
+
+        if (ariaValueNow === null) {
+          inputElement.removeAttribute('aria-valuenow');
+        } else {
+          inputElement.setAttribute('aria-valuenow', ariaValueNow);
+        }
+
+        const ariaValueText = getAriaValueText(inputElement.value);
+        if (ariaValueText === null) {
+          inputElement.removeAttribute('aria-valuetext');
+        } else {
+          inputElement.setAttribute('aria-valuetext', ariaValueText);
+        }
+      };
+
+      inputElement.maskAcceptHandler = syncAriaValueNow;
+      inputElement.mask.on('accept', inputElement.maskAcceptHandler);
+      syncAriaValueNow();
+
       // Workaround to update FluentTextInput value
       inputElement.maskInputHandler = () => {
         (fluentText as any)._currentValue = inputElement.value;
+        syncAriaValueNow();
       };
       inputElement.addEventListener('input', inputElement.maskInputHandler);
 
@@ -175,6 +202,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.TextMasked {
         if (currentInputValue !== currentMaskValue) {
           inputElement.mask?.updateValue();
         }
+        syncAriaValueNow();
       }
 
       inputElement.maskChangeObserver = new MutationObserver(() => {
@@ -216,6 +244,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.TextMasked {
           
           inputElement.mask!.unmaskedValue = String(newValue);
           (fluentText as any)._currentValue = inputElement.value;
+          syncAriaValueNow();
           inputElement.dispatchEvent(new Event('change', { bubbles: true }));
         };
         inputElement.addEventListener('keydown', inputElement.maskKeydownHandler);
@@ -238,6 +267,29 @@ export namespace Microsoft.FluentUI.Blazor.Components.TextMasked {
     return null;
   }
 
+  function getAriaValueText(displayedValue: string | undefined): string | null {
+    const ariaValueText = displayedValue?.trim() ?? '';
+    return ariaValueText.length > 0 ? ariaValueText : null;
+  }
+
+  function getAriaValueNow(mask: InputMask | undefined): string | null {
+    const unmaskedValue = mask?.unmaskedValue?.trim() ?? '';
+
+    if (unmaskedValue.length > 0) {
+      const numericValue = Number(unmaskedValue);
+      if (Number.isFinite(numericValue)) {
+        return Object.is(numericValue, -0) ? '0' : unmaskedValue;
+      }
+    }
+
+    const typedValue = mask?.typedValue;
+    if (typeof typedValue === 'number' && Number.isFinite(typedValue)) {
+      return Object.is(typedValue, -0) ? '0' : String(typedValue);
+    }
+
+    return null;
+  }
+
   /**
    * Extending HTMLInputElement to include mask and other properties
    */
@@ -247,5 +299,6 @@ export namespace Microsoft.FluentUI.Blazor.Components.TextMasked {
     maskChangeHandler?: (event: Event) => void;
     maskChangeObserver?: MutationObserver;
     maskKeydownHandler?: (event: KeyboardEvent) => void;
+    maskAcceptHandler?: (event?: InputEvent) => void;
   }
 }

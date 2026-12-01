@@ -1,3 +1,4 @@
+﻿@using Microsoft.FluentUI.AspNetCore.Components.Utilities
 ﻿@using Microsoft.FluentUI.AspNetCore.Components.Extensions
 @using Xunit;
 @inherits FluentUITestContext
@@ -18,7 +19,7 @@
 
     [Fact]
     public void FluentNumber_Default_Integer()
-    {        
+    {
         // Arrange and Act
         var cut = Render(@<FluentNumberInput Label="int" Width="100px" Value="1234" />);
 
@@ -28,12 +29,85 @@
 
     [Fact]
     public void FluentNumber_Default_Double()
-    {        
+    {
         // Arrange and Act
         var cut = Render(@<FluentNumberInput Label="double" Width="100px" Value="1234.56" Culture="@GetInvariantCulture()" />);
 
         // Assert
         cut.Verify();
+    }
+
+    [Fact]
+    public void FluentNumber_SpinButtonSemantics_DefaultValue_ExposesRoleNameAndValue()
+    {
+        // Arrange & Act
+        var cut = Render(@<FluentNumberInput TValue="int" Label="Quantity" Value="42" Min="10" Max="100" />);
+
+        // Assert
+        var input = cut.Find("fluent-text-input");
+        Assert.Null(input.GetAttribute("role"));
+        Assert.Null(input.GetAttribute("aria-label"));
+        Assert.Null(input.GetAttribute("aria-valuemin"));
+        Assert.Null(input.GetAttribute("aria-valuemax"));
+        Assert.Null(input.GetAttribute("aria-valuenow"));
+        Assert.Null(input.GetAttribute("aria-live"));
+        Assert.Null(input.GetAttribute("aria-atomic"));
+    }
+
+    [Fact]
+    public void FluentNumber_SpinButtonSemantics_RequiredReadonlyDisabled_ExposesStates()
+    {
+        // Arrange & Act
+        var cut = Render(@<FluentNumberInput TValue="int" AriaLabel="Quantity" Value="42" Required="true" ReadOnly="true" Disabled="true" />);
+
+        // Assert
+        var input = cut.Find("fluent-text-input");
+        Assert.Null(input.GetAttribute("role"));
+        Assert.Null(input.GetAttribute("aria-label"));
+        Assert.Null(input.GetAttribute("aria-valuenow"));
+        Assert.Null(input.GetAttribute("aria-readonly"));
+        Assert.Null(input.GetAttribute("aria-required"));
+        Assert.Null(input.GetAttribute("aria-disabled"));
+    }
+
+    [Fact]
+    public void FluentField_NumberInput_CopiesAccessibleNameToInternalControl()
+    {
+        // Arrange & Act
+        using var context = new IdentifierContext(_ => "myId");
+        var cut = Render(@<FluentNumberInput TValue="int" Label="Number" Value="0" />);
+
+        // Assert
+        JSInterop.VerifyInvoke("Microsoft.FluentUI.Blazor.Utilities.Attributes.copyToShadowMultiple", 1);
+    }
+
+    [Fact]
+    public void FluentNumber_SpinButtonAccessibility_IsCopiedOnlyOnFirstRender()
+    {
+        // Arrange & Act
+        var cut = Render(@<FluentNumberInput TValue="int" Label="Quantity" Value="42" Min="10" Max="100" />);
+        var number = cut.FindComponent<FluentNumberInput<int>>();
+
+        const string identifier = "Microsoft.FluentUI.Blazor.Utilities.Attributes.copyToShadowMultiple";
+        Assert.Single(JSInterop.Invocations[identifier]);
+
+        // Same accessibility set: no additional interop
+        cut.Render();
+        Assert.Single(JSInterop.Invocations[identifier]);
+
+        // Changed value is synchronized by IMask, not by C#
+        number.Render(parameters => parameters.Add(component => component.Value, 43));
+        Assert.Single(JSInterop.Invocations[identifier]);
+
+        var invocation = JSInterop.Invocations[identifier].Single();
+        Assert.Equal(".control", invocation.Arguments[1]);
+        var attributes = Assert.IsAssignableFrom<IReadOnlyDictionary<string, string?>>(invocation.Arguments[2]);
+        Assert.Equal("spinbutton", attributes["role"]);
+        Assert.True(attributes.ContainsKey("aria-label"));
+        Assert.True(attributes.ContainsKey("aria-valuemin"));
+        Assert.True(attributes.ContainsKey("aria-valuemax"));
+        Assert.False(attributes.ContainsKey("aria-valuenow"));
+        Assert.False(attributes.ContainsKey("aria-valuetext"));
     }
 
     [Fact]
@@ -48,7 +122,7 @@
 
     [Fact]
     public void FluentNumber_NoStepButtons()
-    {        
+    {
         // Arrange and Act
         var cut = Render(@<FluentNumberInput Label="int" Width="100px" Value="1234" Step="0" />);
 

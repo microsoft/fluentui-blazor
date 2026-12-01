@@ -1,3 +1,4 @@
+
 export namespace Microsoft.FluentUI.Blazor.Utilities.Attributes {
 
   /**
@@ -12,26 +13,27 @@ export namespace Microsoft.FluentUI.Blazor.Utilities.Attributes {
     elementOrId: HTMLElement | string,
     shadowSelector: string,
     attributeName: string,
-    attributeValue: string) {
+    attributeValue: string | null) {
 
-    // Get the element reference
-    let element: HTMLElement | null;
-    if (typeof elementOrId === 'string') {
-      element = document.getElementById(elementOrId);
-    } else {
-      element = elementOrId;
+    const shadowElement = getShadowElement(elementOrId, shadowSelector);
+    if (shadowElement) {
+      setOrRemoveAttribute(shadowElement, attributeName, attributeValue);
     }
+  }
 
-    if (!element) {
+  /** Copies multiple attributes to a shadow DOM element with a single JavaScript call. */
+  export function copyToShadowMultiple(
+    elementOrId: HTMLElement | string,
+    shadowSelector: string,
+    attributes: Record<string, string | null>) {
+
+    const shadowElement = getShadowElement(elementOrId, shadowSelector);
+    if (!shadowElement) {
       return;
     }
 
-    // Find the shadow element with the specified selector
-    const shadowElement = element.shadowRoot?.querySelector(shadowSelector);
-
-    if (shadowElement) {
-      // Add the attribute to the found shadow element
-      shadowElement.setAttribute(attributeName, attributeValue);
+    for (const [attributeName, attributeValue] of Object.entries(attributes)) {
+      setOrRemoveAttribute(shadowElement, attributeName, attributeValue);
     }
   }
 
@@ -214,5 +216,21 @@ export namespace Microsoft.FluentUI.Blazor.Utilities.Attributes {
       (element as any)['__fuib'] = {};
     }
     return (element as any)['__fuib'];
+  }
+
+  function getShadowElement(elementOrId: HTMLElement | string, shadowSelector: string): Element | null {
+    const element = typeof elementOrId === 'string'
+      ? document.getElementById(elementOrId)
+      : elementOrId;
+
+    return element?.shadowRoot?.querySelector(shadowSelector) ?? null;
+  }
+
+  function setOrRemoveAttribute(target: Element, attributeName: string, attributeValue: string | null): void {
+    if (attributeValue === null) {
+      target.removeAttribute(attributeName);
+    } else {
+      target.setAttribute(attributeName, attributeValue);
+    }
   }
 }
