@@ -1,18 +1,3 @@
-function getShadowElement(elementOrId: HTMLElement | string, shadowSelector: string): Element | null {
-  const element = typeof elementOrId === 'string'
-    ? document.getElementById(elementOrId)
-    : elementOrId;
-
-  return element?.shadowRoot?.querySelector(shadowSelector) ?? null;
-}
-
-function setOrRemoveAttribute(target: Element, attributeName: string, attributeValue: string | null): void {
-  if (attributeValue === null) {
-    target.removeAttribute(attributeName);
-  } else {
-    target.setAttribute(attributeName, attributeValue);
-  }
-}
 
 export namespace Microsoft.FluentUI.Blazor.Utilities.Attributes {
 
@@ -231,5 +216,21 @@ export namespace Microsoft.FluentUI.Blazor.Utilities.Attributes {
       (element as any)['__fuib'] = {};
     }
     return (element as any)['__fuib'];
+  }
+
+  function getShadowElement(elementOrId: HTMLElement | string, shadowSelector: string): Element | null {
+    const element = typeof elementOrId === 'string'
+      ? document.getElementById(elementOrId)
+      : elementOrId;
+
+    return element?.shadowRoot?.querySelector(shadowSelector) ?? null;
+  }
+
+  function setOrRemoveAttribute(target: Element, attributeName: string, attributeValue: string | null): void {
+    if (attributeValue === null) {
+      target.removeAttribute(attributeName);
+    } else {
+      target.setAttribute(attributeName, attributeValue);
+    }
   }
 }

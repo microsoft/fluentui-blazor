@@ -3,7 +3,7 @@ import type IMaskType from 'imask';
 import type { InputMask } from 'imask';
 import * as FluentUIComponents from '@fluentui/web-components'
 import { ExternalLibraryLoader, Library } from '../../ExternalLibs';
-import { getAriaValueNow, getAriaValueText } from './TextMaskedValue';
+
 
 /**
  * See the imask docs at: https://github.com/uNmAnNeR/imaskjs
@@ -262,6 +262,29 @@ export namespace Microsoft.FluentUI.Blazor.Components.TextMasked {
 
     if (inputElement && inputElement.type === "text") {
       return inputElement as HTMLMaskedInputElement;
+    }
+
+    return null;
+  }
+
+  function getAriaValueText(displayedValue: string | undefined): string | null {
+    const ariaValueText = displayedValue?.trim() ?? '';
+    return ariaValueText.length > 0 ? ariaValueText : null;
+  }
+
+  function getAriaValueNow(mask: InputMask | undefined): string | null {
+    const unmaskedValue = mask?.unmaskedValue?.trim() ?? '';
+
+    if (unmaskedValue.length > 0) {
+      const numericValue = Number(unmaskedValue);
+      if (Number.isFinite(numericValue)) {
+        return Object.is(numericValue, -0) ? '0' : unmaskedValue;
+      }
+    }
+
+    const typedValue = mask?.typedValue;
+    if (typeof typedValue === 'number' && Number.isFinite(typedValue)) {
+      return Object.is(typedValue, -0) ? '0' : String(typedValue);
     }
 
     return null;
