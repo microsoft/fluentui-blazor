@@ -104,6 +104,54 @@ export namespace Microsoft.FluentUI.Blazor.Utilities.Attributes {
     return reportValidityMethod.call(element);
   }
 
+ 
+  /**
+   * Synchronizes an HTML attribute with a property whenever one of the supplied events occurs.
+   * @param elementOrId The element or its ID.
+   * @param attributeName The HTML attribute to synchronize.
+   * @param propertyName The JavaScript property whose value is copied to the attribute.
+   * @param eventNames The events that trigger synchronization.
+   * @returns True if synchronization was initialized, false if it was already initialized or the element was not found.
+   */
+  export function syncAttributeFromProperty(
+    elementOrId: HTMLElement | string,
+    attributeName: string,
+    propertyName: string,
+    eventNames: string[] = []): boolean {
+
+    if (eventNames.length === 0) {
+      return false;
+    }
+
+    const element = typeof elementOrId === 'string'
+      ? document.getElementById(elementOrId)
+      : elementOrId;
+
+    if (element == null || element == undefined) {
+      return false;
+    }
+
+    const fuib = getInternalData(element);
+    const syncKey = `sync-${attributeName}-${propertyName}-${eventNames.join(',')}`;
+    if (fuib[syncKey]) {
+      return false;
+    }
+
+    const sync = () => {
+      const value = (element as any)[propertyName];
+      setOrRemoveAttribute(element, attributeName, value === null || value === undefined || value === '' ? null : String(value));
+    };
+
+    for (const eventName of eventNames) {
+      element.addEventListener(eventName, sync);
+    }
+
+    fuib[syncKey] = true;
+    sync();
+
+    return true;
+  }
+
   /**
   * Observe the change in the HTML `attributeName` attribute to update the element's `propertyName` JavaScript property.
   * @param element The element to observe.

@@ -5,7 +5,8 @@
 
 <FluentField InputComponent="@this" ForId="@Id" Class="@ClassValue" Style="@StyleValue">
 	<fluent-slider slot="@FluentSlot.FieldInput"
-                   id="@Id"
+				   id="@Id"
+                   role="slider"
                    disabled="@Disabled"
                    min="@FormatValueAsStringOrNull(Min)"
                    max="@FormatValueAsStringOrNull(Max)"
@@ -17,6 +18,7 @@
                    readonly="@ReadOnly"
                    aria-readonly="@(ReadOnly ? "true" : null)"
                    aria-label="@AriaLabel"
+                   aria-valuenow="@Convert.ToString(Value, System.Globalization.CultureInfo.InvariantCulture)"
                    autofocus="@Autofocus"
                    required="@Required"
                    tabindex="@AdditionalAttributes.GetValueIfNoAdditionalAttribute("tabindex", "-1" , when: () => ReadOnly)"

@@ -14,6 +14,13 @@ namespace Microsoft.FluentUI.AspNetCore.Components;
 /// </summary>
 public partial class FluentCheckbox : FluentInputBase<bool>, IFluentComponentElementBase, ITooltipComponent
 {
+    private string AriaChecked => (_indeterminate, _checked) switch
+    {
+        (true, _) => "mixed",
+        (_, true) => "true",
+        _ => "false",
+    };
+
     /// <summary>
     /// Initializes a new instance of <see cref="FluentCheckbox"/>.
     /// </summary>
@@ -34,7 +41,7 @@ public partial class FluentCheckbox : FluentInputBase<bool>, IFluentComponentEle
     /// </summary>
     [Parameter]
     public string? Width { get; set; }
-    
+
     /// <inheritdoc cref="IFluentComponentElementBase.Element" />
     [Parameter]
     public ElementReference Element { get; set; }
