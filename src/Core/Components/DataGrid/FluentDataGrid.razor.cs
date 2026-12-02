@@ -82,7 +82,7 @@ public partial class FluentDataGrid<TGridItem> : FluentComponentBase, IHandleEve
     private ColumnHeaderUiKind _pendingHeaderUiReopenKind;
     // The columns the grid is sorted by, in priority order. Holds at most one entry unless SortMode is Multiple.
     private readonly List<DataGridSortColumn<TGridItem>> _sortColumns = [];
-    // The sort declared by the columns (IsDefaultSortColumn), restored when the user clears the sort.
+    // The default sort, from DefaultSort or else declared by the columns, restored when the user clears the sort.
     private readonly List<DataGridSortColumn<TGridItem>> _defaultSortColumns = [];
     // Filled while the columns are collected and swapped into _defaultSortColumns once the collection completes, so
     // that columns which were removed or recreated since the last render do not linger in the declared sort. It is
@@ -505,6 +505,21 @@ public partial class FluentDataGrid<TGridItem> : FluentComponentBase, IHandleEve
     public DataGridSortMode SortMode { get; set; } = DataGridSortMode.Single;
 
     /// <summary>
+    /// Gets or sets the sort the grid starts with, in priority order: the first entry is the primary sort. Only one
+    /// column is sorted on unless <see cref="SortMode"/> is <see cref="DataGridSortMode.Multiple"/>.
+    ///
+    /// The sort is applied before the data is requested for the first time, and is what <see cref="ResetSortAsync"/>
+    /// returns to. Changing it later only changes the latter; it does not sort a grid that is already displayed.
+    ///
+    /// When this is set, <see cref="ColumnBase{TGridItem}.IsDefaultSortColumn"/> and
+    /// <see cref="ColumnBase{TGridItem}.InitialSortDirection"/> are ignored, so an empty collection leaves the grid
+    /// unsorted. Entries that do not match a column of the grid, or whose column has no
+    /// <see cref="ColumnBase{TGridItem}.SortBy"/> to sort with, are skipped.
+    /// </summary>
+    [Parameter]
+    public IReadOnlyList<DataGridSortDefinition>? DefaultSort { get; set; }
+
+    /// <summary>
     /// Gets or sets whether the column headers offer the multi-column sort actions when <see cref="SortMode"/> is
     /// <see cref="DataGridSortMode.Multiple"/>. The default is <see langword="true"/>.
     ///
@@ -664,8 +679,7 @@ public partial class FluentDataGrid<TGridItem> : FluentComponentBase, IHandleEve
     public IReadOnlyList<DataGridSortColumn<TGridItem>> SortColumns => _sortColumns;
 
     /// <summary>
-    /// Gets whether any column declares a sort through <see cref="ColumnBase{TGridItem}.IsDefaultSortColumn"/>, which
-    /// is what <see cref="ResetSortAsync"/> goes back to.
+    /// Gets whether the grid has a default sort, which is what <see cref="ResetSortAsync"/> goes back to.
     /// </summary>
     internal bool HasDeclaredSort => _defaultSortColumns.Count > 0;
 
@@ -802,8 +816,8 @@ public partial class FluentDataGrid<TGridItem> : FluentComponentBase, IHandleEve
 
     /// <summary>
     /// Drops every sort level but the first from the current sort while <see cref="SortMode"/> is not
-    /// <see cref="DataGridSortMode.Multiple"/>. What the columns declare is left alone: it belongs to the columns,
-    /// not to the mode, so switching to Multiple again restores the declared sort in full.
+    /// <see cref="DataGridSortMode.Multiple"/>. The default sort is left alone: it does not depend on the mode, so
+    /// resetting the sort after switching to Multiple again restores it in full.
     /// </summary>
     /// <returns><see langword="true"/> when the current sort changed and the data has to be re-queried.</returns>
     private bool CollapseSortLevelsForSingleSortMode()
@@ -1012,29 +1026,49 @@ public partial class FluentDataGrid<TGridItem> : FluentComponentBase, IHandleEve
 
         var ascending = initialSortDirection.Value != DataGridSortDirection.Descending;
         _collectedDefaultSortColumns.Add(new DataGridSortColumn<TGridItem>(column, ascending));
-
-        // The declared sort is applied while the columns are collected for the first time, unless something else
-        // (restored state, or a programmatic call) already sorted the grid. Only its first level is applied unless
-        // SortMode is Multiple, though every level is still collected, so the rest are there to restore if the grid
-        // is later switched to Multiple.
-        if (!_defaultSortApplied
-            && _sortColumns.Count == _collectedDefaultSortColumns.Count - 1
-            && (SortMode == DataGridSortMode.Multiple || _sortColumns.Count == 0))
-        {
-            _sortColumns.Add(new DataGridSortColumn<TGridItem>(column, ascending));
-        }
     }
 
     /// <summary>
-    /// Replaces the sort declared by the columns with the one just collected, so that it only ever names columns the
-    /// grid currently holds. Without it a column that was removed, or recreated as a new component instance, stays in
-    /// the collection and <see cref="ResetSortAsync"/> restores a detached column, which then reaches
-    /// <see cref="OnSortChanged"/> and <see cref="GridItemsProviderRequest{TGridItem}"/>.
+    /// Replaces the default sort with the one given by <see cref="DefaultSort"/>, or else the one the columns just
+    /// declared, so that it only ever names columns the grid currently holds. Without it a column that was removed, or
+    /// recreated as a new component instance, stays in the collection and <see cref="ResetSortAsync"/> restores a
+    /// detached column, which then reaches <see cref="OnSortChanged"/> and
+    /// <see cref="GridItemsProviderRequest{TGridItem}"/>.
     /// </summary>
-    private void RebuildDeclaredSort()
+    private void RebuildDefaultSort()
     {
         _defaultSortColumns.Clear();
-        _defaultSortColumns.AddRange(_collectedDefaultSortColumns);
+        _defaultSortColumns.AddRange(DefaultSort is null ? _collectedDefaultSortColumns : ResolveDefaultSort(DefaultSort));
+    }
+
+    /// <summary>
+    /// Resolves the <see cref="DefaultSort"/> to the grid's columns, dropping the levels that cannot be applied rather
+    /// than failing the render, because the columns they name may be rendered conditionally.
+    /// </summary>
+    private List<DataGridSortColumn<TGridItem>> ResolveDefaultSort(IReadOnlyList<DataGridSortDefinition> defaultSort)
+    {
+        var levels = new List<DataGridSortColumn<TGridItem>>();
+        foreach (var definition in defaultSort)
+        {
+            // Not resolved by ColumnKey: that is derived from the property when a column has neither an identifier nor
+            // a title of its own, and gets a suffix when an earlier column already took it. A title only names a column
+            // without an identifier. It need not be unique, so the column that can apply the sort is the one meant.
+            var column = _columns.Find(c => !string.IsNullOrWhiteSpace(c.ColumnId) && CanApply(c, c.ColumnId))
+                ?? _columns.Find(c => string.IsNullOrWhiteSpace(c.ColumnId) && CanApply(c, c.Title));
+
+            if (column is not null)
+            {
+                levels.Add(new DataGridSortColumn<TGridItem>(column, definition.Direction != DataGridSortDirection.Descending));
+            }
+
+            bool CanApply(ColumnBase<TGridItem> candidate, string? name)
+                => name is not null
+                    && string.Equals(name, definition.ColumnId, StringComparison.Ordinal)
+                    && CanSortDataAtLevel(candidate, levels.Count > 0)
+                    && !levels.Exists(x => x.Column == candidate);
+        }
+
+        return levels;
     }
 
     private void StartCollectingColumns()
@@ -1048,13 +1082,21 @@ public partial class FluentDataGrid<TGridItem> : FluentComponentBase, IHandleEve
     {
         _collectingColumns = false;
         _manualGrid = _columns.Count == 0;
-        RebuildDeclaredSort();
+
+        RebuildDefaultSort();
 
         // Ahead of the sort being restored, which resolves saved levels to columns by their key.
         AssignColumnKeys();
 
         if (_columns.Count > 0)
         {
+            // The default sort is applied when the columns are collected for the first time, which is before the first
+            // data request, unless a column already sorted the grid while it was being initialized.
+            if (!_defaultSortApplied && _sortColumns.Count == 0)
+            {
+                RestoreDefaultSort();
+            }
+
             // Sort state that was restored before the columns existed can only be resolved to columns now.
             ApplyPendingSortStateFromUrl();
             _defaultSortApplied = true;
@@ -1714,9 +1756,8 @@ public partial class FluentDataGrid<TGridItem> : FluentComponentBase, IHandleEve
     }
 
     /// <summary>
-    /// Removes every sort level, leaving the grid unsorted. The sort declared by the columns through
-    /// <see cref="ColumnBase{TGridItem}.IsDefaultSortColumn"/> is not restored; use <see cref="ResetSortAsync"/>
-    /// for that.
+    /// Removes every sort level, leaving the grid unsorted. The <see cref="DefaultSort"/> is not restored; use
+    /// <see cref="ResetSortAsync"/> for that.
     /// </summary>
     /// <returns>A <see cref="Task"/> representing the completion of the operation.</returns>
     public async Task ClearSortAsync()
@@ -1732,9 +1773,8 @@ public partial class FluentDataGrid<TGridItem> : FluentComponentBase, IHandleEve
     }
 
     /// <summary>
-    /// Restores the sort declared by the columns through <see cref="ColumnBase{TGridItem}.IsDefaultSortColumn"/>,
-    /// leaving the grid unsorted when no column declares one. This is what removing the last sort level and the
-    /// Shift+S shortcut do.
+    /// Restores the <see cref="DefaultSort"/>, leaving the grid unsorted when there is none. This is what removing the
+    /// last sort level and the Shift+S shortcut do.
     /// </summary>
     /// <returns>A <see cref="Task"/> representing the completion of the operation.</returns>
     public async Task ResetSortAsync()
@@ -1772,8 +1812,8 @@ public partial class FluentDataGrid<TGridItem> : FluentComponentBase, IHandleEve
     /// Removes the specified <paramref name="column"/> from the grid's sort.
     ///
     /// With <see cref="SortMode"/> set to <see cref="DataGridSortMode.Multiple"/>, the other sort levels are kept and
-    /// the sort declared by the columns is restored once the last level is removed. Otherwise the sort declared by the
-    /// columns is restored right away, and a default sort column is not removed.
+    /// the <see cref="DefaultSort"/> is restored once the last level is removed. Otherwise the <see cref="DefaultSort"/>
+    /// is restored right away, and the column it sorts by is not removed.
     /// </summary>
     /// <param name="column">The column to stop sorting by.</param>
     /// <returns>A <see cref="Task"/> representing the completion of the operation.</returns>
@@ -1798,7 +1838,7 @@ public partial class FluentDataGrid<TGridItem> : FluentComponentBase, IHandleEve
             return;
         }
 
-        if (_sortColumns.Count > 0 && _sortColumns[0].Column == column && !column.IsDefaultSortColumn)
+        if (_sortColumns.Count > 0 && _sortColumns[0].Column == column && !IsSingleModeDefaultSortColumn(column))
         {
             RestoreDefaultSort();
 
@@ -1809,7 +1849,7 @@ public partial class FluentDataGrid<TGridItem> : FluentComponentBase, IHandleEve
     /// <summary>
     /// Removes the grid's sort on double click for the currently sorted column if it's not a default sort column.
     /// With <see cref="SortMode"/> set to <see cref="DataGridSortMode.Multiple"/>, every sort level is removed and the
-    /// sort declared by the columns is restored.
+    /// <see cref="DefaultSort"/> is restored.
     /// </summary>
     /// <returns>A <see cref="Task"/> representing the completion of the operation.</returns>
     public Task RemoveSortByColumnAsync()
@@ -1822,9 +1862,25 @@ public partial class FluentDataGrid<TGridItem> : FluentComponentBase, IHandleEve
         return _sortColumns.Count > 0 ? RemoveSortByColumnAsync(_sortColumns[0].Column) : Task.CompletedTask;
     }
 
+    /// <summary>
+    /// Gets whether the sort on the specified column is the default one, which cannot be removed while
+    /// <see cref="SortMode"/> is <see cref="DataGridSortMode.Single"/>.
+    /// </summary>
+    private bool IsSingleModeDefaultSortColumn(ColumnBase<TGridItem> column)
+    {
+        if (DefaultSort is not null)
+        {
+            return _defaultSortColumns.Count > 0 && _defaultSortColumns[0].Column == column;
+        }
+
+#pragma warning disable CS0618 // Still supported until it is removed
+        return column.IsDefaultSortColumn;
+#pragma warning restore CS0618
+    }
+
     private void RestoreDefaultSort()
     {
-        // The columns declare their sort in full, whatever the mode; only Multiple applies more than its first level.
+        // The default sort is kept in full, whatever the mode; only Multiple applies more than its first level.
         _sortColumns.Clear();
         _sortColumns.AddRange(SortMode == DataGridSortMode.Multiple
             ? _defaultSortColumns
@@ -2506,8 +2562,8 @@ public partial class FluentDataGrid<TGridItem> : FluentComponentBase, IHandleEve
             return;
         }
 
-        // An empty saved value means the grid was explicitly left unsorted, so it has to override the sort the
-        // columns declare, which AddColumn applies while the columns are collected.
+        // An empty saved value means the grid was explicitly left unsorted, so it has to override the default sort,
+        // which is applied once the columns are collected.
         var savedAsUnsorted = _pendingSortStateFromUrl.Count == 0;
 
         var levels = ResolveSortStateLevels(_pendingSortStateFromUrl);
@@ -2648,8 +2704,8 @@ public partial class FluentDataGrid<TGridItem> : FluentComponentBase, IHandleEve
 
         var stateParams = new Dictionary<string, object?>(StringComparer.Ordinal);
         // The key is written even when the grid is not sorted, with an empty value. A missing key means nothing was
-        // saved, which leaves the sort the columns declare free to apply; an empty one means the grid was explicitly
-        // left unsorted, and that declared sort has to stay off when the state is restored.
+        // saved, which leaves the default sort free to apply; an empty one means the grid was explicitly left
+        // unsorted, and the default sort has to stay off when the state is restored.
         var orderBy = string.Join(',', _sortColumns.Select(level => $"{EscapeSortStateValue(level.Column.ColumnKey)} {(level.Ascending ? "asc" : "desc")}"));
         stateParams.Add($"{SaveStatePrefix}orderby", orderBy);
 

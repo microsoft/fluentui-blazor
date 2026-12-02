@@ -4,6 +4,8 @@
 @inherits FluentUITestContext
 
 @code {
+#pragma warning disable CS0618 // IsDefaultSortColumn and InitialSortDirection are obsolete, but still supported
+
     public FluentDataGridMultiSortTests()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;

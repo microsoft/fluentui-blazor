@@ -14,8 +14,9 @@
                     RowClass="@rowClass"
                     RowStyle="@rowStyle"
                     ShowHover="true"
-                    HeaderCellAsButtonWithMenu="true">
-        <TemplateColumn Tooltip="true" TooltipText="@(c => "Flag of " + c.Name)" HeaderTooltip="Column actions for rank" Title="Rank" SortBy="@rankSort" Align="DataGridCellAlignment.Center" InitialSortDirection="DataGridSortDirection.Ascending" IsDefaultSortColumn=true>
+                    HeaderCellAsButtonWithMenu="true"
+                    DefaultSort="@defaultSort">
+        <TemplateColumn Tooltip="true" TooltipText="@(c => "Flag of " + c.Name)" HeaderTooltip="Column actions for rank" Title="Rank" SortBy="@rankSort" Align="DataGridCellAlignment.Center">
             <img class="flag" src="@(context.Flag())" alt="Flag of @(context.Code)" />
         </TemplateColumn>
         <PropertyColumn Property="@(c => c.Name)" Sortable="true" Filtered="!string.IsNullOrWhiteSpace(nameFilter)" Tooltip="true" HeaderTooltip="Column options for country" Title="Name of the country">
@@ -73,6 +74,8 @@
         .ByDescending(x => x.Medals.Gold)
         .ThenDescending(x => x.Medals.Silver)
         .ThenDescending(x => x.Medals.Bronze);
+
+    DataGridSortDefinition[] defaultSort = [new("Rank")];
 
     Func<Country, string?> rowClass = x => x.Name.StartsWith("A") ? "highlighted" : null;
     Func<Country, string?> rowStyle = x => x.Name.StartsWith("Au") ? "background-color: var(--highlight-bg)" : null;

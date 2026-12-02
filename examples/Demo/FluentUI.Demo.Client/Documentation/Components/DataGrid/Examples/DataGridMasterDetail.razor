@@ -20,10 +20,10 @@
     </ChildContent>
     <RowDetails Context="customer">
         <h5 class="detail-heading">Orders of @customer.Name</h5>
-        <FluentDataGrid Items="@OrdersOf(customer.Id)" ShowHover="true">
+        <FluentDataGrid Items="@OrdersOf(customer.Id)" ShowHover="true" DefaultSort="@orderSort">
             <ChildContent>
                 <PropertyColumn Title="Order #" Property="@(o => o.OrderNumber)" />
-                <PropertyColumn Title="Date" Property="@(o => o.OrderDate)" Format="yyyy-MM-dd" Sortable="true" InitialSortDirection="DataGridSortDirection.Descending" IsDefaultSortColumn="true" />
+                <PropertyColumn Title="Date" Property="@(o => o.OrderDate)" Format="yyyy-MM-dd" Sortable="true" />
                 <PropertyColumn Title="Amount" Property="@(o => o.Amount)" Format="c" Align="DataGridCellAlignment.End" Sortable="true" />
                 <TemplateColumn Title="Status">
                     <FluentBadge Color="@(context.Status == "Delivered" ? BadgeColor.Success : BadgeColor.Subtle)">
@@ -41,6 +41,8 @@
 @code {
     private record Customer(int Id, string Name, string City);
     private record Order(string OrderNumber, int CustomerId, DateTime OrderDate, decimal Amount, string Status);
+
+    private readonly DataGridSortDefinition[] orderSort = [new("Date", DataGridSortDirection.Descending)];
 
     private bool showOnlyRowsWithDetails = true;
 

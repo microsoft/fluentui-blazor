@@ -3,7 +3,9 @@
 @namespace Microsoft.FluentUI.AspNetCore.Components
 @typeparam TGridItem
 @{
+#pragma warning disable CS0618 // Still supported until they are removed
     Grid.AddColumn(this, InitialSortDirection, IsDefaultSortColumn);
+#pragma warning restore CS0618
 }
 @code
 {

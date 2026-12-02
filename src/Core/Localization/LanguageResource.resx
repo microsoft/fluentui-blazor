@@ -270,7 +270,7 @@
   </data>
   <data name="DataGrid_SortMenuResetAllSorts" xml:space="preserve">
     <value>Reset</value>
-    <comment>Returns to the sort the columns declare through IsDefaultSortColumn</comment>
+    <comment>Returns to the grid's default sort</comment>
   </data>
   <data name="DataGrid_SortMenuClearAllSorts" xml:space="preserve">
     <value>Clear all</value>
