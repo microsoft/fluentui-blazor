@@ -498,6 +498,51 @@
     }
 
     [Fact]
+    public void FluentAutocomplete_MultipleEqualsFalse_Click_FocusSelectedValue()
+    {
+        Customer? SelectedItem = Customers.Get().First();
+        var module = SetupAutocompleteModule();
+
+        // Arrange
+        var cut = Render<FluentAutocomplete<Customer>>(
+            @<FluentAutocomplete Id="myComponent"
+                    TOption="Customer"
+                    Multiple=false
+                    @bind-SelectedOption="@SelectedItem"
+                    OnOptionsSearch="@OnSearchAsync" />
+    );
+
+        // Act: click to open
+        cut.Find("fluent-text-field").Click();
+
+        // Assert: the focus is moved to the selected value, because the inner input is hidden
+        var invocation = module.VerifyInvoke("focusOn");
+        Assert.Equal("myComponent-single", invocation.Arguments[0]);
+    }
+
+    [Fact]
+    public void FluentAutocomplete_MultipleEqualsFalse_Click_NoSelectedValue()
+    {
+        Customer? SelectedItem = null;
+        var module = SetupAutocompleteModule();
+
+        // Arrange
+        var cut = Render<FluentAutocomplete<Customer>>(
+            @<FluentAutocomplete Id="myComponent"
+                    TOption="Customer"
+                    Multiple=false
+                    @bind-SelectedOption="@SelectedItem"
+                    OnOptionsSearch="@OnSearchAsync" />
+    );
+
+        // Act: click to open
+        cut.Find("fluent-text-field").Click();
+
+        // Assert: the inner input is visible and keeps the focus
+        module.VerifyNotInvoke("focusOn");
+    }
+
+    [Fact]
     public void FluentAutocomplete_SelectValueFromDifferentObjectInstances()
     {
         IEnumerable<Customer> SelectedItems = [new Customer(1, "Marvin Klein")];
@@ -530,6 +575,16 @@
                                    .ElementAt(popoverOpened ? 1 : 0)
                                    .Instance
                                    .OnKeyDownRaisedAsync((int)key, string.Empty, false, false, false, false, 0, string.Empty, false));
+    }
+
+    // Setup the JS module (the URL may contain a version query string)
+    private BunitJSModuleInterop SetupAutocompleteModule()
+    {
+        var module = JSInterop.SetupModule(invocation => invocation.Arguments.Count > 0
+                                                         && invocation.Arguments[0] is string url
+                                                         && url.StartsWith(FluentAutocomplete<Customer>.JAVASCRIPT_FILE, StringComparison.Ordinal));
+        module.Mode = JSRuntimeMode.Loose;
+        return module;
     }
 
     // Search customers
