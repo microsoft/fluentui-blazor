@@ -557,6 +557,19 @@ public partial class FluentAutocomplete<TOption> : ListComponentBase<TOption> wh
     }
 
     /// <summary />
+    private async Task OnClickAsync()
+    {
+        await OnDropDownExpandedAsync();
+
+        // In single-select mode with a selected value, the inner input is hidden (display: none),
+        // so the delegated focus of the text field finds no target and falls back to <body>.
+        if (GetSingleSelect() && SelectedOptionTemplate == null && Module != null)
+        {
+            await Module.InvokeVoidAsync("focusOn", $"{Id}-single");
+        }
+    }
+
+    /// <summary />
     protected async Task OnClearAsync()
     {
         RemoveAllSelectedItems();
