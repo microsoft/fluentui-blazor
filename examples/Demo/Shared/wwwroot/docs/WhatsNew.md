@@ -1,3 +1,13 @@
+## V4.14.6
+
+### General
+
+- Several updates related to package management and housekeeping
+
+### Components
+
+- \[AutoComplete\] Port v5 change to focus selected value when opening single-select ([5702](https://github.com/microsoft/fluentui-blazor/pull/5702))
+
 ## V4.14.5
 
 ### General
