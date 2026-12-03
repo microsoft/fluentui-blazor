@@ -128,7 +128,13 @@ export namespace Microsoft.FluentUI.Blazor.Nav {
     observer: MutationObserver;
   }
 
+  interface SectionDescriptionState {
+    ownedSectionId: string | null;
+    callerIds: string[];
+  }
+
   const _navControllers = new Map<string, NavController>();
+  const _sectionDescriptionStates = new WeakMap<HTMLElement, SectionDescriptionState>();
 
   /**
    * Initializes keyboard navigation and roving tabindex for the nav menu.
@@ -147,7 +153,12 @@ export namespace Microsoft.FluentUI.Blazor.Nav {
     AssociateSectionNames(nav);
 
     const observer = new MutationObserver(() => AssociateSectionNames(nav));
-    observer.observe(nav, { childList: true, subtree: true });
+    observer.observe(nav, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['id', 'aria-describedby']
+    });
 
     _navControllers.set(navId, { abortController, observer });
 
@@ -214,13 +225,37 @@ export namespace Microsoft.FluentUI.Blazor.Nav {
         return;
       }
 
-      const controls = child.matches('.fluent-navitem, .fluent-navcategoryitem')
+      const controls = (child.matches('.fluent-navitem, .fluent-navcategoryitem')
         ? [child]
-        : Array.from(child.querySelectorAll('.fluent-navitem, .fluent-navcategoryitem'));
+        : Array.from(child.querySelectorAll('.fluent-navitem, .fluent-navcategoryitem'))) as HTMLElement[];
 
       controls.forEach(control => {
-        if (sectionHeaderId) {
-          control.setAttribute('aria-describedby', sectionHeaderId);
+        const existingState = _sectionDescriptionStates.get(control);
+        const currentIds = control.hasAttribute('aria-describedby')
+          ? (control.getAttribute('aria-describedby')?.split(/\s+/).filter(Boolean) ?? [])
+          : [];
+
+        let callerIds: string[];
+        if (!existingState) {
+          callerIds = currentIds;
+        } else if (existingState.ownedSectionId) {
+          callerIds = currentIds.filter(id => id !== existingState.ownedSectionId);
+        } else {
+          callerIds = currentIds;
+        }
+
+        const ids = [...callerIds];
+        if (sectionHeaderId && !ids.includes(sectionHeaderId)) {
+          ids.push(sectionHeaderId);
+        }
+
+        _sectionDescriptionStates.set(control, {
+          ownedSectionId: sectionHeaderId,
+          callerIds
+        });
+
+        if (ids.length > 0) {
+          control.setAttribute('aria-describedby', ids.join(' '));
         } else {
           control.removeAttribute('aria-describedby');
         }
