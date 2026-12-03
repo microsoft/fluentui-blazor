@@ -22,9 +22,9 @@
 
 		// Assert
 		Assert.NotNull(cut);
+		Assert.Contains("<li>", cut.Markup);
 		Assert.Contains("<a ", cut.Markup);
 		Assert.Contains("href=\"https://example.com\"", cut.Markup);
-		Assert.Contains("aria-level=\"1\"", cut.Markup);
 		Assert.Contains("Test Item", cut.Markup);
 	}
 
@@ -61,8 +61,8 @@
 
 		// Assert
 		Assert.NotNull(cut);
+		Assert.Contains("<li>", cut.Markup);
 		Assert.Contains("<button", cut.Markup);
-		Assert.Contains("aria-level=\"1\"", cut.Markup);
 		Assert.Contains("Test Item", cut.Markup);
 	}
 
@@ -75,7 +75,7 @@
 			</FluentNavCategory>
 		</FluentNav>);
 
-		Assert.Contains("aria-level=\"2\"", cut.Markup);
+		Assert.Contains("<li>", cut.Markup);
 	}
 
 	[Fact]

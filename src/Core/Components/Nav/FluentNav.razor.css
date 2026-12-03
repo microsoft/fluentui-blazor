@@ -21,6 +21,12 @@
   padding-bottom: calc(var(--spacingHorizontalXXL) + 1px);
 }
 
+.fluent-nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
   [dir="rtl"] .fluent-nav {
     padding: 0 var(--spacingHorizontalMNudge) 0 var(--spacingHorizontalXS);
   }

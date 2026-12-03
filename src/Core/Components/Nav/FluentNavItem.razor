@@ -4,11 +4,10 @@
 
 @if (!string.IsNullOrEmpty(Href) && !Disabled)
 {
+    <li>
     <NavLink fuib
              id="@Id"
-             role="treeitem"
              tabindex="-1"
-             aria-level="@(_isSubItem ? "2" : "1")"
              class="@ClassValue"
              style="@StyleValue"
              href="@Href"
@@ -22,14 +21,14 @@
         @RenderIcon
         @ChildContent
     </NavLink>
+    </li>
 }
 else
 {
+    <li>
     <button fuib
             id="@Id"
-            role="treeitem"
             tabindex="-1"
-            aria-level="@(_isSubItem ? "2" : "1")"
             class="@ClassValue"
             style="@StyleValue"
             href="@Href"
@@ -42,4 +41,5 @@ else
         @RenderIcon
         @ChildContent
     </button>
+    </li>
 }

@@ -4,11 +4,13 @@
 
 <CascadingValue Value="this" IsFixed="true">
     <nav id="@Id"
-         role="tree"
+         role="navigation"
          class="@ClassValue"
          style="@StyleValue"
          density="@Density.ToAttributeValue()"
          @attributes="@AdditionalAttributes">
-        @ChildContent
+        <ul class="fluent-nav-list">
+            @ChildContent
+        </ul>
     </nav>
 </CascadingValue>
