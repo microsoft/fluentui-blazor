@@ -23,6 +23,7 @@
         Assert.NotNull(cut);
         Assert.Contains("Test Category", cut.Markup);
         Assert.Contains("fluent-navcategoryitem", cut.Markup);
+        Assert.Contains("role=\"treeitem\"", cut.Markup);
         Assert.Contains("aria-level=\"1\"", cut.Markup);
         Assert.Contains("aria-controls=", cut.Markup);
         Assert.Contains("role=\"group\"", cut.Markup);

@@ -41,6 +41,7 @@
     );
 
         // Assert
+        Assert.Contains("role=\"tree\"", cut.Markup);
         cut.Verify();
     }
 
