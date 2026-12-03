@@ -30,6 +30,7 @@
 		</FluentSortableList>);
 
 		// Assert
+		Assert.Equal(items.Count(), cut.FindAll("[role='listitem']").Count);
 		cut.Verify();
 	}
 
