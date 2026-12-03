@@ -224,7 +224,7 @@ export namespace Microsoft.FluentUI.Blazor.Nav {
         return;
       }
 
-      if (child.querySelector('fluent-divider')) {
+      if (child.querySelector(':scope > fluent-divider')) {
         sectionHeaderId = null;
         return;
       }
