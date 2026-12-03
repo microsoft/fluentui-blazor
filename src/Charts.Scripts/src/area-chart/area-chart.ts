@@ -887,10 +887,15 @@ export class AreaChart extends CartesianChartBase {
         pointCircle.setAttribute('stroke', 'transparent');
         pointCircle.setAttribute('stroke-width', '0');
         pointCircle.setAttribute('role', 'img');
+        const xAxisAriaLabel = point.xAxisCalloutAccessibilityData?.ariaLabel ?? point.xLabel;
+        const yAxisAriaLabel =
+          point.yAxisCalloutData || formatNumberValue(point.y, this.yAxisTickFormat, this.culture);
+        const callOutAriaLabel = point.callOutAccessibilityData?.ariaLabel;
         pointCircle.setAttribute(
           'aria-label',
-          point.callOutAccessibilityData?.ariaLabel ??
-            `${point.xLabel}, ${series.legend}, ${formatNumberValue(point.y, this.yAxisTickFormat, this.culture)}.`,
+          callOutAriaLabel
+            ? `${xAxisAriaLabel}, ${callOutAriaLabel}.`
+            : `${xAxisAriaLabel}, ${series.legend}, ${yAxisAriaLabel}.`,
         );
         const xKey = String(point.x instanceof Date ? point.x.getTime() : point.x);
         pointCircle.setAttribute('data-x-key', xKey);
