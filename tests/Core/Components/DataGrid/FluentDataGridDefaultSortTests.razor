@@ -3,7 +3,9 @@
 @inherits FluentUITestContext
 
 @code {
-#pragma warning disable CS0618 // IsDefaultSortColumn and InitialSortDirection are obsolete, but still supported
+// IsDefaultSortColumn and InitialSortDirection are obsolete, but still supported. This is not restored further down, as
+// the Razor compiler also uses them in the type inference code it generates after this block.
+#pragma warning disable CS0618
 
     // The columns are displayed as Owner, Company, Amount, so a sort on the company first cannot come from their order.
     private static readonly DataGridSortDefinition[] CompanyThenOwner =
@@ -92,7 +94,7 @@
 
         // Assert
         Assert.Equal(["owner asc"], _requests);
-        Assert.True(cut.Instance.HasDeclaredSort);
+        Assert.True(cut.Instance.HasDefaultSort);
     }
 
     [Fact]
@@ -103,7 +105,7 @@
 
         // Assert
         Assert.Equal([string.Empty], _requests);
-        Assert.False(cut.Instance.HasDeclaredSort);
+        Assert.False(cut.Instance.HasDefaultSort);
     }
 
     [Fact]
@@ -151,17 +153,35 @@
     }
 
     [Theory]
-    [InlineData("Company name")]
     [InlineData(null)]
-    public void FluentDataGrid_DefaultSort_WhenNoColumnGoesByTheName_DoesNotSortByAnother(string? columnId)
+    [InlineData("")]
+    [InlineData(" ")]
+    public void DataGridSortDefinition_WithoutAColumn_Throws(string? columnIdOrTitle)
     {
-        // Arrange && Act: the first column has the name as its title, but goes by its id. The second has neither.
-        DataGridSortDefinition[] defaultSort = [new(columnId!)];
+        // Act && Assert
+        var exception = Assert.Throws<ArgumentException>(() => new DataGridSortDefinition(columnIdOrTitle!));
+        Assert.Equal(nameof(DataGridSortDefinition.ColumnIdOrTitle), exception.ParamName);
+    }
+
+    [Fact]
+    public void DataGridSortDefinition_SavedAsJson_IsRestored()
+    {
+        // Arrange
+        var json = System.Text.Json.JsonSerializer.Serialize(CompanyThenOwner);
+
+        // Act && Assert
+        Assert.Equal(CompanyThenOwner, System.Text.Json.JsonSerializer.Deserialize<DataGridSortDefinition[]>(json));
+    }
+
+    [Fact]
+    public void FluentDataGrid_DefaultSort_WhenNoColumnGoesByTheName_DoesNotSortByAnother()
+    {
+        // Arrange && Act: the column has the name as its title, but goes by its id.
+        DataGridSortDefinition[] defaultSort = [new("Company name")];
 
         var cut = Render<FluentDataGrid<Opportunity>>(
             @<FluentDataGrid TGridItem="Opportunity" Items="@GetOpportunities()" DefaultSort="@defaultSort">
                 <PropertyColumn ColumnId="company" Title="Company name" Property="@(x => x.Company)" Sortable="true" />
-                <TemplateColumn SortBy="@(GridSort<Opportunity>.ByAscending(x => x.Amount))">@context.Amount</TemplateColumn>
             </FluentDataGrid>
         );
 

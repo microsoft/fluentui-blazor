@@ -681,7 +681,7 @@ public partial class FluentDataGrid<TGridItem> : FluentComponentBase, IHandleEve
     /// <summary>
     /// Gets whether the grid has a default sort, which is what <see cref="ResetSortAsync"/> goes back to.
     /// </summary>
-    internal bool HasDeclaredSort => _defaultSortColumns.Count > 0;
+    internal bool HasDefaultSort => _defaultSortColumns.Count > 0;
 
     /// <summary>
     /// Gets the sort level for the specified column, or <see langword="null"/> when the grid is not sorted by it.
@@ -1062,8 +1062,7 @@ public partial class FluentDataGrid<TGridItem> : FluentComponentBase, IHandleEve
             }
 
             bool CanApply(ColumnBase<TGridItem> candidate, string? name)
-                => name is not null
-                    && string.Equals(name, definition.ColumnId, StringComparison.Ordinal)
+                => string.Equals(name, definition.ColumnIdOrTitle, StringComparison.Ordinal)
                     && CanSortDataAtLevel(candidate, levels.Count > 0)
                     && !levels.Exists(x => x.Column == candidate);
         }

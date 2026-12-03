@@ -4,7 +4,9 @@
 @inherits FluentUITestContext
 
 @code {
-#pragma warning disable CS0618 // IsDefaultSortColumn and InitialSortDirection are obsolete, but still supported
+// IsDefaultSortColumn and InitialSortDirection are obsolete, but still supported. This is not restored further down, as
+// the Razor compiler also uses them in the type inference code it generates after this block.
+#pragma warning disable CS0618
 
     public FluentDataGridMultiSortTests()
     {
@@ -1598,7 +1600,7 @@
         );
 
         Assert.Single(grid.SortColumns);
-        Assert.True(grid.HasDeclaredSort);
+        Assert.True(grid.HasDefaultSort);
 
         // Act
         cut.Render(parameters => parameters.Add(p => p.SortMode, DataGridSortMode.Multiple));
