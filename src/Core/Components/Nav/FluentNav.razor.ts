@@ -250,12 +250,14 @@ export namespace Microsoft.FluentUI.Blazor.Nav {
         }
 
         _sectionDescriptionStates.set(control, {
-          ownedSectionId: sectionHeaderId,
+           ownedSectionId: sectionHeaderId && !callerIds.includes(sectionHeaderId) ? sectionHeaderId : null,
           callerIds
         });
 
         if (ids.length > 0) {
-          control.setAttribute('aria-describedby', ids.join(' '));
+          const description = ids.join(' ');
+           if (control.getAttribute('aria-describedby') !== description) {
+             control.setAttribute('aria-describedby', description);
         } else {
           control.removeAttribute('aria-describedby');
         }
