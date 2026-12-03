@@ -902,6 +902,7 @@ export class AreaChart extends CartesianChartBase {
           .filter((entry, entryIndex): entry is NonNullable<typeof entry> => Boolean(entry) && entryIndex !== seriesIndex)
           .map(entry => ({
             legend: entry.legend,
+            color: entry.color,
             value: entry.value,
             callOutAriaLabel: entry.callOutAriaLabel,
           }));
