@@ -7,6 +7,7 @@
     <NavLink fuib
              id="@Id"
              tabindex="-1"
+             aria-level="@(_isSubItem ? "2" : "1")"
              class="@ClassValue"
              style="@StyleValue"
              href="@Href"
@@ -26,6 +27,7 @@ else
     <button fuib
             id="@Id"
             tabindex="-1"
+            aria-level="@(_isSubItem ? "2" : "1")"
             class="@ClassValue"
             style="@StyleValue"
             href="@Href"

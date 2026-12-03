@@ -5,7 +5,9 @@
 <CascadingValue Name="Category" Value="this">
 	<button id="@Id"
 			tabindex="-1"
+			aria-level="1"
 			aria-expanded="@Expanded.ToString().ToLower()"
+			aria-controls="@($"{Id}-group")"
 			class="@ClassValue"
 			style="@StyleValue"
 			title="@(Tooltip ?? Title)"
@@ -24,6 +26,8 @@
 		</span>
 	</button>
 	<div id="@($"{Id}-group")"
+		 role="group"
+		 aria-label="@Title"
 		 class="@( "fluent-navsubitemgroup" + (Expanded ? " expanded" : "") + (_hasBeenManuallyCollapsed ? " user-interacted" : "") )"
 		 style="@GetSubitemGroupStyle()"
 		 expanded="@Expanded"

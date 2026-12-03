@@ -24,6 +24,7 @@
 		Assert.NotNull(cut);
 		Assert.Contains("<a ", cut.Markup);
 		Assert.Contains("href=\"https://example.com\"", cut.Markup);
+		Assert.Contains("aria-level=\"1\"", cut.Markup);
 		Assert.Contains("Test Item", cut.Markup);
 	}
 
@@ -38,7 +39,20 @@
 		// Assert
 		Assert.NotNull(cut);
 		Assert.Contains("<button", cut.Markup);
+		Assert.Contains("aria-level=\"1\"", cut.Markup);
 		Assert.Contains("Test Item", cut.Markup);
+	}
+
+	[Fact]
+	public void FluentNavItem_Renders_SubItem_With_Level_Two()
+	{
+		var cut = Render(@<FluentNav>
+			<FluentNavCategory Title="Test Category">
+				<FluentNavItem Href="/sub">Sub Item</FluentNavItem>
+			</FluentNavCategory>
+		</FluentNav>);
+
+		Assert.Contains("aria-level=\"2\"", cut.Markup);
 	}
 
 	[Fact]

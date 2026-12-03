@@ -145,8 +145,12 @@ export namespace Microsoft.FluentUI.Blazor.Nav {
     const { signal } = abortController;
 
     AssociateSectionNames(nav);
+    UpdateNavigationHierarchy(nav);
 
-    const observer = new MutationObserver(() => AssociateSectionNames(nav));
+    const observer = new MutationObserver(() => {
+      AssociateSectionNames(nav);
+      UpdateNavigationHierarchy(nav);
+    });
     observer.observe(nav, { childList: true, subtree: true });
 
     _navControllers.set(navId, { abortController, observer });
@@ -224,6 +228,48 @@ export namespace Microsoft.FluentUI.Blazor.Nav {
         } else {
           control.removeAttribute('aria-describedby');
         }
+      });
+    });
+  }
+
+  function UpdateNavigationHierarchy(nav: HTMLElement): void {
+    let sectionControls: HTMLElement[] = [];
+
+    const applySet = (controls: HTMLElement[]): void => {
+      controls.forEach((control, index) => {
+        control.setAttribute('aria-posinset', (index + 1).toString());
+        control.setAttribute('aria-setsize', controls.length.toString());
+      });
+    };
+
+    nav.querySelectorAll('.fluent-navitem, .fluent-navcategoryitem').forEach(control => {
+      if (control.closest('.fluent-navsubitemgroup')) {
+        control.setAttribute('aria-level', '2');
+      } else {
+        control.setAttribute('aria-level', '1');
+      }
+    });
+
+    Array.from(nav.children).forEach(child => {
+      if (child.classList.contains('fluent-navsectionheader') ||
+          child.tagName.toLowerCase() === 'fluent-divider') {
+        applySet(sectionControls);
+        sectionControls = [];
+        return;
+      }
+
+      if (child.matches('.fluent-navitem, .fluent-navcategoryitem')) {
+        sectionControls.push(child as HTMLElement);
+      }
+    });
+    applySet(sectionControls);
+
+    nav.querySelectorAll('.fluent-navsubitemgroup').forEach(group => {
+      const subitems = Array.from(group.querySelectorAll('.fluent-navitem')) as HTMLElement[];
+      subitems.forEach((control, index) => {
+        control.setAttribute('aria-level', '2');
+        control.setAttribute('aria-posinset', (index + 1).toString());
+        control.setAttribute('aria-setsize', subitems.length.toString());
       });
     });
   }
