@@ -98,6 +98,10 @@ const getNormalizedXValue = (value: number | Date): XValue => {
 export class AreaChart extends CartesianChartBase {
   public declare tooltipProps: TooltipState;
 
+  private _focusedPointXKey: string | null = null;
+  private _tooltipXKey: string | null = null;
+  private _tooltipDescriptionEntries = new Map<string, TooltipEntry[]>();
+
   @attr({ converter: jsonConverter })
   public data!: AreaChartSeries[];
 
@@ -157,6 +161,7 @@ export class AreaChart extends CartesianChartBase {
   }
 
   protected override _clearTooltip(): void {
+    this._tooltipXKey = null;
     this.tooltipProps = {
       isVisible: false,
       legend: '',
@@ -171,14 +176,19 @@ export class AreaChart extends CartesianChartBase {
   }
 
   protected override tooltipPropsChanged(old: TooltipProps, newValue: TooltipProps): void {
-    super.tooltipPropsChanged(old, newValue);
+    const tooltipMatchesFocusedPoint =
+      newValue.isVisible && this._focusedPointXKey !== null && this._focusedPointXKey === this._tooltipXKey;
+    super.tooltipPropsChanged(
+      old,
+      tooltipMatchesFocusedPoint ? { ...newValue, legend: '', yValue: '' } : newValue,
+    );
     if (newValue.isVisible && !this.hideTooltip) {
       const state = newValue as TooltipState;
       const xText = state.xAxisAriaLabel ?? state.xLabel;
-      const parts = [xText, ...(state.entries ?? []).map(e => e.callOutAriaLabel ?? `${e.legend}: ${e.value}`)].filter(
+      const parts = [xText, ...(state.entries ?? []).map(entry => entry.callOutAriaLabel ?? `${entry.legend}: ${entry.value}`)].filter(
         Boolean,
       );
-      this.liveRegionText = parts.join('. ');
+      this.liveRegionText = tooltipMatchesFocusedPoint ? '' : parts.join('. ');
     }
   }
 
@@ -205,6 +215,7 @@ export class AreaChart extends CartesianChartBase {
 
     this._applyHostDimensions(this.width, this.height);
     this._clearChart();
+    this._tooltipDescriptionEntries.clear();
 
     const seriesData = Array.isArray(this.data) ? this.data : [];
     if (seriesData.length === 0) {
@@ -616,6 +627,7 @@ export class AreaChart extends CartesianChartBase {
     });
 
     const focusablePoints: SVGCircleElement[] = [];
+    const tooltipDescriptions = new Map<string, string>();
     const focusLayer = createSvgElement<SVGGElement>('g');
     focusLayer.classList.add('data-point-focus-layer');
     focusLayer.setAttribute('transform', `translate(${margins.left}, ${margins.top})`);
@@ -699,6 +711,7 @@ export class AreaChart extends CartesianChartBase {
       element.setAttribute('stroke-width', '2');
 
       const isFreshShow = !this.tooltipProps.isVisible;
+      this._tooltipXKey = String(key);
       this._currentTooltipDataPoint =
         entries.length > 1
           ? { xLabel: calloutPoint?.xLabel ?? point.xLabel, entries }
@@ -835,6 +848,7 @@ export class AreaChart extends CartesianChartBase {
         const anchorX = svgRect.left - hostRect.left + margins.left + cx;
         const anchorY = svgRect.top - hostRect.top + margins.top + topY;
         const isFreshShow = !this.tooltipProps.isVisible || this.tooltipProps.xLabel !== found.xLabel;
+        this._tooltipXKey = String(xKey);
         this._currentTooltipDataPoint = { xLabel: found.xLabel, entries };
         this.tooltipProps = {
           isVisible: true,
@@ -862,7 +876,7 @@ export class AreaChart extends CartesianChartBase {
     overlay.addEventListener('mousemove', onOverlayMouseMove);
     svg.addEventListener('mouseleave', onChartMouseLeave);
 
-    normalizedSeries.forEach(series => {
+    normalizedSeries.forEach((series, seriesIndex) => {
       series.data.forEach(point => {
         const pointCircle = createSvgElement<SVGCircleElement>('circle');
         pointCircle.classList.add('data-point-focus-target');
@@ -878,9 +892,24 @@ export class AreaChart extends CartesianChartBase {
           point.callOutAccessibilityData?.ariaLabel ??
             `${point.xLabel}, ${series.legend}, ${formatNumberValue(point.y, this.yAxisTickFormat, this.culture)}.`,
         );
-        pointCircle.setAttribute('data-x-key', String(point.x instanceof Date ? point.x.getTime() : point.x));
+        const xKey = String(point.x instanceof Date ? point.x.getTime() : point.x);
+        pointCircle.setAttribute('data-x-key', xKey);
         pointCircle.setAttribute('data-cy', String(point.cy));
         pointCircle.setAttribute('tabindex', focusablePoints.length === 0 ? '0' : '-1');
+        const tooltipDescriptionId = `area-tooltip-description-${seriesIndex}-${xKey}`;
+        const calloutPoint = calloutPointsByX.get(Number(xKey));
+        const descriptionEntries = (calloutPoint?.entries ?? [])
+          .filter((entry, entryIndex): entry is NonNullable<typeof entry> => Boolean(entry) && entryIndex !== seriesIndex)
+          .map(entry => ({
+            legend: entry.legend,
+            value: entry.value,
+            callOutAriaLabel: entry.callOutAriaLabel,
+          }));
+        if (descriptionEntries.length > 0) {
+          pointCircle.setAttribute('aria-describedby', tooltipDescriptionId);
+          this._tooltipDescriptionEntries.set(tooltipDescriptionId, descriptionEntries);
+          tooltipDescriptions.set(tooltipDescriptionId, this._formatTooltipDescription(descriptionEntries));
+        }
         pointCircle.setAttribute('pointer-events', 'all');
         pointCircle.addEventListener('mouseenter', onOverlayMouseMove);
         pointCircle.addEventListener('mousemove', onOverlayMouseMove);
@@ -888,6 +917,7 @@ export class AreaChart extends CartesianChartBase {
           focusablePoints.forEach(pointEl => {
             pointEl.tabIndex = pointEl === pointCircle ? 0 : -1;
           });
+          this._focusedPointXKey = xKey;
           this._currentTooltipDataPoint = { legend: series.legend, x: point.x, y: point.y };
           pointCircle.setAttribute('fill', '#fff');
           pointCircle.setAttribute('stroke', series.color);
@@ -895,6 +925,7 @@ export class AreaChart extends CartesianChartBase {
           showPointTooltip(event, series, point, pointCircle);
         });
         pointCircle.addEventListener('blur', () => {
+          this._focusedPointXKey = null;
           this._currentTooltipDataPoint = null;
           pointCircle.setAttribute('fill', 'transparent');
           pointCircle.setAttribute('stroke', 'transparent');
@@ -1001,6 +1032,13 @@ export class AreaChart extends CartesianChartBase {
     this._relocateFocusIfNeeded(focusablePoints);
 
     this.chartContainer.appendChild(svg);
+    for (const [id, text] of tooltipDescriptions) {
+      const description = document.createElement('span');
+      description.classList.add('live-region', 'area-tooltip-description');
+      description.id = id;
+      description.textContent = text;
+      this.chartContainer.appendChild(description);
+    }
     this.legends = normalizedSeries.map(series => ({ legend: series.legend, color: series.color }));
     this._updateLegendInteractionState();
     this.elementInternals.ariaLabel = this._getHostAriaLabel();
@@ -1018,6 +1056,19 @@ export class AreaChart extends CartesianChartBase {
       element.classList.toggle('inactive', !isActive);
       element.setAttribute('opacity', isActive ? '1' : '0.1');
     });
+    this.chartContainer.querySelectorAll<HTMLSpanElement>('.area-tooltip-description').forEach(description => {
+      const entries = this._tooltipDescriptionEntries.get(description.id);
+      if (entries) {
+        description.textContent = this._formatTooltipDescription(entries);
+      }
+    });
+  }
+
+  private _formatTooltipDescription(entries: TooltipEntry[]): string {
+    return entries
+      .filter(entry => this._shouldShowTooltip(entry.legend))
+      .map(entry => entry.callOutAriaLabel ?? `${entry.legend}: ${entry.value}`)
+      .join('. ');
   }
 
   protected override _getHostAriaLabel(): string {
@@ -1029,6 +1080,8 @@ export class AreaChart extends CartesianChartBase {
   }
 
   private _clearChart(): void {
+    this._focusedPointXKey = null;
+    this._tooltipXKey = null;
     while (this.chartContainer.firstChild) {
       this.chartContainer.firstChild.remove();
     }
