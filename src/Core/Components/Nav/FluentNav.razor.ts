@@ -258,6 +258,7 @@ export namespace Microsoft.FluentUI.Blazor.Nav {
           const description = ids.join(' ');
            if (control.getAttribute('aria-describedby') !== description) {
              control.setAttribute('aria-describedby', description);
+           }
         } else {
           control.removeAttribute('aria-describedby');
         }
