@@ -193,6 +193,8 @@ public partial class FluentSortableList<TItem> : FluentComponentBase
         {
             await OnUpdate.InvokeAsync(new FluentSortableListEventArgs(oldIndex, newIndex, fromListId, toListId));
         }
+
+        await InvokeAsync(StateHasChanged);
     }
 
     /// <summary>
@@ -217,6 +219,8 @@ public partial class FluentSortableList<TItem> : FluentComponentBase
         {
             await OnAdd.InvokeAsync(new FluentSortableListEventArgs(oldIndex, newIndex, fromListId, toListId));
         }
+
+        await InvokeAsync(StateHasChanged);
     }
 
     /// <summary>
@@ -241,6 +245,8 @@ public partial class FluentSortableList<TItem> : FluentComponentBase
         {
             await OnRemove.InvokeAsync(new FluentSortableListEventArgs(oldIndex, newIndex, fromListId, toListId));
         }
+
+        await InvokeAsync(StateHasChanged);
     }
 
     /// <inheritdoc />
