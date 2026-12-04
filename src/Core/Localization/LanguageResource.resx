@@ -462,6 +462,10 @@
     <value>Moved to position {0} of {1}</value>
     <comment>{0} is the new position of the item and {1} the number of items in the list</comment>
   </data>
+  <data name="SortableList_ItemAdded" xml:space="preserve">
+    <value>Added to position {0} of {1}</value>
+    <comment>{0} is the new position of the item and {1} the number of items in the list</comment>
+  </data>
   <data name="SortableList_ItemDropped" xml:space="preserve">
     <value>Dropped, position {0} of {1}</value>
     <comment>{0} is the position of the item and {1} the number of items in the list</comment>
