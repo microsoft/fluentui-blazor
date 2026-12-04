@@ -1,4 +1,4 @@
-<FluentStack Orientation="Orientation.Vertical" VerticalGap="12">
+﻿<FluentStack Orientation="Orientation.Vertical" VerticalGap="12">
     <FluentStack HorizontalGap="16">
         <FluentCheckbox @bind-Value="_pencil" Label="Pencil" />
         <FluentCheckbox @bind-Value="_highlighter" Label="Highlighter" />
@@ -11,10 +11,21 @@
             @foreach (var tool in _tools.Where(IsVisible))
             {
                 var current = tool;
-                <FluentButton Appearance="@(ink.ActiveTool == current ? ButtonAppearance.Primary : ButtonAppearance.Default)"
-                              OnClick="@(() => SelectAsync(ink, current))">@current</FluentButton>
+          
+                <FluentButton IconOnly="true"
+                              IconStart="@GetIcon(current)"
+                              Tooltip="@GetLabel(current)"
+                              Appearance="@(ink.ActiveTool == current ? ButtonAppearance.Primary : ButtonAppearance.Transparent)"
+                              aria-label="@GetLabel(current)"
+                              aria-pressed="@(ink.ActiveTool == current ? "true" : "false")"
+                              OnClick="@(() => SelectAsync(ink, current))" />
             }
-            <FluentButton Appearance="ButtonAppearance.Subtle" OnClick="@(() => ink.ClearAsync())">Clear drawing</FluentButton>
+            <FluentButton IconOnly="true"
+                          IconStart="@(new Icons.Regular.Size20.Delete())"
+                          Appearance="ButtonAppearance.Transparent"
+                          Tooltip="Clear drawing"
+                          aria-label="Clear drawing"
+                          OnClick="@(() => ink.ClearAsync())" />
         </ToolbarTemplate>
     </FluentInkCanvas>
 </FluentStack>
@@ -24,6 +35,22 @@
     private readonly InkToolType[] _tools = Enum.GetValues<InkToolType>();
     private bool _pencil = true, _highlighter = true, _eraser = true;
     private InkToolType _tool = InkToolType.BallpointPen;
+
+    private static Icon GetIcon(InkToolType tool) => tool switch
+    {
+        InkToolType.Pencil => new Icons.Regular.Size20.Edit(),
+        InkToolType.Highlighter => new Icons.Regular.Size20.Highlight(),
+        InkToolType.Eraser => new Icons.Regular.Size20.Eraser(),
+        _ => new Icons.Regular.Size20.Pen(),
+    };
+
+    private static string GetLabel(InkToolType tool) => tool switch
+    {
+        InkToolType.Pencil => "Pencil",
+        InkToolType.Highlighter => "Highlighter",
+        InkToolType.Eraser => "Eraser",
+        _ => "Ballpoint pen",
+    };
 
     private bool IsVisible(InkToolType tool) => tool switch
     {
