@@ -317,10 +317,40 @@
         // Act
         cut.Find(".fluent-listbox")
            .TriggerEvent("onlistchange", new DropdownEventArgs { SelectedOptions = optionId });
+        cut.Find(".fluent-listbox").Click(new MouseEventArgs { Detail = 1 });
 
         // Assert
         Assert.Equal("Eight", cut.Find("span.fluent-badge").GetAttribute("title"));
         Assert.Equal(expectedOpened, cut.Find("fluent-popover-b").GetAttribute("opened"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FluentAutocomplete_KeyboardSelection_EnterClosesPopoverWithoutReopening(bool multiple)
+    {
+        // Arrange
+        var cut = Render(@<FluentAutocomplete Id="my-list"
+                                              TOption="string"
+                                              TValue="string"
+                                              Multiple="@multiple"
+                                              OnOptionsSearch="@OnOptionsSearch" />);
+        cut.Find("fluent-text-input").Click();
+        var optionId = cut.Find("fluent-option").GetAttribute("id");
+
+        // Act - JavaScript selects the hovered option before Enter bubbles to Blazor.
+        cut.Find(".fluent-listbox")
+           .TriggerEvent("onlistchange", new DropdownEventArgs { SelectedOptions = optionId });
+        cut.Find(".fluent-listbox").Click(new MouseEventArgs { Detail = 0 });
+        cut.Find("fluent-text-input").KeyDown(new KeyboardEventArgs { Key = "Enter" });
+
+        // Assert
+        Assert.Equal("Eight", cut.Find("span.fluent-badge").GetAttribute("title"));
+        Assert.Equal("false", cut.Find("fluent-popover-b").GetAttribute("opened"));
+
+        // A separate Enter press must still reopen the list.
+        cut.Find("fluent-text-input").KeyDown(new KeyboardEventArgs { Key = "Enter" });
+        Assert.Equal("true", cut.Find("fluent-popover-b").GetAttribute("opened"));
     }
 
     [Fact]
