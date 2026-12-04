@@ -41,6 +41,9 @@
     );
 
         // Assert
+        Assert.Contains("<nav", cut.Markup);
+        Assert.Contains("role=\"navigation\"", cut.Markup);
+        Assert.Contains("<ul class=\"fluent-nav-list\">", cut.Markup);
         cut.Verify();
     }
 

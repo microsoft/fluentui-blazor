@@ -123,7 +123,18 @@ export namespace Microsoft.FluentUI.Blazor.Nav {
     });
   }
 
-  const _navControllers = new Map<string, AbortController>();
+  interface NavController {
+    abortController: AbortController;
+    observer: MutationObserver;
+  }
+
+  interface SectionDescriptionState {
+    ownedSectionId: string | null;
+    callerIds: string[];
+  }
+
+  const _navControllers = new Map<string, NavController>();
+  const _sectionDescriptionStates = new WeakMap<HTMLElement, SectionDescriptionState>();
 
   /**
    * Initializes keyboard navigation and roving tabindex for the nav menu.
@@ -133,11 +144,25 @@ export namespace Microsoft.FluentUI.Blazor.Nav {
     if (!nav) return;
 
     // Clean up any previous listeners for this nav
-    _navControllers.get(navId)?.abort();
+    _navControllers.get(navId)?.abortController.abort();
+    _navControllers.get(navId)?.observer.disconnect();
 
-    const controller = new AbortController();
-    const { signal } = controller;
-    _navControllers.set(navId, controller);
+    const abortController = new AbortController();
+    const { signal } = abortController;
+
+    AssociateSectionNames(nav);
+
+    const observer = new MutationObserver(() => {
+      AssociateSectionNames(nav);
+    });
+    observer.observe(nav, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['id', 'aria-describedby']
+    });
+
+    _navControllers.set(navId, { abortController, observer });
 
     UpdateTabIndices(nav);
 
@@ -183,8 +208,64 @@ export namespace Microsoft.FluentUI.Blazor.Nav {
    * Removes event listeners added by Initialize and cleans up resources.
    */
   export function Dispose(navId: string): void {
-    _navControllers.get(navId)?.abort();
+    _navControllers.get(navId)?.abortController.abort();
+    _navControllers.get(navId)?.observer.disconnect();
     _navControllers.delete(navId);
+  }
+
+  function AssociateSectionNames(nav: HTMLElement): void {
+    let sectionHeaderId: string | null = null;
+    const topLevelItems = nav.querySelectorAll('.fluent-nav-list > li');
+
+    topLevelItems.forEach(child => {
+      const header = child.querySelector('.fluent-navsectionheader');
+      if (header) {
+        sectionHeaderId = header.id || null;
+        return;
+      }
+
+      if (child.querySelector(':scope > fluent-divider')) {
+        sectionHeaderId = null;
+        return;
+      }
+
+      const controls = Array.from(child.querySelectorAll('.fluent-navitem, .fluent-navcategoryitem')) as HTMLElement[];
+
+      controls.forEach(control => {
+        const existingState = _sectionDescriptionStates.get(control);
+        const currentIds = control.hasAttribute('aria-describedby')
+          ? (control.getAttribute('aria-describedby')?.split(/\s+/).filter(Boolean) ?? [])
+          : [];
+
+        let callerIds: string[];
+        if (!existingState) {
+          callerIds = currentIds;
+        } else if (existingState.ownedSectionId) {
+          callerIds = currentIds.filter(id => id !== existingState.ownedSectionId);
+        } else {
+          callerIds = currentIds;
+        }
+
+        const ids = [...callerIds];
+        if (sectionHeaderId && !ids.includes(sectionHeaderId)) {
+          ids.push(sectionHeaderId);
+        }
+
+        _sectionDescriptionStates.set(control, {
+          ownedSectionId: sectionHeaderId && !callerIds.includes(sectionHeaderId) ? sectionHeaderId : null,
+          callerIds
+        });
+
+        if (ids.length > 0) {
+          const description = ids.join(' ');
+          if (control.getAttribute('aria-describedby') !== description) {
+            control.setAttribute('aria-describedby', description);
+          }
+        } else {
+          control.removeAttribute('aria-describedby');
+        }
+      });
+    });
   }
 
   function getVisibleItems(nav: HTMLElement): HTMLElement[] {
