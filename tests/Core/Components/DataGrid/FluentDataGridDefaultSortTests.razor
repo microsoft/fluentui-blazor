@@ -1,0 +1,528 @@
+﻿@using Microsoft.FluentUI.AspNetCore.Components.DataGrid.Infrastructure
+@using Xunit
+@inherits FluentUITestContext
+
+@code {
+// IsDefaultSortColumn and InitialSortDirection are obsolete, but still supported. This is not restored further down, as
+// the Razor compiler also uses them in the type inference code it generates after this block.
+#pragma warning disable CS0618
+
+    // The columns are displayed as Owner, Company, Amount, so a sort on the company first cannot come from their order.
+    private static readonly DataGridSortDefinition[] CompanyThenOwner =
+    [
+        new("company"),
+        new("owner", DataGridSortDirection.Descending),
+    ];
+
+    // Every request the grid made, as the sort it asked for.
+    private readonly List<string> _requests = [];
+
+    public FluentDataGridDefaultSortTests()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+
+        Services.AddFluentUIComponents();
+        Services.AddScoped<IKeyCodeService>(factory => new KeyCodeService());
+    }
+
+    [Fact]
+    public void FluentDataGrid_DefaultSort_WithItemsProvider_IsCarriedByTheFirstAndOnlyRequest()
+    {
+        // Arrange && Act
+        var cut = RenderGrid(CompanyThenOwner);
+
+        // Assert: one request, in the order of the definitions rather than that of the columns.
+        Assert.Equal(["company asc, owner desc"], _requests);
+
+        var headers = cut.FindAll("th");
+        Assert.Equal(["desc", "asc", null], headers.Select(header => header.GetAttribute("col-sort")));
+        Assert.Equal(["none", "ascending", "none"], headers.Select(header => header.GetAttribute("aria-sort")));
+    }
+
+    [Fact]
+    public void FluentDataGrid_DefaultSort_WithItems_SortsTheRows()
+    {
+        // Arrange && Act
+        var cut = Render<FluentDataGrid<Opportunity>>(
+            @<FluentDataGrid TGridItem="Opportunity" Items="@GetOpportunities()" SortMode="DataGridSortMode.Multiple" DefaultSort="@CompanyThenOwner">
+                <PropertyColumn ColumnId="owner" Property="@(x => x.Owner)" Sortable="true" />
+                <PropertyColumn ColumnId="company" Property="@(x => x.Company)" Sortable="true" />
+            </FluentDataGrid>
+        );
+
+        // Assert
+        Assert.Equal(
+            ["Contoso/Bob", "Contoso/Alice", "Fabrikam/Carol", "Fabrikam/Alice"],
+            cut.FindComponent<FluentDataGridRow<Opportunity>>().Instance.InternalGridContext.Items.Select(x => $"{x.Company}/{x.Owner}"));
+    }
+
+    [Fact]
+    public async Task FluentDataGrid_DefaultSort_InSingleMode_UsesTheFirstLevelUntilSwitchedToMultiple()
+    {
+        // Arrange && Act
+        var cut = RenderGrid(CompanyThenOwner, DataGridSortMode.Single);
+
+        // Assert
+        Assert.Equal(["company asc"], _requests);
+
+        // Act
+        cut.Render(parameters => parameters.Add(p => p.SortMode, DataGridSortMode.Multiple));
+        await cut.InvokeAsync(cut.Instance.ResetSortAsync);
+
+        // Assert
+        Assert.Equal("company asc, owner desc", Describe(cut.Instance.SortColumns));
+    }
+
+    [Theory]
+    [InlineData(DataGridSortDirection.Auto, "company asc")]
+    [InlineData(DataGridSortDirection.Ascending, "company asc")]
+    [InlineData(DataGridSortDirection.Descending, "company desc")]
+    public void FluentDataGrid_DefaultSort_WithDirection_SortsInThatDirection(DataGridSortDirection direction, string expected)
+    {
+        // Arrange && Act
+        RenderGrid([new("company", direction)]);
+
+        // Assert
+        Assert.Equal([expected], _requests);
+    }
+
+    [Fact]
+    public void FluentDataGrid_DefaultSort_WhenSet_IgnoresTheSortDeclaredByTheColumns()
+    {
+        // Arrange && Act
+        var cut = RenderGrid([new("owner")], amountIsDefaultSortColumn: true);
+
+        // Assert
+        Assert.Equal(["owner asc"], _requests);
+        Assert.True(cut.Instance.HasDefaultSort);
+    }
+
+    [Fact]
+    public void FluentDataGrid_DefaultSort_WhenEmpty_LeavesTheGridUnsorted()
+    {
+        // Arrange && Act: an empty default sort is still one, so the column's does not apply.
+        var cut = RenderGrid([], amountIsDefaultSortColumn: true);
+
+        // Assert
+        Assert.Equal([string.Empty], _requests);
+        Assert.False(cut.Instance.HasDefaultSort);
+    }
+
+    [Fact]
+    public void FluentDataGrid_DefaultSort_WhenNull_UsesTheSortDeclaredByTheColumns()
+    {
+        // Arrange && Act
+        RenderGrid(defaultSort: null, amountIsDefaultSortColumn: true);
+
+        // Assert
+        Assert.Equal(["amount desc"], _requests);
+    }
+
+    [Fact]
+    public void FluentDataGrid_DefaultSort_OnColumnsWithoutAnId_FindsThemByTitle()
+    {
+        // Arrange && Act: the second column takes its title from the property it is bound to.
+        DataGridSortDefinition[] defaultSort = [new("Company name"), new("Owner")];
+
+        var cut = Render<FluentDataGrid<Opportunity>>(
+            @<FluentDataGrid TGridItem="Opportunity" Items="@GetOpportunities()" SortMode="DataGridSortMode.Multiple" DefaultSort="@defaultSort">
+                <PropertyColumn Property="@(x => x.Owner)" Sortable="true" />
+                <PropertyColumn Title="Company name" Property="@(x => x.Company)" Sortable="true" />
+            </FluentDataGrid>
+        );
+
+        // Assert
+        Assert.Equal(["Company name", "Owner"], cut.Instance.SortColumns.Select(level => level.Column.Title));
+    }
+
+    [Fact]
+    public void FluentDataGrid_DefaultSort_WhenAnotherColumnHasTheIdAsItsTitle_UsesTheColumnWithThatId()
+    {
+        // Arrange && Act
+        DataGridSortDefinition[] defaultSort = [new("Name")];
+
+        var cut = Render<FluentDataGrid<Opportunity>>(
+            @<FluentDataGrid TGridItem="Opportunity" Items="@GetOpportunities()" DefaultSort="@defaultSort">
+                <PropertyColumn Title="Name" Property="@(x => x.Owner)" Sortable="true" />
+                <PropertyColumn ColumnId="Name" Title="Company" Property="@(x => x.Company)" Sortable="true" />
+            </FluentDataGrid>
+        );
+
+        // Assert
+        Assert.Equal("Company", Assert.Single(cut.Instance.SortColumns).Column.Title);
+    }
+
+    [Fact]
+    public void FluentDataGrid_DefaultSort_WhenTheColumnWithThatIdCannotBeUsed_DoesNotFallBackToATitle()
+    {
+        // Arrange && Act: "Amount" has nothing to sort with, and "Company" is already sorted on the second time.
+        DataGridSortDefinition[] defaultSort = [new("Amount"), new("Company"), new("Company", DataGridSortDirection.Descending)];
+
+        var cut = Render<FluentDataGrid<Opportunity>>(
+            @<FluentDataGrid TGridItem="Opportunity" Items="@GetOpportunities()" SortMode="DataGridSortMode.Multiple" DefaultSort="@defaultSort">
+                <TemplateColumn ColumnId="Amount">@context.Amount</TemplateColumn>
+                <PropertyColumn ColumnId="Company" Property="@(x => x.Company)" Sortable="true" />
+                <PropertyColumn Title="Amount" Property="@(x => x.Amount)" Sortable="true" />
+                <PropertyColumn Title="Company" Property="@(x => x.Owner)" Sortable="true" />
+            </FluentDataGrid>
+        );
+
+        // Assert
+        Assert.Equal("Company asc", Describe(cut.Instance.SortColumns));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void DataGridSortDefinition_WithoutAColumn_Throws(string? columnIdOrTitle)
+    {
+        // Act && Assert
+        var exception = Assert.Throws<ArgumentException>(() => new DataGridSortDefinition(columnIdOrTitle!));
+        Assert.Equal(nameof(DataGridSortDefinition.ColumnIdOrTitle), exception.ParamName);
+    }
+
+    [Fact]
+    public void DataGridSortDefinition_SavedAsJson_IsRestored()
+    {
+        // Arrange
+        var json = System.Text.Json.JsonSerializer.Serialize(CompanyThenOwner);
+
+        // Act && Assert
+        Assert.Equal(CompanyThenOwner, System.Text.Json.JsonSerializer.Deserialize<DataGridSortDefinition[]>(json));
+    }
+
+    [Fact]
+    public void FluentDataGrid_DefaultSort_WhenNoColumnGoesByTheName_DoesNotSortByAnother()
+    {
+        // Arrange && Act: the column has the name as its title, but goes by its id.
+        DataGridSortDefinition[] defaultSort = [new("Company name")];
+
+        var cut = Render<FluentDataGrid<Opportunity>>(
+            @<FluentDataGrid TGridItem="Opportunity" Items="@GetOpportunities()" DefaultSort="@defaultSort">
+                <PropertyColumn ColumnId="company" Title="Company name" Property="@(x => x.Company)" Sortable="true" />
+            </FluentDataGrid>
+        );
+
+        // Assert
+        Assert.Empty(cut.Instance.SortColumns);
+    }
+
+    [Fact]
+    public void FluentDataGrid_DefaultSort_WhenColumnsShareATitle_UsesTheOneThatCanSort()
+    {
+        // Arrange && Act
+        DataGridSortDefinition[] defaultSort = [new("Owner")];
+
+        var cut = Render<FluentDataGrid<Opportunity>>(
+            @<FluentDataGrid TGridItem="Opportunity" Items="@GetOpportunities()" DefaultSort="@defaultSort">
+                <TemplateColumn Title="Owner">@context.Owner[0]</TemplateColumn>
+                <PropertyColumn Property="@(x => x.Owner)" Sortable="true" />
+            </FluentDataGrid>
+        );
+
+        // Assert
+        Assert.IsType<PropertyColumn<Opportunity, string>>(Assert.Single(cut.Instance.SortColumns).Column);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void FluentDataGrid_DefaultSort_OnAColumnThatIsNotSortable_SortsByItAsIsDefaultSortColumnDoes(bool useDefaultSort)
+    {
+        // Arrange && Act: Sortable="false" keeps users from sorting by the column, not the grid from starting with it.
+        DataGridSortDefinition[] defaultSort = [new("company")];
+
+        var cut = Render<FluentDataGrid<Opportunity>>(
+            @<FluentDataGrid TGridItem="Opportunity" Items="@GetOpportunities()" DefaultSort="@(useDefaultSort ? defaultSort : null)">
+                <PropertyColumn ColumnId="company" Property="@(x => x.Company)" Sortable="false" IsDefaultSortColumn="true" />
+            </FluentDataGrid>
+        );
+
+        // Assert
+        Assert.Equal("company asc", Describe(cut.Instance.SortColumns));
+        Assert.Empty(cut.FindAll("[col-sort-button]"));
+    }
+
+    [Fact]
+    public void FluentDataGrid_DefaultSort_WithLevelsThatCannotBeApplied_SkipsThem()
+    {
+        // Arrange
+        DataGridSortDefinition[] defaultSort =
+        [
+            new("unknown"),
+            new("unsortable"),
+            new("company"),
+            new("company", DataGridSortDirection.Descending),
+            new("primary-only"),
+            new("owner"),
+        ];
+
+        // Act
+        var cut = Render<FluentDataGrid<Opportunity>>(
+            @<FluentDataGrid TGridItem="Opportunity" Items="@GetOpportunities()" SortMode="DataGridSortMode.Multiple" DefaultSort="@defaultSort">
+                <PropertyColumn ColumnId="owner" Property="@(x => x.Owner)" Sortable="true" />
+                <PropertyColumn ColumnId="company" Property="@(x => x.Company)" Sortable="true" />
+                <PropertyColumn ColumnId="unsortable" Property="@(x => x.Amount)" />
+                <TemplateColumn ColumnId="primary-only" SortBy="@(new ColumnKeyGridSort<Opportunity>("Amount", (q, asc) => q.OrderBy(x => x.Amount)))">
+                    @context.Amount
+                </TemplateColumn>
+            </FluentDataGrid>
+        );
+
+        // Assert
+        Assert.Equal("company asc, owner asc", Describe(cut.Instance.SortColumns));
+    }
+
+    [Fact]
+    public async Task FluentDataGrid_DefaultSort_AfterTheSortWasChanged_IsRestoredByResetSortAsync()
+    {
+        // Arrange
+        var cut = RenderGrid(CompanyThenOwner);
+        await cut.InvokeAsync(() => cut.Instance.SortByColumnAsync("Amount"));
+
+        // Act
+        await cut.InvokeAsync(cut.Instance.ResetSortAsync);
+
+        // Assert
+        Assert.Equal(["company asc, owner desc", "amount asc", "company asc, owner desc"], _requests);
+    }
+
+    [Fact]
+    public async Task FluentDataGrid_DefaultSort_AfterTheSortWasChanged_IsRestoredByShiftS()
+    {
+        // Arrange
+        var cut = RenderGrid(CompanyThenOwner);
+        await cut.InvokeAsync(() => cut.Instance.SortByColumnAsync("Amount"));
+
+        // Act
+        await cut.InvokeAsync(() => cut.Instance.OnKeyDownAsync(new FluentKeyCodeEventArgs { ShiftKey = true, Key = KeyCode.KeyS }));
+
+        // Assert
+        Assert.Equal("company asc, owner desc", Describe(cut.Instance.SortColumns));
+    }
+
+    [Fact]
+    public async Task FluentDataGrid_DefaultSort_InSingleMode_OnlyKeepsTheColumnItSortsBy()
+    {
+        // Arrange: the amount column declares a sort as well, which DefaultSort makes the grid ignore.
+        var cut = RenderGrid(CompanyThenOwner, DataGridSortMode.Single, amountIsDefaultSortColumn: true);
+
+        // Act && Assert: the default sort is not removed.
+        await cut.InvokeAsync(() => cut.Instance.RemoveSortByColumnAsync());
+        Assert.Equal("company asc", Describe(cut.Instance.SortColumns));
+        Assert.Single(_requests);
+
+        // Act && Assert: the sort on the amount column is.
+        await cut.InvokeAsync(() => cut.Instance.SortByColumnAsync("Amount"));
+        await cut.InvokeAsync(() => cut.Instance.RemoveSortByColumnAsync());
+        Assert.Equal("company asc", Describe(cut.Instance.SortColumns));
+    }
+
+    [Fact]
+    public async Task FluentDataGrid_DefaultSort_WhenEmptyInSingleMode_LetsEverySortBeRemoved()
+    {
+        // Arrange
+        var cut = RenderGrid([], DataGridSortMode.Single, amountIsDefaultSortColumn: true);
+        await cut.InvokeAsync(() => cut.Instance.SortByColumnAsync("Amount"));
+
+        // Act
+        await cut.InvokeAsync(() => cut.Instance.RemoveSortByColumnAsync());
+
+        // Assert
+        Assert.Empty(cut.Instance.SortColumns);
+    }
+
+    [Theory]
+    [InlineData("?orderby=amount desc", "amount desc")]
+    [InlineData("?orderby=", "")]
+    [InlineData("", "company asc, owner desc")]
+    public void FluentDataGrid_DefaultSort_WithASortSavedInTheUrl_GivesWayToIt(string query, string expected)
+    {
+        // Arrange
+        Services.GetRequiredService<NavigationManager>().NavigateTo($"http://localhost/{query}");
+
+        // Act
+        RenderGrid(CompanyThenOwner, saveStateInUrl: true);
+
+        // Assert
+        Assert.Equal([expected], _requests);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void FluentDataGrid_DefaultSort_WhenAColumnSortsTheGridWhileInitializing_GivesWayToIt(bool useDefaultSort)
+    {
+        // Arrange && Act
+        var cut = RenderGridWithInitializingColumn(
+            useDefaultSort,
+            (grid, column) => grid.SetSortAsync([new DataGridSortColumn<Opportunity>(column, Ascending: false)]));
+
+        // Assert
+        Assert.Equal("amount desc", Describe(cut.Instance.SortColumns));
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void FluentDataGrid_DefaultSort_WhenAColumnClearsTheSortWhileInitializing_LeavesTheGridUnsorted(bool useDefaultSort, bool useClearSort)
+    {
+        // Arrange && Act
+        var cut = RenderGridWithInitializingColumn(
+            useDefaultSort,
+            (grid, _) => useClearSort ? grid.ClearSortAsync() : grid.SetSortAsync([]));
+
+        // Assert
+        Assert.Empty(cut.Instance.SortColumns);
+        Assert.All(_requests, Assert.Empty);
+
+        // Act && Assert: the default sort is still there to go back to.
+        Assert.True(cut.Instance.HasDefaultSort);
+    }
+
+    [Theory]
+    [InlineData(true, "company asc, owner desc")]
+    [InlineData(false, "company asc")]
+    public void FluentDataGrid_DefaultSort_WhenAColumnResetsTheSortWhileInitializing_IsApplied(bool useDefaultSort, string expected)
+    {
+        // Arrange && Act
+        var cut = RenderGridWithInitializingColumn(
+            useDefaultSort,
+            async (grid, _) =>
+            {
+                await grid.ClearSortAsync();
+                await grid.ResetSortAsync();
+            });
+
+        // Assert
+        Assert.Equal(expected, Describe(cut.Instance.SortColumns));
+    }
+
+    [Fact]
+    public async Task FluentDataGrid_DefaultSort_WhenChanged_IsWhatResetSortAsyncReturnsTo()
+    {
+        // Arrange
+        var cut = RenderGrid(CompanyThenOwner);
+
+        // Act && Assert: the grid that is already displayed keeps its sort.
+        cut.Render(parameters => parameters.Add(p => p.DefaultSort, [new("amount", DataGridSortDirection.Descending)]));
+        Assert.Equal("company asc, owner desc", Describe(cut.Instance.SortColumns));
+
+        // Act && Assert
+        await cut.InvokeAsync(cut.Instance.ResetSortAsync);
+        Assert.Equal("amount desc", Describe(cut.Instance.SortColumns));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FluentDataGrid_DefaultSort_WhenTheGridIsReplacedThroughItsKey_IsCarriedByItsFirstRequest(bool saveStateInUrl)
+    {
+        // Arrange: each view has its own default sort, and its own grid because the view is the grid's key.
+        var view = "by company";
+        var defaultSorts = new Dictionary<string, DataGridSortDefinition[]>(StringComparer.Ordinal)
+        {
+            ["by company"] = CompanyThenOwner,
+            ["by amount"] = [new("amount", DataGridSortDirection.Descending)],
+        };
+        GridItemsProvider<Opportunity> provider = ProvideOpportunitiesAsync;
+
+        var cut = Render<FluentStack>(
+            @<FluentStack>
+                <FluentDataGrid @key="@view" TGridItem="Opportunity" ItemsProvider="@provider" SortMode="DataGridSortMode.Multiple" DefaultSort="@defaultSorts[view]" SaveStateInUrl="@saveStateInUrl" SaveStatePrefix="@view">
+                    <PropertyColumn ColumnId="owner" Property="@(x => x.Owner)" Sortable="true" />
+                    <PropertyColumn ColumnId="company" Property="@(x => x.Company)" Sortable="true" />
+                    <PropertyColumn ColumnId="amount" Property="@(x => x.Amount)" Sortable="true" />
+                </FluentDataGrid>
+            </FluentStack>
+        );
+
+        // Act
+        view = "by amount";
+        cut.Render();
+
+        // Assert: one request for each view, already in its order.
+        Assert.Equal(["company asc, owner desc", "amount desc"], _requests);
+    }
+
+    private IRenderedComponent<FluentDataGrid<Opportunity>> RenderGrid(
+        IReadOnlyList<DataGridSortDefinition>? defaultSort,
+        DataGridSortMode sortMode = DataGridSortMode.Multiple,
+        bool amountIsDefaultSortColumn = false,
+        bool saveStateInUrl = false)
+    {
+        GridItemsProvider<Opportunity> provider = ProvideOpportunitiesAsync;
+
+        return Render<FluentDataGrid<Opportunity>>(
+            @<FluentDataGrid TGridItem="Opportunity" ItemsProvider="@provider" SortMode="@sortMode" DefaultSort="@defaultSort" SaveStateInUrl="@saveStateInUrl">
+                <PropertyColumn ColumnId="owner" Property="@(x => x.Owner)" Sortable="true" />
+                <PropertyColumn ColumnId="company" Property="@(x => x.Company)" Sortable="true" />
+                <PropertyColumn ColumnId="amount" Property="@(x => x.Amount)" Sortable="true" IsDefaultSortColumn="@amountIsDefaultSortColumn" InitialSortDirection="DataGridSortDirection.Descending" />
+            </FluentDataGrid>
+        );
+    }
+
+    /// <summary>
+    /// Renders a grid whose last column changes the sort before the grid has collected its columns. The default sort is
+    /// given by the grid, or else declared by the "company" column.
+    /// </summary>
+    private IRenderedComponent<FluentDataGrid<Opportunity>> RenderGridWithInitializingColumn(
+        bool useDefaultSort,
+        Func<FluentDataGrid<Opportunity>, ColumnBase<Opportunity>, Task> changeSortAsync)
+    {
+        GridItemsProvider<Opportunity> provider = ProvideOpportunitiesAsync;
+        var parameters = new Dictionary<string, object>(StringComparer.Ordinal)
+        {
+            [nameof(InitializingAmountColumn.ChangeSortAsync)] = changeSortAsync,
+        };
+
+        return Render<FluentDataGrid<Opportunity>>(
+            @<FluentDataGrid TGridItem="Opportunity" ItemsProvider="@provider" SortMode="DataGridSortMode.Multiple" DefaultSort="@(useDefaultSort ? CompanyThenOwner : null)">
+                <PropertyColumn ColumnId="owner" Property="@(x => x.Owner)" Sortable="true" />
+                <PropertyColumn ColumnId="company" Property="@(x => x.Company)" Sortable="true" IsDefaultSortColumn="true" />
+                <DynamicComponent Type="@typeof(InitializingAmountColumn)" Parameters="@parameters" />
+            </FluentDataGrid>
+        );
+    }
+
+    private ValueTask<GridItemsProviderResult<Opportunity>> ProvideOpportunitiesAsync(GridItemsProviderRequest<Opportunity> request)
+    {
+        _requests.Add(Describe(request.SortColumns));
+
+        var items = request.ApplySorting(GetOpportunities()).ToArray();
+        return ValueTask.FromResult(GridItemsProviderResult.From(items, items.Length));
+    }
+
+    private static string Describe(IEnumerable<DataGridSortColumn<Opportunity>> sortColumns)
+        => string.Join(", ", sortColumns.Select(level => $"{level.Column.ColumnId} {(level.Ascending ? "asc" : "desc")}"));
+
+    private static IQueryable<Opportunity> GetOpportunities() =>
+        new[]
+        {
+            new Opportunity("Fabrikam", "Alice", 300),
+            new Opportunity("Contoso", "Alice", 100),
+            new Opportunity("Fabrikam", "Carol", 200),
+            new Opportunity("Contoso", "Bob", 400),
+        }.AsQueryable();
+
+    private record Opportunity(string Company, string Owner, int Amount);
+
+    /// <summary>A column that changes the grid's sort before the grid has collected its columns.</summary>
+    private class InitializingAmountColumn : PropertyColumn<Opportunity, int>
+    {
+        public InitializingAmountColumn()
+        {
+            ColumnId = "amount";
+            Property = x => x.Amount;
+            Sortable = true;
+        }
+
+        [Parameter]
+        public Func<FluentDataGrid<Opportunity>, ColumnBase<Opportunity>, Task> ChangeSortAsync { get; set; } = default!;
+
+        protected override Task OnInitializedAsync() => ChangeSortAsync(Grid, this);
+    }
+}

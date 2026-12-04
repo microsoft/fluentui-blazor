@@ -1,6 +1,7 @@
 ﻿<FluentStack HorizontalGap="15" VerticalAlignment="VerticalAlignment.Center">
     <FluentCheckbox @bind-Value="@_headerMenu" Label="Use menu for column actions" />
     <FluentButton OnClick="@(() => _grid!.ClearSortAsync())">Clear all sorts</FluentButton>
+    <FluentButton OnClick="@(() => _grid!.ResetSortAsync())">Reset sort</FluentButton>
 </FluentStack>
 
 <p>
@@ -11,15 +12,16 @@
                 TGridItem="Employee"
                 Items="@_employees"
                 SortMode="DataGridSortMode.Multiple"
+                DefaultSort="@_defaultSort"
                 HeaderCellAsButtonWithMenu="@_headerMenu"
                 OnSortChanged="@HandleSortChanged"
                 DisplayMode="DataGridDisplayMode.Table"
                 Style="min-width: max-content;">
-    <PropertyColumn Title="Department" Property="@(e => e.Department)" Sortable="true" IsDefaultSortColumn="true" />
+    <PropertyColumn ColumnId="name" Title="Full Name" Property="@(e => e.FullName)" Sortable="true" />
+    <PropertyColumn ColumnId="department" Title="Department" Property="@(e => e.Department)" Sortable="true" />
     @* The title says so too, because a header with no sort actions otherwise looks the same as one that is
        simply not sorted on yet. *@
     <PropertyColumn Title="Location (non sortable)" Property="@(e => e.Location)" Sortable="false" />
-    <PropertyColumn Title="Full Name" Property="@(e => e.FullName)" Sortable="true" />
     <PropertyColumn Title="Start Date" Property="@(e => e.StartDate)" Sortable="true" />
     <PropertyColumn Title="Salary" Property="@(e => e.Salary)" Width="120px" Sortable="true" Align="DataGridCellAlignment.End" />
 </FluentDataGrid>
@@ -27,7 +29,14 @@
 @code {
     private FluentDataGrid<Employee>? _grid;
     private bool _headerMenu;
-    private string _sortDescription = "Department (ascending)";
+    private string _sortDescription = "Department (ascending), then Full Name (descending)";
+
+    // The order of the definitions sets the sort priority, whatever order the columns are displayed in.
+    private readonly DataGridSortDefinition[] _defaultSort =
+    [
+        new("department"),
+        new("name", DataGridSortDirection.Descending),
+    ];
 
     private void HandleSortChanged(DataGridSortEventArgs<Employee> args)
     {
