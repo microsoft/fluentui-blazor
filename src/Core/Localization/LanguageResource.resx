@@ -476,25 +476,4 @@
   <data name="InkToolbar_Label" xml:space="preserve">
     <value>Ink tools</value>
   </data>
-  <data name="InkToolbar_BallpointPen" xml:space="preserve">
-    <value>Ballpoint pen</value>
-  </data>
-  <data name="InkToolbar_Pencil" xml:space="preserve">
-    <value>Pencil</value>
-  </data>
-  <data name="InkToolbar_Highlighter" xml:space="preserve">
-    <value>Highlighter</value>
-  </data>
-  <data name="InkToolbar_Eraser" xml:space="preserve">
-    <value>Eraser</value>
-  </data>
-  <data name="InkToolbar_EraseAll" xml:space="preserve">
-    <value>Erase all ink</value>
-  </data>
-  <data name="InkToolbar_Color" xml:space="preserve">
-    <value>Color</value>
-  </data>
-  <data name="InkToolbar_Size" xml:space="preserve">
-    <value>Size</value>
-  </data>
 </root>

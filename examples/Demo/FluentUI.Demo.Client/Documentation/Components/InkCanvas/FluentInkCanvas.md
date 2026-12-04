@@ -1,23 +1,23 @@
 ---
-title: InkCanvas / InkToolbar
+title: InkCanvas
 route: /InkCanvas
 icon: InkingTool
 ---
 
-# InkCanvas / InkToolbar
+# InkCanvas
 
 >[!Warning] Experimental: these components are new and their API may change.
 
 ## Introduction
 `FluentInkCanvas` is a drawing surface that collects pen, mouse and touch input as vector strokes.
-`FluentInkToolbar` offers a ballpoint pen, a pencil, a highlighter and an eraser, and can be linked to a canvas with `TargetId`.
+The `ToolbarTemplate` renders `FluentButton` elements above the canvas. The canvas is passed as context, so buttons can call `SetToolAsync` and `ClearAsync` and read `ActiveTool`.
 
 ## Draw and configure an InkCanvas
 Choose which input devices draw, the ink color and stroke width, and toggle inking.
 
 {{ InkCanvasDefault }}
 
-## Choose which tools appear in an InkToolbar
+## Choose which tools appear in the ToolbarTemplate
 Select the visible tools and the active tool. The ballpoint pen is always available.
 
 {{ InkToolbarTools }}

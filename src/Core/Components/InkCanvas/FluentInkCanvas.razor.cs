@@ -12,7 +12,7 @@ namespace Microsoft.FluentUI.AspNetCore.Components;
 
 /// <summary>
 /// A drawing surface to collect freeform ink with a pen, touch or mouse.
-/// Pair it with a <see cref="FluentInkToolbar"/> to let users choose the drawing tool.
+/// Use <see cref="ToolbarTemplate"/> to add buttons that choose the drawing tool.
 /// </summary>
 public partial class FluentInkCanvas : FluentComponentBase
 {
@@ -95,7 +95,7 @@ public partial class FluentInkCanvas : FluentComponentBase
 
     /// <summary>
     /// Gets or sets the active drawing tool. Defaults to <see cref="InkToolType.BallpointPen"/>.
-    /// A <see cref="FluentInkToolbar"/> linked to this canvas changes the active tool.
+    /// The tool can be changed afterwards with <see cref="SetToolAsync"/>.
     /// </summary>
     [Parameter]
     public InkToolType Tool { get; set; } = InkToolType.BallpointPen;
@@ -127,12 +127,35 @@ public partial class FluentInkCanvas : FluentComponentBase
     public EventCallback<int> OnStrokesChanged { get; set; }
 
     /// <summary>
+    /// Gets or sets a template rendered above the canvas, typically with <see cref="FluentButton"/> elements
+    /// that call <see cref="SetToolAsync"/> and <see cref="ClearAsync"/> on the canvas passed as context.
+    /// </summary>
+    [Parameter]
+    public RenderFragment<FluentInkCanvas>? ToolbarTemplate { get; set; }
+
+    /// <summary>
+    /// Gets or sets the text used on the `aria-label` attribute of the toolbar.
+    /// </summary>
+    [Parameter]
+    public string? ToolbarAriaLabel { get; set; }
+
+    /// <summary>
+    /// Gets the color currently used to draw.
+    /// </summary>
+    public string ActiveColor => _color ?? InkColor;
+
+    /// <summary>
+    /// Gets the stroke width currently used to draw.
+    /// </summary>
+    public double ActiveStrokeWidth => _strokeWidth;
+
+    /// <summary>
     /// Gets the number of strokes currently on the canvas.
     /// </summary>
     public int StrokeCount { get; private set; }
 
     /// <summary>
-    /// Gets the tool currently used to draw, which can differ from <see cref="Tool"/> when changed by a <see cref="FluentInkToolbar"/>.
+    /// Gets the tool currently used to draw, which can differ from <see cref="Tool"/> when changed with <see cref="SetToolAsync"/>.
     /// </summary>
     public InkToolType ActiveTool => _tool;
 
@@ -142,7 +165,6 @@ public partial class FluentInkCanvas : FluentComponentBase
         _tool = _lastToolParameter = Tool;
         _color = _lastColorParameter = InkColor;
         _strokeWidth = _lastStrokeWidthParameter = StrokeWidth;
-        InkCanvasRegistry.Register(Id, this);
     }
 
     /// <summary />
@@ -295,7 +317,6 @@ public partial class FluentInkCanvas : FluentComponentBase
             }
         }
 
-        InkCanvasRegistry.Unregister(Id, this);
         _selfReference?.Dispose();
         await base.DisposeAsync();
     }

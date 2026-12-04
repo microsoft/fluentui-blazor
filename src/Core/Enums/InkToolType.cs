@@ -7,7 +7,7 @@ using System.ComponentModel;
 namespace Microsoft.FluentUI.AspNetCore.Components;
 
 /// <summary>
-/// The drawing tools available in a <see cref="FluentInkToolbar"/>.
+/// The drawing tools available in a <see cref="FluentInkCanvas"/>.
 /// </summary>
 public enum InkToolType
 {

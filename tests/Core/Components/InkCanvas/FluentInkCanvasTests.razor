@@ -33,4 +33,20 @@
 
 		Assert.Contains("data-ink-enabled=\"false\"", cut.Markup);
 	}
+
+	[Fact]
+	public void FluentInkCanvas_ToolbarTemplate_ReceivesCanvasAndChangesTool()
+	{
+		var cut = Render(@<FluentInkCanvas>
+			<ToolbarTemplate Context="ink">
+				<button id="pick" @onclick="() => ink.SetToolAsync(InkToolType.Pencil)">@ink.ActiveTool</button>
+			</ToolbarTemplate>
+		</FluentInkCanvas>);
+
+		Assert.Equal("BallpointPen", cut.Find("#pick").TextContent);
+		cut.Find("#pick").Click();
+
+		Assert.Equal("Pencil", cut.Find("#pick").TextContent);
+		Assert.Contains("data-ink-tool=\"pencil\"", cut.Markup);
+	}
 }

@@ -5,31 +5,37 @@
         <FluentCheckbox @bind-Value="_eraser" Label="Eraser" />
     </FluentStack>
     <div>Ballpoint pen is always available.</div>
-    <FluentStack HorizontalGap="16">
-        <FluentSelect Items="@_tools" @bind-Value="_tool" Label="Active tool" />
-        <FluentSelect Items="@_placements" @bind-Value="_placement" Label="Button flyout placement" />
-    </FluentStack>
-    <FluentInkToolbar TargetId="ink-toolbar-demo"
-                      @bind-ActiveTool="_tool"
-                      ShowPencil="@_pencil"
-                      ShowHighlighter="@_highlighter"
-                      ShowEraser="@_eraser"
-                      FlyoutPlacement="@_placement" />
-    <FluentInkCanvas Id="ink-toolbar-demo" @ref="_canvas"
-                     Width="600px"
-                     Height="280px" />
-    <div>
-        <FluentButton OnClick="@ClearAsync">Clear drawing</FluentButton>
-    </div>
+    <FluentSelect Items="@_tools" @bind-Value="_tool" Label="Active tool" />
+    <FluentInkCanvas @ref="_canvas" Width="600px" Height="320px" Tool="@_tool">
+        <ToolbarTemplate Context="ink">
+            @foreach (var tool in _tools.Where(IsVisible))
+            {
+                var current = tool;
+                <FluentButton Appearance="@(ink.ActiveTool == current ? ButtonAppearance.Primary : ButtonAppearance.Default)"
+                              OnClick="@(() => SelectAsync(ink, current))">@current</FluentButton>
+            }
+            <FluentButton Appearance="ButtonAppearance.Subtle" OnClick="@(() => ink.ClearAsync())">Clear drawing</FluentButton>
+        </ToolbarTemplate>
+    </FluentInkCanvas>
 </FluentStack>
 
 @code {
     private FluentInkCanvas? _canvas;
     private readonly InkToolType[] _tools = Enum.GetValues<InkToolType>();
-    private readonly InkToolbarFlyoutPlacement[] _placements = Enum.GetValues<InkToolbarFlyoutPlacement>();
     private bool _pencil = true, _highlighter = true, _eraser = true;
     private InkToolType _tool = InkToolType.BallpointPen;
-    private InkToolbarFlyoutPlacement _placement = InkToolbarFlyoutPlacement.Auto;
 
-    private Task ClearAsync() => _canvas?.ClearAsync() ?? Task.CompletedTask;
+    private bool IsVisible(InkToolType tool) => tool switch
+    {
+        InkToolType.Pencil => _pencil,
+        InkToolType.Highlighter => _highlighter,
+        InkToolType.Eraser => _eraser,
+        _ => true,
+    };
+
+    private async Task SelectAsync(FluentInkCanvas ink, InkToolType tool)
+    {
+        _tool = tool;
+        await ink.SetToolAsync(tool, tool == InkToolType.Highlighter ? "#ffd800" : "#000000");
+    }
 }

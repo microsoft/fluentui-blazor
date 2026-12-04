@@ -38,7 +38,6 @@ namespace Microsoft.FluentUI.AspNetCore.Components.Extensions;
 [EnumAttributeValues(typeof(ImageFit))]
 [EnumAttributeValues(typeof(ImageShape))]
 [EnumAttributeValues(typeof(InkToolType))]
-[EnumAttributeValues(typeof(InkToolbarFlyoutPlacement))]
 [EnumAttributeValues(typeof(JustifyContent))]
 [EnumAttributeValues(typeof(LabelPosition))]
 [EnumAttributeValues(typeof(LabelSize))]

@@ -1,18 +1,15 @@
 .fluent-ink-canvas {
     position: relative;
-    display: block;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
     box-sizing: border-box;
     min-height: 100px;
-    overflow: hidden;
-    background-color: var(--colorNeutralBackground1, #fff);
-    border: 1px solid var(--colorNeutralStroke1, #d1d1d1);
-    border-radius: var(--borderRadiusMedium, 4px);
-    box-shadow: inset 0 0 0 1px var(--colorNeutralStroke3, transparent);
     user-select: none;
     -webkit-user-select: none;
 }
 
-.fluent-ink-canvas > .fluent-ink-canvas-surface {
+.fluent-ink-canvas-area > .fluent-ink-canvas-surface {
     display: block;
     width: 100%;
     height: 100%;
@@ -20,10 +17,27 @@
     cursor: crosshair;
 }
 
-.fluent-ink-canvas > .fluent-ink-canvas-surface[data-ink-enabled="false"] {
+.fluent-ink-canvas-area > .fluent-ink-canvas-surface[data-ink-enabled="false"] {
     cursor: default;
 }
 
-.fluent-ink-canvas > .fluent-ink-canvas-surface[data-ink-tool="eraser"] {
+.fluent-ink-canvas-area > .fluent-ink-canvas-surface[data-ink-tool="eraser"] {
     cursor: cell;
+}
+
+.fluent-ink-canvas > .fluent-ink-canvas-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+}
+
+.fluent-ink-canvas > .fluent-ink-canvas-area {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 100px;
+    overflow: hidden;
+    background-color: var(--colorNeutralBackground1, #fff);
+    border: 1px solid var(--colorNeutralStroke1, #d1d1d1);
+    border-radius: var(--borderRadiusMedium, 4px);
 }
