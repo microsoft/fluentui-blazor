@@ -1,0 +1,34 @@
+<div class="resizable-horizontal">
+    <FluentOverflowPopup TItem="string" Selector=".overflow-action">
+        <ChildContent>
+            @foreach (var action in _actions)
+            {
+                <FluentButton Class="overflow-action" OnClick="@(() => _selected = action)">@action</FluentButton>
+            }
+        </ChildContent>
+        <MoreTemplate>
+            <FluentIcon Value="@(new Icons.Regular.Size20.MoreHorizontal())" />
+            <span class="visually-hidden">@($"{context.OverflowCount} more actions")</span>
+        </MoreTemplate>
+        <OverflowTemplate>
+            <div style="display: flex; flex-direction: column; row-gap: 4px;">
+                @foreach (var item in context.ItemsOverflow)
+                {
+                    <FluentButton Appearance="ButtonAppearance.Subtle"
+                                  OnClick="@(() => _selected = item.Text)">
+                        @item.Text
+                    </FluentButton>
+                }
+            </div>
+        </OverflowTemplate>
+    </FluentOverflowPopup>
+</div>
+
+<p>Selected action: @_selected</p>
+
+@code
+{
+    private readonly string[] _actions = ["New", "Open", "Save", "Rename", "Copy", "Move", "Share", "Download", "Print", "Delete"];
+
+    private string? _selected;
+}

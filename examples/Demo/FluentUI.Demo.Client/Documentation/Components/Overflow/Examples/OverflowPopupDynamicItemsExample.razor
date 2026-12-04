@@ -1,0 +1,67 @@
+<div class="resizable-horizontal">
+    <FluentOverflowPopup TItem="string"
+                         OnOverflowRaised="OverflowHandler">
+        <ChildContent>
+            @foreach (var item in Items)
+            {
+                <FluentLabel Class="overflow-item">@item</FluentLabel>
+            }
+        </ChildContent>
+        <MoreTemplate>
+            <span aria-hidden="true">@($"+{context.OverflowCount}")</span>
+            <span class="visually-hidden">@($"{context.OverflowCount} more items")</span>
+        </MoreTemplate>
+        <OverflowTemplate>
+            <div style="display: flex; flex-direction: column; row-gap: 4px;">
+                @foreach (var item in context.ItemsOverflow)
+                {
+                    <FluentLabel>@item.Text</FluentLabel>
+                }
+            </div>
+        </OverflowTemplate>
+    </FluentOverflowPopup>
+</div>
+
+<FluentButton OnClick="@AddNewItemClick">
+    Add
+</FluentButton>
+<FluentButton OnClick="@RemoveLastItemClick">
+    Remove
+</FluentButton>
+
+@code
+{
+    static string[] Catalog = new[] { "Blazor", "WPF", "Microsoft", "Framework",
+                                      "Electron", "WinForms", "MAUI", "Fluent", "Reality",
+                                      "Office", "Installation", "Azure", "DevOps" };
+
+    List<string> Items = new List<string>() { Catalog[0], Catalog[1] };
+
+    void OverflowHandler(IEnumerable<OverflowItem> items)
+    {
+        var text = String.Join("; ", items.Select(i => i.Text));
+        Console.WriteLine($"Overflow raised with items: {text}");
+    }
+
+    void AddNewItemClick()
+    {
+        var index = new Random().NextInt64(Catalog.Length);
+        Items.Add(Catalog[index]);
+    }
+
+    void RemoveLastItemClick()
+    {
+        if (Items.Count > 0)
+        {
+            Items.RemoveAt(Items.Count - 1);
+        }
+    }
+}
+
+<style>
+    .overflow-item {
+        background: var(--colorNeutralBackground2);
+        border: dashed 1px var(--colorNeutralBackground2Selected);
+        padding: 2px 8px;
+    }
+</style>

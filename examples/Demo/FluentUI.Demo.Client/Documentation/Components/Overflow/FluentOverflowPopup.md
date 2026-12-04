@@ -1,0 +1,92 @@
+---
+title: Overflow Popup
+route: /OverflowPopup
+icon: MoreHorizontal
+---
+
+# Overflow Popup
+
+The `FluentOverflowPopup<TItem>` component displays as many items as the available space allows.
+The hidden items are listed in a popup that the user opens or closes by clicking (or tapping) the overflow button.
+
+Unlike the [FluentOverflow](/Overflow) component, which displays the hidden items in a tooltip,
+this component does not rely on hovering, making it suitable for touch devices and keyboard users.
+
+The component is based on the `fluent-overflow-popup` web component and on the native HTML
+[Popover API](https://developer.mozilla.org/docs/Web/API/Popover_API): the overflow is measured,
+and the popup is opened or closed, by the browser. The component therefore also works with static
+server-side rendering (SSR), without any interactive render mode.
+
+## Simple usage
+
+Resize the container to hide some items, then click the `+N` badge to display the hidden items.
+Click the badge again, press **Escape**, or click outside the popup to close it.
+
+{{ OverflowPopupDefault }}
+
+## Data-bound items
+
+Supply `Items` to render source objects through `ItemTemplate`, whose context is `TItem`.
+Each invocation must produce exactly one root HTML element.
+When `Items` is supplied, `ChildContent` and `Selector` are not used.
+
+`MaxRenderedItems="20"` renders only the first 20 source items for browser measurement.
+All remaining source items are always hidden. By default, the popup lists the text content of the hidden rendered items,
+followed by the `ItemText` of the items that are not rendered (defaults to the string representation of each item).
+
+{{ OverflowPopupItemsExample }}
+
+## Custom templates
+
+`MoreTemplate` customizes the content of the overflow button, and `OverflowTemplate` the content of the popup.
+Both receive an `OverflowContext<TItem>`. The button and the popup themselves remain managed by the component,
+so keyboard support, ARIA attributes and positioning are preserved.
+
+In this example, the hidden actions remain available in the popup.
+
+{{ OverflowPopupCustomExample }}
+
+> [!NOTE]
+> The `MoreTemplate` content is rendered inside a native `<button>`: do not add interactive elements (buttons, links).
+> This content becomes the accessible name of the button: if it only contains an icon, add a visually hidden text.
+
+## Dynamic items
+
+This example customizes the overflow button and the popup content, and includes add/remove actions
+to demonstrate dynamic overflow recalculation. Unlike with `FluentOverflow`, no `FluentPopover`
+or `Opened` state is required: the popup is managed by the component.
+
+{{ OverflowPopupDynamicItemsExample }}
+
+## Multiple items with ellipsis behavior
+
+As with `FluentOverflow`, use the `Selector` parameter to choose the managed direct children,
+and the `behavior` attribute on direct children to keep an item visible:
+`behavior="fixed"` keeps the item at full size, and `behavior="ellipsis"` lets it shrink with a text ellipsis.
+
+This example combines multiple items with ellipsis behavior and normal overflowed items.
+
+{{ OverflowPopupMultipleFixedItemsExample }}
+
+## Accessibility
+
+- The overflow button is a native `<button>`: it is reachable with **Tab** and activated with **Enter** or **Space**.
+- The `aria-expanded` attribute of the button reflects the popup state.
+- With the default `MoreTemplate`, the accessible name of the button contains the number of hidden items (e.g. *3 hidden items*).
+  This text can be translated using the `OverflowPopup_MoreButtonLabel` resource.
+- The default popup content is a list, named by the button. The popup follows the button in the DOM,
+  so screen readers read it right after the button, and **Tab** moves to its interactive content.
+- **Escape**, or a click outside the popup, closes it.
+- In interactive render modes, a polite live region announces the number of hidden items when it changes.
+
+## Static server-side rendering
+
+- The measurement, the count displayed by the default button, and the default popup content are managed by the web component.
+- `MoreTemplate` and `OverflowTemplate` are rendered by Blazor. Without an interactive render mode, their `OverflowContext`
+  does not contain the measured items. In `MoreTemplate`, add an element with the `target="count"` attribute
+  to display the count computed by the web component (e.g. `<span target="count"></span>`).
+- `OnMoreClick` and `OnOverflowRaised` require an interactive render mode.
+
+## API FluentOverflowPopup
+
+{{ API Type=FluentOverflowPopup }}

@@ -1,0 +1,19 @@
+<div class="resizable-horizontal">
+    <FluentOverflowPopup TItem="Resource"
+                         Items="@_resources"
+                         MaxRenderedItems="20"
+                         ItemText="@(resource => resource.Name)">
+        <ItemTemplate Context="resource">
+            <FluentBadge>@resource.Name</FluentBadge>
+        </ItemTemplate>
+    </FluentOverflowPopup>
+</div>
+
+@code
+{
+    private readonly Resource[] _resources = Enumerable.Range(1, 30)
+        .Select(index => new Resource($"Item {index}"))
+        .ToArray();
+
+    private sealed record Resource(string Name);
+}

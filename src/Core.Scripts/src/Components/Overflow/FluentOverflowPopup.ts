@@ -1,0 +1,141 @@
+/**
+ * Defines the `OverflowPopup` class and the Web Component behavior.
+ *
+ * `<fluent-overflow-popup>` displays as many direct children as available space allows,
+ * and lists the hidden items in a popup that the user opens or closes by clicking the trigger.
+ *
+ * The popup uses the native Popover API: the trigger is a `<button popovertarget="...">`
+ * and the popup a `[popover]` element. The browser handles opening and closing
+ * (click, Enter, Space, Escape, click outside), even without an interactive render mode.
+ *
+ * @fires overflowchange - Reports the current overflow state.
+ * @fires fluentoverflowchange - Fluent-prefixed alias of `overflowchange` with the same detail.
+ *
+ * @slot - Items managed by the overflow controller.
+ * @slot trigger - Button toggling the popup. A `[target="count"]` descendant receives the hidden count.
+ * @slot menu - Popup element. A `[target="content"]` list receives one `<li>` per hidden item.
+ */
+
+import { template } from './FluentOverflowTemplate';
+import { Microsoft as OverflowControllerFile } from './FluentOverflowController';
+import { StartedMode } from '../../d-ts/StartedMode';
+
+export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
+
+  import OverflowController = OverflowControllerFile.FluentUI.Blazor.Components.Overflow.OverflowController;
+
+  export function registerComponent(blazor: Blazor, mode: StartedMode): void {
+    if (!customElements.get('fluent-overflow-popup')) {
+      customElements.define('fluent-overflow-popup', OverflowPopup);
+    }
+  }
+
+  /** Custom element that lists the items hidden by `OverflowController` in a popup. */
+  class OverflowPopup extends HTMLElement {
+    static readonly observedAttributes = ['orientation', 'selector', 'pre-overflow-count', 'trigger-label'];
+
+    private controller?: OverflowController;
+
+    /** Creates the shadow DOM shared with `fluent-overflow`. */
+    constructor() {
+      super();
+      this.attachShadow({ mode: 'open' }).append(template.content.cloneNode(true));
+    }
+
+    /** Button toggling the popup. */
+    private get trigger(): HTMLElement | null {
+      return this.querySelector(':scope > [slot="trigger"]');
+    }
+
+    /** Popover listing the hidden items. */
+    private get popup(): HTMLElement | null {
+      return this.querySelector(':scope > [slot="menu"]');
+    }
+
+    /** Starts overflow management when the element enters the document. */
+    connectedCallback(): void {
+      const host = this;
+      const shadow = this.shadowRoot!;
+      const triggerSlot = shadow.querySelector<HTMLSlotElement>('slot[name="trigger"]')!;
+
+      // The `toggle` event of the popover does not bubble: listen during the capture phase.
+      this.addEventListener('toggle', this.handlePopupToggle, true);
+
+      // Getters are read at each layout, so attribute changes are always taken into account.
+      this.controller = new OverflowController({
+        host,
+        threshold: 0,
+        maxRenderedItems: Number.POSITIVE_INFINITY,
+        layoutContainer: shadow.querySelector<HTMLElement>('[part="container"]')!,
+        gapContainer: shadow.querySelector<HTMLElement>('[part="items"]')!,
+        get querySelector() { return host.getAttribute('selector') ?? ''; },
+        get preOverflowCount() { return Number(host.getAttribute('pre-overflow-count')) || 0; },
+        get visibleOnLoad() { return host.getAttribute('visible-on-load') !== 'false'; },
+        // Slotted children (trigger and popup) are not managed items.
+        get layoutChildren() { return Array.from(host.children).filter((child): child is HTMLElement => child instanceof HTMLElement && !child.slot); },
+        get reservedElement() { return host.trigger ?? undefined; },
+        setOverflowActive: (active) => { triggerSlot.hidden = !active; },
+        onLayoutChanged: (detail, hiddenItems) => this.updatePresentation(detail.overflowCount, hiddenItems),
+      });
+      this.controller.connect();
+    }
+
+    /** Stops overflow management when the element leaves the document. */
+    disconnectedCallback(): void {
+      this.removeEventListener('toggle', this.handlePopupToggle, true);
+      this.controller?.disconnect();
+      this.controller = undefined;
+    }
+
+    /** Requests a new layout after an observed attribute changes. */
+    attributeChangedCallback(): void {
+      this.controller?.requestRefresh();
+    }
+
+    /** Synchronizes the trigger and the popup with the hidden items. */
+    private updatePresentation(overflowCount: number, hiddenItems: readonly Element[]): void {
+      const count = String(overflowCount);
+      const trigger = this.trigger;
+      const popup = this.popup;
+
+      // The controller observes the whole subtree: the DOM is only updated when a value changes, to avoid endless refreshes.
+      const countTarget = trigger?.querySelector('[target="count"]');
+      if (countTarget && countTarget.textContent !== count) {
+        countTarget.textContent = count;
+      }
+
+      // Accessible name of the trigger: `{0}` is replaced by the hidden count (e.g. "{0} hidden items").
+      const label = this.getAttribute('trigger-label')?.replace('{0}', count);
+      if (trigger && label && trigger.getAttribute('aria-label') !== label) {
+        trigger.setAttribute('aria-label', label);
+      }
+
+      // Default content: one `<li overflow-entry>` per hidden item, placed before the `<li>`
+      // rendered by Blazor (items never rendered for measurement), which are left untouched.
+      const content = popup?.querySelector('[target="content"]');
+      const entries = content?.querySelectorAll(':scope > [overflow-entry]') ?? [];
+      const texts = hiddenItems.map((item) => item.textContent?.trim() ?? '');
+      if (content && texts.join('\n') !== Array.from(entries, (entry) => entry.textContent).join('\n')) {
+        entries.forEach((entry) => entry.remove());
+        content.prepend(...texts.map((text) => {
+          const entry = document.createElement('li');
+          entry.setAttribute('overflow-entry', '');
+          entry.textContent = text;
+          return entry;
+        }));
+      }
+
+      // The trigger is hidden when nothing overflows: close its popup.
+      if (overflowCount === 0) {
+        popup?.togglePopover(false);
+      }
+    }
+
+    /** Reflects the popup state on the trigger, for assistive technologies. */
+    private readonly handlePopupToggle = (event: Event): void => {
+      if (event.target === this.popup) {
+        this.trigger?.setAttribute('aria-expanded', String((event as ToggleEvent).newState === 'open'));
+      }
+    };
+  }
+}

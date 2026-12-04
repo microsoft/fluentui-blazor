@@ -473,4 +473,8 @@
     <value>Overflow item count:{0}</value>
     <comment>{0} is the number of items in overflow</comment>
   </data>
+  <data name="OverflowPopup_MoreButtonLabel" xml:space="preserve">
+    <value>{0} hidden items</value>
+    <comment>{0} is the number of hidden items</comment>
+  </data>
 </root>

@@ -6,6 +6,7 @@ import { Microsoft as FluentPageScriptFile } from './Components/PageScript/Fluen
 import { Microsoft as FluentPopoverFile } from './Components/Popover/FluentPopover';
 import { Microsoft as FluentOverlayFile } from './Components/Overlay/FluentOverlay';
 import { Microsoft as FluentOverflowFile } from './Components/Overflow/FluentOverflow';
+import { Microsoft as FluentOverflowPopupFile } from './Components/Overflow/FluentOverflowPopup';
 import { Microsoft as FluentToastFile } from './Components/Toast/FluentToast';
 import { Microsoft as FluentUIStylesFile } from './FluentUIStyles';
 import { Microsoft as FluentUICustomEventsFile } from './FluentUICustomEvents';
@@ -22,6 +23,7 @@ export namespace Microsoft.FluentUI.Blazor.Startup {
   import FluentPopover = FluentPopoverFile.FluentUI.Blazor.Components.Popover;
   import FluentOverlay = FluentOverlayFile.FluentUI.Blazor.Components.Overlay;
   import FluentOverflow = FluentOverflowFile.FluentUI.Blazor.Components.Overflow;
+  import FluentOverflowPopup = FluentOverflowPopupFile.FluentUI.Blazor.Components.OverflowPopup;
   import FluentToast = FluentToastFile.FluentUI.Blazor.Components.Toast;
   import FluentUIStyles = FluentUIStylesFile.FluentUI.Blazor.FluentUIStyles;
   import FluentUICustomEvents = FluentUICustomEventsFile.FluentUI.Blazor.FluentUICustomEvents;
@@ -73,6 +75,7 @@ export namespace Microsoft.FluentUI.Blazor.Startup {
     FluentPopover.registerComponent(blazor, mode);
     FluentOverlay.registerComponent(blazor, mode);
     FluentOverflow.registerComponent(blazor, mode);
+    FluentOverflowPopup.registerComponent(blazor, mode);
     FluentToast.registerComponent(blazor, mode);
     // [^^ Add your other custom components before this line ^^]
 
