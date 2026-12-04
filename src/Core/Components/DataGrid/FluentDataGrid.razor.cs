@@ -89,6 +89,9 @@ public partial class FluentDataGrid<TGridItem> : FluentComponentBase, IHandleEve
     // staged rather than rebuilt in place because _defaultSortColumns is read throughout the render that collects.
     private readonly List<DataGridSortColumn<TGridItem>> _collectedDefaultSortColumns = [];
     private bool _defaultSortApplied;
+    // Whether the grid was explicitly left unsorted, which an empty _sortColumns does not tell apart from a sort that
+    // was not set yet. Only matters until the default sort is applied, which it then prevents.
+    private bool _sortCleared;
     private List<(string ColumnReference, bool Ascending)>? _pendingSortStateFromUrl;
     // The orderby value exactly as it was read, so that state written before the escaping grammar existed can be
     // re-read under the old one when the current grammar resolves nothing.
@@ -1052,19 +1055,22 @@ public partial class FluentDataGrid<TGridItem> : FluentComponentBase, IHandleEve
         {
             // Not resolved by ColumnKey: that is derived from the property when a column has neither an identifier nor
             // a title of its own, and gets a suffix when an earlier column already took it. A title only names a column
-            // without an identifier. It need not be unique, so the column that can apply the sort is the one meant.
-            var column = _columns.Find(c => !string.IsNullOrWhiteSpace(c.ColumnId) && CanApply(c, c.ColumnId))
-                ?? _columns.Find(c => string.IsNullOrWhiteSpace(c.ColumnId) && CanApply(c, c.Title));
+            // without an identifier, and only when the name is not an identifier itself: if the column it identifies
+            // cannot be used, the level is skipped rather than applied to a column that happens to have that title.
+            var named = _columns.FindAll(c => string.Equals(c.ColumnId, definition.ColumnIdOrTitle, StringComparison.Ordinal));
+            if (named.Count == 0)
+            {
+                named = _columns.FindAll(c => string.IsNullOrWhiteSpace(c.ColumnId)
+                    && string.Equals(c.Title, definition.ColumnIdOrTitle, StringComparison.Ordinal));
+            }
+
+            // The name need not be unique, so the column that can apply the sort is the one meant.
+            var column = named.Find(c => CanSortDataAtLevel(c, levels.Count > 0) && !levels.Exists(x => x.Column == c));
 
             if (column is not null)
             {
                 levels.Add(new DataGridSortColumn<TGridItem>(column, definition.Direction != DataGridSortDirection.Descending));
             }
-
-            bool CanApply(ColumnBase<TGridItem> candidate, string? name)
-                => string.Equals(name, definition.ColumnIdOrTitle, StringComparison.Ordinal)
-                    && CanSortDataAtLevel(candidate, levels.Count > 0)
-                    && !levels.Exists(x => x.Column == candidate);
         }
 
         return levels;
@@ -1090,8 +1096,9 @@ public partial class FluentDataGrid<TGridItem> : FluentComponentBase, IHandleEve
         if (_columns.Count > 0)
         {
             // The default sort is applied when the columns are collected for the first time, which is before the first
-            // data request, unless a column already sorted the grid while it was being initialized.
-            if (!_defaultSortApplied && _sortColumns.Count == 0)
+            // data request, unless the grid was already sorted, or explicitly left unsorted, while a column was being
+            // initialized.
+            if (!_defaultSortApplied && !_sortCleared && _sortColumns.Count == 0)
             {
                 RestoreDefaultSort();
             }
@@ -1748,6 +1755,7 @@ public partial class FluentDataGrid<TGridItem> : FluentComponentBase, IHandleEve
             levels.Add(level);
         }
 
+        _sortCleared = levels.Count == 0;
         _sortColumns.Clear();
         _sortColumns.AddRange(levels);
 
@@ -1761,6 +1769,8 @@ public partial class FluentDataGrid<TGridItem> : FluentComponentBase, IHandleEve
     /// <returns>A <see cref="Task"/> representing the completion of the operation.</returns>
     public async Task ClearSortAsync()
     {
+        _sortCleared = true;
+
         if (_sortColumns.Count == 0)
         {
             return;
@@ -1879,6 +1889,8 @@ public partial class FluentDataGrid<TGridItem> : FluentComponentBase, IHandleEve
 
     private void RestoreDefaultSort()
     {
+        _sortCleared = false;
+
         // The default sort is kept in full, whatever the mode; only Multiple applies more than its first level.
         _sortColumns.Clear();
         _sortColumns.AddRange(SortMode == DataGridSortMode.Multiple
