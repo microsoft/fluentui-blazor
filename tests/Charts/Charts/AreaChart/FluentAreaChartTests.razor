@@ -209,4 +209,59 @@
         var element = cut.Find("fluent-area-chart");
         Assert.NotNull(element);
     }
+
+    [Fact]
+    public void FluentAreaChartTemplate_TooltipContent_UsesLiveRegionAndHidesVisualTooltip()
+    {
+        var template = ReadRepositoryFile(
+            "src",
+            "Charts.Scripts",
+            "src",
+            "area-chart",
+            "area-chart.template.ts");
+
+        Assert.Contains("class=\"live-region\" role=\"status\" aria-live=\"polite\"", template);
+        Assert.Contains("aria-hidden=\"true\"", template);
+    }
+
+    [Fact]
+    public void FluentAreaChartTooltipDescriptions_AreLinkedToFocusedDataPoints()
+    {
+        var component = ReadRepositoryFile(
+            "src",
+            "Charts.Scripts",
+            "src",
+            "area-chart",
+            "area-chart.ts");
+
+        Assert.Contains("pointCircle.setAttribute('aria-describedby', tooltipDescriptionId);", component);
+        Assert.Contains("description.textContent = text;", component);
+        Assert.Contains("newValue.isVisible && this._focusedPointXKey !== null", component);
+        Assert.Contains("tooltipMatchesFocusedPoint ? { ...newValue, legend: '', yValue: '' } : newValue", component);
+        Assert.Contains("this.liveRegionText = tooltipMatchesFocusedPoint ? '' : parts.join('. ');", component);
+    }
+
+    private static string ReadRepositoryFile(params string[] pathParts)
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+
+        while (directory is not null)
+        {
+            var candidate = directory.FullName;
+            foreach (var pathPart in pathParts)
+            {
+                candidate = Path.Combine(candidate, pathPart);
+            }
+
+            if (File.Exists(candidate))
+            {
+                return File.ReadAllText(candidate);
+            }
+
+            directory = directory.Parent;
+        }
+
+        throw new FileNotFoundException(
+            $"Could not find repository file: {Path.Combine(pathParts)}");
+    }
 }
