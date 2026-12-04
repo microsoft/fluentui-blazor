@@ -448,6 +448,8 @@ public partial class FluentAutocomplete<TOption, [DynamicallyAccessedMembers(Dyn
                     _internalSelectedItems.Add(singleItemToAdd);
                 }
             }
+
+            _isOpen = false;
         }
 
         SelectedItem = _internalSelectedItem;

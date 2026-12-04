@@ -33,7 +33,7 @@ The component now requires **two** type parameters: `TOption` and `TValue`.
 - `ShowOverlayOnEmptyResults` — overlay behavior has been removed.
 - `Virtualize` / `ItemSize` — virtualization support has been removed; use `OnOptionsSearch` instead to limit the number of options.
 - `SelectValueOnTab` — tab key behavior has been removed.
-- `KeepOpen` — dropdown close behavior is now managed internally.
+- `KeepOpen` — dropdown close behavior is now managed internally. Mouse selection closes the dropdown when `Multiple="false"` and keeps it open when `Multiple="true"`.
 
 ### New parameters
 
