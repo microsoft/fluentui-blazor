@@ -58,7 +58,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.InkCanvas {
     const width = isHighlighter ? stroke.width * 3 : stroke.width;
 
     ctx.save();
-    ctx.globalAlpha = isHighlighter ? 0.4 : isPencil ? 0.75 : 1;
+    ctx.globalAlpha = isHighlighter ? 0.65 : isPencil ? 0.8 : 1;
     ctx.strokeStyle = stroke.color;
     ctx.fillStyle = stroke.color;
     ctx.lineJoin = 'round';
@@ -90,13 +90,17 @@ export namespace Microsoft.FluentUI.Blazor.Components.InkCanvas {
       ctx.lineWidth = width;
       ctx.beginPath();
       ctx.moveTo(points[0].x, points[0].y);
-      for (let i = 1; i < points.length - 1; i++) {
-        const midX = (points[i].x + points[i + 1].x) / 2;
-        const midY = (points[i].y + points[i + 1].y) / 2;
-        ctx.quadraticCurveTo(points[i].x, points[i].y, midX, midY);
+      // Catmull-Rom spline converted to cubic bezier segments for smooth, rounded curves.
+      for (let i = 0; i < points.length - 1; i++) {
+        const p0 = points[Math.max(0, i - 1)];
+        const p1 = points[i];
+        const p2 = points[i + 1];
+        const p3 = points[Math.min(points.length - 1, i + 2)];
+        ctx.bezierCurveTo(
+          p1.x + (p2.x - p0.x) / 6, p1.y + (p2.y - p0.y) / 6,
+          p2.x - (p3.x - p1.x) / 6, p2.y - (p3.y - p1.y) / 6,
+          p2.x, p2.y);
       }
-      const last = points[points.length - 1];
-      ctx.lineTo(last.x, last.y);
       ctx.stroke();
     }
 

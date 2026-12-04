@@ -3,8 +3,7 @@
     <FluentInkCanvas @ref="_canvas"
                      Width="600px"
                      Height="280px"
-                     OnStrokesChanged="@OnChanged"
-                     Style="border: 1px solid var(--neutral-stroke-1); background: white;" />
+                     OnStrokesChanged="@OnChanged" />
     <FluentStack HorizontalGap="8">
         <FluentButton OnClick="@SaveAsync">Save drawing</FluentButton>
         <FluentButton OnClick="@ClearAsync">Clear canvas</FluentButton>
