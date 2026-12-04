@@ -10,6 +10,7 @@
                  selector="@(Items is null ? Selector : null)"
                  visible-on-load="@(VisibleOnLoad ? "true" : "false")"
                  pre-overflow-count="@(Items is null ? null : PreOverflowCount)"
+                 discover-tooltip="@(DiscoverTooltip ? "true" : null)"
                  @onoverflowchange="@OnOverflowChangedAsync"
                  @attributes="@AdditionalAttributes">
     @if (Items is null)
@@ -23,25 +24,38 @@
             @ItemTemplate?.Invoke(item)
         }
     }
-    <div id="@IdMoreButton"
-         class="fluent-overflow-more"
-         style="@MoreButtonStyleValue"
-         slot="trigger"
-         role="@(HasDefaultMoreAction ? "button" : null)"
-         tabindex="@(MoreTemplate is null ? "0" : null)"
-         @onclick="@(HasDefaultMoreAction ? OnMoreClick : default)"
-         @onkeydown="OnMoreKeyDownAsync">
-        @if (MoreTemplate != null)
-        {
-            @MoreTemplate(OverflowContext)
-        }
-        else
-        {
+    @if (HasDefaultMoreAction)
+    {
+        <button id="@IdMoreButton"
+                class="fluent-overflow-more"
+                style="@MoreButtonStyleValue"
+                slot="trigger"
+                type="button"
+                aria-haspopup="@MoreAriaHasPopup"
+                aria-expanded="@(MoreAriaExpanded?.ToString().ToLowerInvariant())"
+                aria-controls="@MoreAriaControls"
+                @onclick="OnMoreClick">
             <FluentBadge Appearance="BadgeAppearance.Filled"
                          Style="min-width: 32px; max-width:32px;"
                          Content="@($"+{OverflowCount}")" />
-        }
-    </div>
+        </button>
+    }
+    else if (MoreTemplate != null)
+    {
+        @MoreTemplate(OverflowContext)
+    }
+    else
+    {
+        <div id="@IdMoreButton"
+             class="fluent-overflow-more"
+             style="@MoreButtonStyleValue"
+             slot="trigger"
+             tabindex="0">
+            <FluentBadge Appearance="BadgeAppearance.Filled"
+                         Style="min-width: 32px; max-width:32px;"
+                         Content="@($"+{OverflowCount}")" />
+        </div>
+    }
 </fluent-overflow>
 @if (OverflowTemplate != null)
 {
@@ -69,4 +83,4 @@ else
         }
     </FluentTooltip>
 }
-<div overflow-status class="visually-hidden" role="status" aria-live="polite" aria-atomic="true">@StatusAnnouncement</div>
+<div class="visually-hidden" role="status">@StatusAnnouncement</div>

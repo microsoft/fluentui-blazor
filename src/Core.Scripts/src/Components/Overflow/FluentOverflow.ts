@@ -40,6 +40,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.Overflow {
       'selector',
       'threshold',
       'visible-on-load',
+      'discover-tooltip',
     ];
 
     private readonly container: HTMLElement;
@@ -47,6 +48,8 @@ export namespace Microsoft.FluentUI.Blazor.Components.Overflow {
     private readonly triggerSlot: HTMLSlotElement;
     private readonly menuSlot: HTMLSlotElement;
     private controller?: OverflowController;
+    private customTriggerDescriptionObserver?: MutationObserver;
+    private tooltipDescriptionDocumentObserver?: MutationObserver;
     private lastPresentedCount = '';
 
     /** Creates the shadow DOM and caches its layout elements. */
@@ -144,10 +147,19 @@ export namespace Microsoft.FluentUI.Blazor.Components.Overflow {
       this.setAttribute('visible-on-load', String(value));
     }
 
+    /** Whether late sibling tooltip discovery is enabled for a custom trigger. */
+    get discoverTooltip(): boolean {
+      return this.getAttribute('discover-tooltip') === 'true';
+    }
+
     /** Starts overflow management when the element enters the document. */
     connectedCallback(): void {
       this.stopOverflowManagement();
       this.setDefaultAttributes();
+      this.customTriggerDescriptionObserver?.disconnect();
+      this.customTriggerDescriptionObserver = undefined;
+      this.tooltipDescriptionDocumentObserver?.disconnect();
+      this.tooltipDescriptionDocumentObserver = undefined;
       this.triggerSlot.addEventListener('slotchange', this.handleCustomizationSlotChange);
       this.menuSlot.addEventListener('slotchange', this.handleCustomizationSlotChange);
       this.addEventListener('toggle', this.handleTooltipToggle, true);
@@ -228,6 +240,10 @@ export namespace Microsoft.FluentUI.Blazor.Components.Overflow {
     private stopOverflowManagement(): void {
       this.controller?.disconnect();
       this.controller = undefined;
+      this.customTriggerDescriptionObserver?.disconnect();
+      this.customTriggerDescriptionObserver = undefined;
+      this.tooltipDescriptionDocumentObserver?.disconnect();
+      this.tooltipDescriptionDocumentObserver = undefined;
       this.triggerSlot.removeEventListener('slotchange', this.handleCustomizationSlotChange);
       this.menuSlot.removeEventListener('slotchange', this.handleCustomizationSlotChange);
       this.removeEventListener('toggle', this.handleTooltipToggle, true);
@@ -250,7 +266,9 @@ export namespace Microsoft.FluentUI.Blazor.Components.Overflow {
 
       const trigger = this.getTriggerElement();
       if (trigger) {
-        this.setAttributeIfChanged(trigger, 'aria-label', `${count} hidden items`);
+        if (trigger.classList.contains('fluent-overflow-more')) {
+          this.setAttributeIfChanged(trigger, 'aria-label', `${count} hidden items`);
+        }
         this.updateTargetContent(trigger, 'count', count);
       }
 
@@ -263,6 +281,8 @@ export namespace Microsoft.FluentUI.Blazor.Components.Overflow {
           this.updateMenuContent(contentTarget, itemTexts);
         }
       }
+
+      this.syncCustomTriggerTooltipDescription(trigger, menu);
 
       if (this.lastPresentedCount && this.lastPresentedCount !== count) {
         this.controller?.requestRefresh();
@@ -295,6 +315,92 @@ export namespace Microsoft.FluentUI.Blazor.Components.Overflow {
         return entry;
       });
       container.replaceChildren(...entries);
+    }
+
+    /** Keeps a custom trigger's accessible description under template control. */
+    private syncCustomTriggerTooltipDescription(trigger: Element | undefined, menu: Element | undefined): void {
+      this.customTriggerDescriptionObserver?.disconnect();
+      this.customTriggerDescriptionObserver = undefined;
+      this.tooltipDescriptionDocumentObserver?.disconnect();
+      this.tooltipDescriptionDocumentObserver = undefined;
+
+      if (!trigger || !trigger.id || trigger.classList.contains('fluent-overflow-more')) {
+        return;
+      }
+
+      const tooltip = menu?.localName === 'fluent-tooltip'
+        ? menu
+        : this.findTooltipByAnchor(trigger);
+      if (!tooltip && this.discoverTooltip) {
+        const observeTooltipRendering = (): void => {
+          const renderedTooltip = this.findTooltipByAnchor(trigger);
+          if (renderedTooltip) {
+            this.tooltipDescriptionDocumentObserver?.disconnect();
+            this.tooltipDescriptionDocumentObserver = undefined;
+
+            const removeDescription = (): void => this.removeTooltipDescription(trigger, renderedTooltip);
+            removeDescription();
+            this.customTriggerDescriptionObserver = new MutationObserver(removeDescription);
+            this.customTriggerDescriptionObserver.observe(trigger, {
+              attributes: true,
+              attributeFilter: ['aria-describedby'],
+            });
+          }
+        };
+        this.tooltipDescriptionDocumentObserver = new MutationObserver(observeTooltipRendering);
+        this.tooltipDescriptionDocumentObserver.observe(document, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ['anchor', 'id'],
+        });
+        return;
+      }
+
+      if (!tooltip) {
+        return;
+      }
+
+      const removeDescription = (): void => this.removeTooltipDescription(trigger, tooltip);
+      removeDescription();
+      this.customTriggerDescriptionObserver = new MutationObserver(removeDescription);
+      this.customTriggerDescriptionObserver.observe(trigger, {
+        attributes: true,
+        attributeFilter: ['aria-describedby'],
+      });
+    }
+
+    /** Finds a Razor-rendered tooltip whose anchor is the custom trigger. */
+    private findTooltipByAnchor(trigger: Element): Element | undefined {
+      const triggerId = trigger.id;
+      if (!triggerId) {
+        return undefined;
+      }
+
+      return Array.from(document.getElementsByTagName('fluent-tooltip'))
+        .find((tooltip) => tooltip.getAttribute('anchor') === triggerId);
+    }
+
+    /** Removes package-managed tooltip IDs from custom trigger descriptions. */
+    private removeTooltipDescription(trigger: Element, tooltip: Element): void {
+      if (trigger.classList.contains('fluent-overflow-more')) {
+        return;
+      }
+
+      const describedBy = trigger.getAttribute('aria-describedby');
+      if (!describedBy) {
+        return;
+      }
+
+      const ids = describedBy
+        .trim()
+        .split(/\s+/)
+        .filter((id) => id !== tooltip.id);
+      if (ids.length) {
+        this.setAttributeIfChanged(trigger, 'aria-describedby', ids.join(' '));
+      } else {
+        trigger.removeAttribute('aria-describedby');
+      }
     }
 
     /** Sets an attribute only when its value differs. */

@@ -79,6 +79,27 @@ public partial class FluentOverflow<TItem> : FluentComponentBase
     public EventCallback<MouseEventArgs> OnMoreClick { get; set; }
 
     /// <summary>
+    /// Gets or sets the value for the default more button's <c>aria-haspopup</c> attribute.
+    /// This parameter is not applied to <see cref="MoreTemplate"/> content.
+    /// </summary>
+    [Parameter]
+    public string? MoreAriaHasPopup { get; set; }
+
+    /// <summary>
+    /// Gets or sets the value for the default more button's <c>aria-expanded</c> attribute.
+    /// This parameter is not applied to <see cref="MoreTemplate"/> content.
+    /// </summary>
+    [Parameter]
+    public bool? MoreAriaExpanded { get; set; }
+
+    /// <summary>
+    /// Gets or sets the value for the default more button's <c>aria-controls</c> attribute.
+    /// This parameter is not applied to <see cref="MoreTemplate"/> content.
+    /// </summary>
+    [Parameter]
+    public string? MoreAriaControls { get; set; }
+
+    /// <summary>
     /// Gets or sets the orientation of the items flow.
     /// </summary>
     [Parameter]
@@ -124,6 +145,13 @@ public partial class FluentOverflow<TItem> : FluentComponentBase
     /// </summary>
     [Parameter]
     public bool UseTooltipService { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether custom triggers should discover tooltip elements rendered after the overflow component.
+    /// This requires the trigger to have an ID. Defaults to <see langword="false"/>.
+    /// </summary>
+    [Parameter]
+    public bool DiscoverTooltip { get; set; }
 
     /// <summary>
     /// Event raised when overflow items change.
@@ -225,14 +253,6 @@ public partial class FluentOverflow<TItem> : FluentComponentBase
         }
 
         await InvokeAsync(StateHasChanged);
-    }
-
-    private async Task OnMoreKeyDownAsync(KeyboardEventArgs args)
-    {
-        if (HasDefaultMoreAction && args.Key is "Enter" or " ")
-        {
-            await OnMoreClick.InvokeAsync(new MouseEventArgs());
-        }
     }
 
     private async Task OnOverflowChangedAsync(OverflowChangedEventArgs args)

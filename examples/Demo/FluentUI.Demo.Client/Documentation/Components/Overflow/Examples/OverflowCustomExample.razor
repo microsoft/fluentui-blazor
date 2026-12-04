@@ -8,13 +8,17 @@
             }
         </ChildContent>
         <MoreTemplate>
-            <FluentButton Appearance="ButtonAppearance.Subtle"
+            <FluentButton Id="@context.IdMoreButton"
+                          slot="trigger"
+                          aria-label="@($"+{context.ItemsOverflow.Count()} items in overflow")"
+                          Appearance="ButtonAppearance.Subtle"
                           Style="min-width: 32px; max-width:32px;">
                 @($"+{context.ItemsOverflow.Count()}")
             </FluentButton>
         </MoreTemplate>
         <OverflowTemplate>
-            <FluentTooltip Anchor="@context.IdMoreButton"
+            <FluentTooltip Id="custom-overflow-tooltip"
+                           Anchor="@context.IdMoreButton"
                            UseTooltipService="false"
                            Positioning="Positioning.BelowStart"
                            Style="flex-direction: column; row-gap: 4px;">
@@ -36,9 +40,9 @@
 
 @code
 {
-    static string[] Catalog = new[] { "Blazor", "WPF", "Microsoft", "Framework",
-                                      "Electron", "WinForms", "MAUI", "Fluent", "Reality",
-                                      "Office", "Installation", "Azure", "DevOps" };
+    static string[] Catalog = new[] { "Blazor", "Aspire", "Microsoft", ".NET",
+                                      "WinUI", "WinForms", "MAUI", "Fluent", "GitHub",
+                                      "Office 365", "Installation", "Azure", "DevOps", "NuGet" };
 
     List<string> Items = new List<string>() { Catalog[0], Catalog[1] };
 

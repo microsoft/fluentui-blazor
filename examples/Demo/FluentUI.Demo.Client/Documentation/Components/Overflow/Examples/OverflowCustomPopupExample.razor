@@ -1,4 +1,4 @@
-<div class="resizable-horizontal">
+﻿<div class="resizable-horizontal">
     <FluentOverflow TItem="string"
                     OnOverflowRaised="OverflowHandler">
         <ChildContent>
@@ -8,9 +8,14 @@
             }
         </ChildContent>
         <MoreTemplate>
-            <FluentButton Appearance="ButtonAppearance.Subtle"
+            <FluentButton Id="@context.IdMoreButton"
+                          slot="trigger"
+                          aria-label="@($"+{context.ItemsOverflow.Count()} items in overflow")"
+                          Appearance="ButtonAppearance.Subtle"
                           Style="min-width: 32px; max-width:32px;"
-                          OnClick="@(() => _popupOpened = !_popupOpened)">
+                          aria-haspopup="dialog"
+                          OnClick="@(() => _popupOpened = !_popupOpened)"
+                          @onblur="@(() => _popupOpened = false)">
                 @($"+{context.ItemsOverflow.Count()}")
             </FluentButton>
         </MoreTemplate>
@@ -40,9 +45,9 @@
 
 @code
 {
-    static string[] Catalog = new[] { "Blazor", "WPF", "Microsoft", "Framework",
-                                      "Electron", "WinForms", "MAUI", "Fluent", "Reality",
-                                      "Office", "Installation", "Azure", "DevOps" };
+    static string[] Catalog = new[] { "Blazor", "Aspire", "Microsoft", ".NET",
+                                      "WinUI", "WinForms", "MAUI", "Fluent", "GitHub",
+                                      "Office 365", "Installation", "Azure", "DevOps", "NuGet" };
 
     List<string> Items = new List<string>() { Catalog[0], Catalog[1] };
 
