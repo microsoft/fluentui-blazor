@@ -1,0 +1,15 @@
+@namespace Microsoft.FluentUI.AspNetCore.Components
+@using Microsoft.FluentUI.AspNetCore.Components.Extensions
+@inherits FluentComponentBase
+
+<div id="@Id"
+     class="@ClassValue"
+     style="@StyleValue"
+     @attributes="@AdditionalAttributes">
+    <canvas @ref="_canvas"
+            class="fluent-ink-canvas-surface"
+            role="img"
+            aria-label="@AriaLabel"
+            data-ink-tool="@_tool.ToAttributeValue()"
+            data-ink-enabled="@(InkingEnabled ? "true" : "false")"></canvas>
+</div>

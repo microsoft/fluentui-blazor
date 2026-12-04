@@ -1,0 +1,40 @@
+<FluentStack Orientation="Orientation.Vertical" VerticalGap="12">
+    <div>@_count stroke(s) on canvas</div>
+    <FluentInkCanvas @ref="_canvas"
+                     Width="600px"
+                     Height="280px"
+                     OnStrokesChanged="@OnChanged"
+                     Style="border: 1px solid var(--neutral-stroke-1); background: white;" />
+    <FluentStack HorizontalGap="8">
+        <FluentButton OnClick="@SaveAsync">Save drawing</FluentButton>
+        <FluentButton OnClick="@ClearAsync">Clear canvas</FluentButton>
+        <FluentButton Disabled="@(_saved is null)" OnClick="@RestoreAsync">Restore saved drawing</FluentButton>
+    </FluentStack>
+    <div>@(_saved is null ? "Draw something, then save it." : $"Saved {_saved.Count} stroke(s).")</div>
+</FluentStack>
+
+@code {
+    private FluentInkCanvas? _canvas;
+    private int _count;
+    private IReadOnlyList<InkStroke>? _saved;
+
+    private void OnChanged(int count) => _count = count;
+
+    private Task ClearAsync() => _canvas?.ClearAsync() ?? Task.CompletedTask;
+
+    private async Task SaveAsync()
+    {
+        if (_canvas is not null)
+        {
+            _saved = await _canvas.GetStrokesAsync();
+        }
+    }
+
+    private async Task RestoreAsync()
+    {
+        if (_canvas is not null && _saved is not null)
+        {
+            await _canvas.SetStrokesAsync(_saved);
+        }
+    }
+}

@@ -1,0 +1,25 @@
+.fluent-ink-canvas {
+    position: relative;
+    display: block;
+    box-sizing: border-box;
+    min-height: 100px;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.fluent-ink-canvas > .fluent-ink-canvas-surface {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: crosshair;
+}
+
+.fluent-ink-canvas > .fluent-ink-canvas-surface[data-ink-enabled="false"] {
+    cursor: default;
+}
+
+.fluent-ink-canvas > .fluent-ink-canvas-surface[data-ink-tool="eraser"] {
+    cursor: cell;
+}

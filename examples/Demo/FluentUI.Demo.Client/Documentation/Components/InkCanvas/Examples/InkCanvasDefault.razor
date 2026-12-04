@@ -1,0 +1,36 @@
+<FluentStack Orientation="Orientation.Vertical" VerticalGap="12">
+    <FluentStack HorizontalGap="16">
+        <FluentCheckbox @bind-Value="_pen" Label="Pen" />
+        <FluentCheckbox @bind-Value="_mouse" Label="Mouse" />
+        <FluentCheckbox @bind-Value="_touch" Label="Touch" />
+    </FluentStack>
+    <FluentStack HorizontalGap="16">
+        <FluentSelect Items="@_colors" @bind-Value="_color" Label="Ink color" />
+        <FluentSlider TValue="int" @bind-Value="_width" Min="1" Max="20" Label="Stroke width" />
+        <FluentSwitch @bind-Value="_inking" Label="Inking enabled" />
+    </FluentStack>
+    <FluentInkCanvas @ref="_canvas"
+                     Width="600px"
+                     Height="280px"
+                     InputDevices="@Devices"
+                     InkColor="@_color"
+                     StrokeWidth="@_width"
+                     InkingEnabled="@_inking"
+                     Style="border: 1px solid var(--neutral-stroke-1); background: white;" />
+    <div>
+        <FluentButton OnClick="@ClearAsync">Clear drawing</FluentButton>
+    </div>
+</FluentStack>
+
+@code {
+    private FluentInkCanvas? _canvas;
+    private bool _pen = true, _mouse = true, _touch = true, _inking = true;
+    private string _color = "#000000";
+    private int _width = 3;
+    private readonly string[] _colors = ["#000000", "#e81123", "#0078d4", "#107c10"];
+
+    private InkInputDevices Devices =>
+        (_pen ? InkInputDevices.Pen : 0) | (_mouse ? InkInputDevices.Mouse : 0) | (_touch ? InkInputDevices.Touch : 0);
+
+    private Task ClearAsync() => _canvas?.ClearAsync() ?? Task.CompletedTask;
+}

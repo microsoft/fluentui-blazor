@@ -1,0 +1,36 @@
+@using Xunit;
+@inherits FluentUITestContext
+@code
+{
+	public FluentInkCanvasTests()
+	{
+		JSInterop.Mode = JSRuntimeMode.Loose;
+		Services.AddFluentUIComponents();
+	}
+
+	[Fact]
+	public void FluentInkCanvas_Default_RendersCanvas()
+	{
+		var cut = Render(@<FluentInkCanvas Id="c1" Width="300px" Height="200px" />);
+
+		Assert.NotNull(cut.Find("canvas"));
+		Assert.Contains("width: 300px", cut.Markup);
+		Assert.Contains("height: 200px", cut.Markup);
+	}
+
+	[Fact]
+	public void FluentInkCanvas_Tool_IsEmittedAsAttribute()
+	{
+		var cut = Render(@<FluentInkCanvas Tool="InkToolType.Highlighter" />);
+
+		Assert.Contains("data-ink-tool=\"highlighter\"", cut.Markup);
+	}
+
+	[Fact]
+	public void FluentInkCanvas_InkingDisabled_IsEmittedAsAttribute()
+	{
+		var cut = Render(@<FluentInkCanvas InkingEnabled="false" />);
+
+		Assert.Contains("data-ink-enabled=\"false\"", cut.Markup);
+	}
+}

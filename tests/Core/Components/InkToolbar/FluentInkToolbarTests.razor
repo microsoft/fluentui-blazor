@@ -1,0 +1,49 @@
+@using Xunit;
+@inherits FluentUITestContext
+@code
+{
+	public FluentInkToolbarTests()
+	{
+		JSInterop.Mode = JSRuntimeMode.Loose;
+		Services.AddFluentUIComponents();
+	}
+
+	[Fact]
+	public void FluentInkToolbar_Default_ShowsAllTools()
+	{
+		var cut = Render(@<FluentInkToolbar />);
+
+		Assert.Equal(4, cut.FindAll("button.fluent-ink-toolbar-button").Count);
+	}
+
+	[Fact]
+	public void FluentInkToolbar_HiddenTools_AreNotRendered()
+	{
+		var cut = Render(@<FluentInkToolbar ShowPencil="false" ShowHighlighter="false" ShowEraser="false" />);
+
+		var buttons = cut.FindAll("button.fluent-ink-toolbar-button");
+		Assert.Single(buttons);
+		Assert.Equal("ballpoint", buttons[0].GetAttribute("data-tool"));
+	}
+
+	[Fact]
+	public void FluentInkToolbar_ClickTool_ChangesActiveTool()
+	{
+		InkToolType? active = null;
+		var cut = Render(@<FluentInkToolbar ActiveToolChanged="@(t => active = t)" />);
+
+		cut.Find("button[data-tool='highlighter']").Click();
+
+		Assert.Equal(InkToolType.Highlighter, active);
+	}
+
+	[Fact]
+	public void FluentInkToolbar_ClickActiveTool_OpensFlyout()
+	{
+		var cut = Render(@<FluentInkToolbar />);
+
+		cut.Find("button[data-tool='ballpoint']").Click();
+
+		Assert.NotEmpty(cut.FindAll(".fluent-ink-toolbar-flyout"));
+	}
+}
