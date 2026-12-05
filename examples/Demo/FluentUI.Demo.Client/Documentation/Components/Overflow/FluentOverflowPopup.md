@@ -24,18 +24,22 @@ Click the badge again, press **Escape**, or click outside the popup to close it.
 
 {{ OverflowPopupDefault }}
 
+## Overflow not visible on load
+
+Set `VisibleOnLoad="false"` to hide the items until the component has measured the available space,
+preventing a flickering effect. Resize the container so some items overflow, then refresh the page
+to compare this example with the one above.
+
+{{ OverflowPopupVisibleOnLoad }}
+
 ## Mouse-over mode
 
 Set `TriggerMode="OverflowTriggerMode.MouseOver"` to open the popup when the mouse enters the overflow button
 and close it as soon as the mouse leaves the button, like a tooltip. No interactive render mode is required.
 
-```razor
-<FluentOverflowPopup TItem="string" TriggerMode="OverflowTriggerMode.MouseOver">
-    <FluentBadge Content="Blazor" />
-    <FluentBadge Content="Microsoft" />
-    <FluentBadge Content="Azure" />
-</FluentOverflowPopup>
-```
+Hover over the `+N` badge to display the hidden items.
+
+{{ OverflowPopupTooltipExample }}
 
 Clicking, tapping, and keyboard activation remain available in both modes.
 Use the default `OverflowTriggerMode.Click` when the popup contains interactive actions:
@@ -74,6 +78,13 @@ to demonstrate dynamic overflow recalculation. Unlike with `FluentOverflow`, no 
 or `Opened` state is required: the popup is managed by the component.
 
 {{ OverflowPopupDynamicItemsExample }}
+
+## Selector-based overflow
+
+Set `Selector=".overflow-item"` so only matching direct children are managed.
+The items with `behavior="fixed"` remain visible as the container is resized.
+
+{{ OverflowPopupSelectorExample }}
 
 ## Multiple items with ellipsis behavior
 
