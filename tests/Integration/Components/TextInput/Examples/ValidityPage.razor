@@ -1,0 +1,44 @@
+@page "/textinput/validity"
+@using System.ComponentModel.DataAnnotations
+
+<EditForm Model="@model" FormName="validity">
+    <DataAnnotationsValidator />
+    <FluentTextInput Id="phone-number"
+                     Name="Input.PhoneNumber"
+                     Label="Phone number"
+                     Required="true"
+                     @bind-Value="model.PhoneNumber" />
+    <FluentNumberInput Id="age"
+                       Name="Input.Age"
+                       Label="Age"
+                       Required="true"
+                       @bind-Value="model.Age" />
+    <FluentCheckbox Id="terms"
+                    Name="Input.TermsAccepted"
+                    Required="true"
+                    @bind-Value="model.TermsAccepted" />
+    <FluentRadioGroup Id="choice-group"
+                      Name="Input.Choice"
+                      Required="true"
+                      @bind-Value="model.Choice">
+        <FluentRadio Id="choice" Value="@("Selected")" />
+        <FluentRadio Id="other-choice" Value="@("Other")" />
+    </FluentRadioGroup>
+</EditForm>
+
+@code
+{
+    private readonly InputModel model = new();
+
+    private sealed class InputModel
+    {
+        [Phone]
+        public string? PhoneNumber { get; set; }
+
+        public int? Age { get; set; }
+
+        public bool TermsAccepted { get; set; }
+
+        public string? Choice { get; set; }
+    }
+}
