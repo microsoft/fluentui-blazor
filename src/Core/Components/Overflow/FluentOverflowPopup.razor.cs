@@ -65,8 +65,8 @@ public partial class FluentOverflowPopup<TItem> : FluentComponentBase
     /// <summary>
     /// Gets or sets how the overflow popup is opened and closed.
     /// Defaults to <see cref="OverflowTriggerMode.Click"/>.
-    /// In <see cref="OverflowTriggerMode.MouseOver"/> mode, the popup stays open when the mouse leaves the button,
-    /// and closes when the mouse leaves the popup or when Escape is pressed.
+    /// In <see cref="OverflowTriggerMode.MouseOver"/> mode, a short closing delay lets the mouse move
+    /// between the button and the popup. It closes when the mouse leaves both, or when Escape is pressed.
     /// Clicking and keyboard activation remain available in both modes.
     /// </summary>
     [Parameter]

@@ -37,6 +37,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
     static readonly observedAttributes = ['orientation', 'selector', 'pre-overflow-count', 'trigger-label'];
 
     private controller?: OverflowController;
+    private hoverCloseTimeout?: number;
 
     /** Creates the shadow DOM shared with `fluent-overflow`. */
     constructor() {
@@ -89,6 +90,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
       this.removeEventListener('toggle', this.handlePopupToggle, { capture: true });
       this.removeEventListener('mouseenter', this.handleTriggerHover, { capture: true });
       this.removeEventListener('mouseleave', this.handleTriggerHover, { capture: true });
+      this.cancelHoverClose();
       this.controller?.disconnect();
       this.controller = undefined;
     }
@@ -143,18 +145,43 @@ export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
         return;
       }
 
+      const trigger = this.trigger;
       const popup = this.popup;
-      if (event.target === this.trigger && event.type === 'mouseenter') {
-        popup?.togglePopover(true);
-      } else if (event.target === popup && event.type === 'mouseleave') {
-        popup?.togglePopover(false);
+      if (event.target !== trigger && event.target !== popup) {
+        return;
+      }
+
+      this.cancelHoverClose();
+      if (event.type === 'mouseenter') {
+        if (event.target === trigger) {
+          popup?.togglePopover(true);
+        }
+      } else {
+        // Allow the pointer to cross the gap between the button and the popup.
+        this.hoverCloseTimeout = window.setTimeout(() => {
+          this.hoverCloseTimeout = undefined;
+          const popup = this.popup;
+          if (this.getAttribute('trigger-mode') === 'mouseover'
+            && !this.trigger?.matches(':hover') && !popup?.matches(':hover')) {
+            popup?.togglePopover(false);
+          }
+        }, 200);
       }
     };
+
+    private cancelHoverClose(): void {
+      window.clearTimeout(this.hoverCloseTimeout);
+      this.hoverCloseTimeout = undefined;
+    }
 
     /** Reflects the popup state on the trigger, for assistive technologies. */
     private readonly handlePopupToggle = (event: Event): void => {
       if (event.target === this.popup) {
-        this.trigger?.setAttribute('aria-expanded', String((event as ToggleEvent).newState === 'open'));
+        const opened = (event as ToggleEvent).newState === 'open';
+        this.trigger?.setAttribute('aria-expanded', String(opened));
+        if (!opened) {
+          this.cancelHoverClose();
+        }
       }
     };
   }

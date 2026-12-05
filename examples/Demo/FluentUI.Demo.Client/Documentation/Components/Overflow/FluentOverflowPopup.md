@@ -40,9 +40,10 @@ to compare this example with the one above.
 ## Mouse-over mode
 
 Set `TriggerMode="OverflowTriggerMode.MouseOver"` to open the popup when the mouse enters the overflow button
-like a tooltip. It stays open when the pointer leaves the button, so the user can cross the gap,
-enter the popup, and reach its content. It closes when the pointer leaves the popup, when **Escape**
-is pressed, or when the user clicks outside it. No interactive render mode is required.
+like a tooltip. A short closing delay lets the user cross the gap between the button and the popup.
+Entering either cancels the pending closure. It closes when the pointer leaves both the button and the popup,
+including when the user leaves the button without entering the popup, when **Escape** is pressed,
+or when the user clicks outside it. No interactive render mode is required.
 
 Hover over the `+N` badge to display the hidden items.
 
@@ -120,7 +121,7 @@ This example combines multiple items with ellipsis behavior and normal overflowe
   so screen readers read it right after the button, and **Tab** moves to its interactive content.
 - **Escape**, or a click outside the popup, closes it.
 - In `MouseOver` mode, the popup remains reachable after leaving the button, and moving between its
-  child elements does not dismiss it. Leaving the popup closes it; **Escape** dismisses it without
+  child elements does not dismiss it. Leaving both the button and the popup closes it after a short delay; **Escape** dismisses it without
   moving the pointer, supporting the hover-content requirements of WCAG 1.4.13.
 - In interactive render modes, a polite live region announces the number of hidden items when it changes.
 
