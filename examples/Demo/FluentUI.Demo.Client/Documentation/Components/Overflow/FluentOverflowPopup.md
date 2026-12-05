@@ -7,15 +7,13 @@ icon: MoreHorizontal
 # Overflow Popup
 
 The `FluentOverflowPopup<TItem>` component displays as many items as the available space allows.
-The hidden items are listed in a popup that the user opens or closes by clicking (or tapping) the overflow button by default.
+When items no longer fit, a `+N` button shows how many are hidden. Clicking or tapping this button opens a popup with the hidden items.
+The button is hidden when all items fit.
 
-The default click interaction does not require hovering, making it suitable for touch devices and keyboard users.
-The component provides the accessible button and popup, while templates let you customize their content.
+Items flow horizontally by default. Give the component a constrained width so overflow can occur.
+For a vertical layout, set `Orientation="Orientation.Vertical"` and constrain the container's height.
 
-The component is based on the `fluent-overflow-popup` web component and on the native HTML
-[Popover API](https://developer.mozilla.org/docs/Web/API/Popover_API): the overflow is measured,
-and the popup is opened or closed, by the browser. The component therefore also works with static
-server-side rendering (SSR), without any interactive render mode.
+The default button and popup also work with static server-side rendering (SSR), without an interactive render mode.
 
 ## Simple usage
 
@@ -24,80 +22,89 @@ Click the badge again, press **Escape**, or click outside the popup to close it.
 
 {{ OverflowPopupDefault }}
 
-## Overflow not visible on load
+## Avoiding flicker on load
 
-Set `VisibleOnLoad="false"` to hide the items until the component has measured the available space,
-preventing a flickering effect. Resize the container so some items overflow, then refresh the page
-to compare this example with the one above.
+By default, items are visible immediately. Set `VisibleOnLoad="false"` to hide the component until
+the available space has been measured, avoiding a brief display of items that will be hidden.
+Resize the container, then refresh the page to compare this example with the one above.
 
 {{ OverflowPopupVisibleOnLoad }}
 
 ## Mouse-over mode
 
-Set `TriggerMode="OverflowTriggerMode.MouseOver"` to open the popup when the mouse enters the overflow button
-like a tooltip. A short closing delay lets the user cross the gap between the button and the popup.
-Entering either cancels the pending closure. It closes when the pointer leaves both the button and the popup,
-including when the user leaves the button without entering the popup, when **Escape** is pressed,
-or when the user clicks outside it. No interactive render mode is required.
+Set `TriggerMode="OverflowTriggerMode.MouseOver"` to open the popup when the pointer enters the overflow button.
+The popup stays open while the pointer is over the button or the popup. A short closing delay lets the user move between them.
+It closes when the pointer leaves both, when **Escape** is pressed, or when the user clicks outside it.
 
 Hover over the `+N` badge to display the hidden items.
 
 {{ OverflowPopupTooltipExample }}
 
-Clicking, tapping, and keyboard activation remain available in both modes.
-Use the default `OverflowTriggerMode.Click` when opening the popup should require an explicit action.
+Clicking, tapping, and keyboard activation remain available in both modes, including in static SSR.
+Use the default `OverflowTriggerMode.Click` for an explicit opening action, particularly on touch devices.
 
 ## Data-bound items
 
-Supply `Items` to render source objects through `ItemTemplate`, whose context is `TItem`.
-Each invocation must produce exactly one root HTML element.
+Supply `Items` and an `ItemTemplate` to display a collection of objects. The template receives each object as `TItem`
+and must produce exactly one root HTML element.
 When `Items` is supplied, `ChildContent` and `Selector` are not used.
 
-`MaxRenderedItems="20"` renders only the first 20 source items for browser measurement.
-All remaining source items are always hidden.
-This example supplies 100 `ResourceUrl` objects and renders only the first 10 hidden objects
-through `overflow.Items.Take(10)` in a custom template.
+By default, all source items are rendered. To limit rendering for a large collection, set `MaxRenderedItems`.
+For example, `MaxRenderedItems="20"` allows only the first 20 items to appear in the main layout.
+The remaining items are always included among the hidden items, even if more space is available.
+
+This example supplies 100 `ResourceUrl` objects. Its custom popup displays only the first 10 hidden objects
+using `overflow.Items.Take(10)`; the button still counts all hidden items.
 
 {{ OverflowPopupItemsExample }}
 
-Without an `OverflowTemplate`, the popup lists the text content of the hidden rendered items,
-followed by the `ItemText` of the items that are not rendered (defaults to the string representation of each item).
+The default popup displays text only; it does not reproduce the original badges, links, or buttons.
+For rendered hidden items, it uses their text content. For source items excluded by `MaxRenderedItems`,
+it uses `ItemText`, or the string representation of the object if `ItemText` is not set.
+Use an `OverflowTemplate` when hidden items need custom formatting or actions.
 
 ## Custom templates
 
 `MoreTemplate` customizes the content of the overflow button, and `OverflowTemplate` the content of the popup.
-Both receive an `OverflowContext<TItem>`. The button and the popup themselves remain managed by the component,
-so keyboard support, ARIA attributes and positioning are preserved.
+The component handles opening, closing, and positioning; you do not need to add another button or popup.
 
-The custom button content includes a descriptive accessible name, and the hidden
-labels are rendered as a named list inside the popup.
+Both templates receive an `OverflowContext<TItem>`:
+
+- `Items`: all hidden source objects when `Items` is supplied, including those excluded by `MaxRenderedItems`.
+- `ItemsOverflow`: records for rendered hidden items, with their `Text`, `Id`, and `Index`. Use these with `ChildContent`.
+- `OverflowCount`: the total number of hidden items.
+- `IdMoreButton`: the button identifier, which you can use to name popup content with `aria-labelledby`.
+
+These values are updated after measurement in an interactive render mode. See the static SSR limitations below.
+This example gives the custom button a descriptive accessible name and displays the hidden labels as a named list.
 
 {{ OverflowPopupCustomExample }}
 
 > [!NOTE]
 > The `MoreTemplate` content is rendered inside a native `<button>`: do not add interactive elements (buttons, links).
-> This content becomes the accessible name of the button: if it only contains an icon or a count such as `+3`,
-> add descriptive, visually hidden text.
+> If it only contains an icon or a count such as `+3`, add descriptive, visually hidden text to give the button an accessible name.
 
 ## Dynamic items
 
-Use the add/remove actions to change the items and observe automatic overflow recalculation.
-The component manages the button and popup; no additional button, separate popover, or `Opened` state is required.
+Add or remove items in an interactive render mode to update the layout. Overflow is recalculated automatically.
+Use `OnOverflowRaised` to react to changes in the rendered hidden items.
+Use `OnMoreClick` to react to button activation, not to manage the popup's opening state.
 
 {{ OverflowPopupDynamicItemsExample }}
 
 ## Selector-based overflow
 
-Set `Selector=".overflow-item"` so only matching direct children are managed.
-The items with `behavior="fixed"` remain visible as the container is resized.
+With `ChildContent`, set `Selector=".overflow-item"` to choose which direct children can overflow.
+Nonmatching children remain in the layout. Without a selector, all direct items are managed.
+Set `behavior="fixed"` on an item to keep it visible at its full size.
 
 {{ OverflowPopupSelectorExample }}
 
 ## Multiple items with ellipsis behavior
 
-Use the `Selector` parameter to choose the managed direct children,
-and the `behavior` attribute on direct children to keep an item visible:
-`behavior="fixed"` keeps the item at full size, and `behavior="ellipsis"` lets it shrink with a text ellipsis.
+Set `behavior="ellipsis"` on a direct child to keep it in the layout while allowing its text to shrink with an ellipsis.
+Unlike normal items, items with `fixed` or `ellipsis` behavior are not moved into the popup.
+Ensure there is enough space for fixed items and the overflow button.
 
 This example combines multiple items with ellipsis behavior and normal overflowed items.
 
@@ -105,55 +112,34 @@ This example combines multiple items with ellipsis behavior and normal overflowe
 
 ## Accessibility
 
-The default `TriggerMode="OverflowTriggerMode.Click"` is the accessible mode (WCAG 2.2 AA, keyboard, Narrator and NVDA).
-
-- The overflow button is a native `<button>`: it is reachable with **Tab** and activated with **Enter** or **Space**.
-- The `aria-expanded` attribute of the button reflects the popup state.
-- With the default `MoreTemplate`, the accessible name of the button contains the number of hidden items (e.g. *3 hidden items*).
-  This text can be translated using the `OverflowPopup_MoreButtonLabel` resource.
-- The default popup content is a list, named by the button. The popup follows the button in the DOM,
-  so screen readers read it right after the button, and **Tab** moves to its interactive content.
-- In `Click` mode, opening the default popup announces the hidden items through a polite live region.
-- **Escape**, or a click outside the popup, closes it.
-- In `MouseOver` mode, the popup remains reachable after leaving the button, and moving between its
-  child elements does not dismiss it. Leaving both the button and the popup closes it after a short delay; **Escape** dismisses it without
-  moving the pointer, supporting the hover-content requirements of WCAG 1.4.13.
-  Screen readers only announce the number of hidden items (accessible name of the button), not the list.
-- A polite live region announces the number of hidden items when items are added or removed,
-  but not on the initial load or when the available space changes. It uses the `OverflowPopup_MoreButtonLabel` resource.
-- When `MoreTemplate` or `OverflowTemplate` is customized, the accessibility of this content is your responsibility:
-  the component no longer sets the button's accessible name (`MoreTemplate`) or announces the popup content (`OverflowTemplate`).
-  The native button, `aria-expanded`, the keyboard support and the hidden count announcements are preserved.
+- In both trigger modes, use **Tab** to reach the button and **Enter** or **Space** to activate it.
+  **Escape** or a click outside the popup closes it.
+- The button exposes its expanded state to assistive technologies. Its default accessible name includes the hidden count,
+  for example *3 hidden items*. Translate this label using the `OverflowPopup_MoreButtonLabel` resource.
+- The default popup is a named list. In `Click` mode, opening it also announces the hidden item text to screen readers.
+- Changes to the number of source items announce the hidden count; resizing alone does not.
+- With custom templates, provide a descriptive button name and accessible popup content.
+  Custom `OverflowTemplate` content is not automatically announced on opening.
+  If you include links or buttons in the popup, ensure they can be reached and used with the keyboard.
 
 ## Static server-side rendering
 
-- The measurement, the count displayed by the default button, the default popup content, and the live region announcements are managed by the web component.
-- `MoreTemplate` and `OverflowTemplate` are rendered by Blazor. Without an interactive render mode, their `OverflowContext`
-  does not contain the measured items. In `MoreTemplate`, add an element with the `target="count"` attribute
-  to display the count computed by the web component (e.g. `<span target="count"></span>`).
-- `OnMoreClick` and `OnOverflowRaised` require an interactive render mode.
+- The default button count and popup content update automatically, and both trigger modes work without an interactive render mode.
+- Custom templates do not receive updates for items hidden after measurement. Use an interactive render mode if your templates
+  depend on `Items`, `ItemsOverflow`, or `OverflowCount` reflecting the available space.
+- A custom `MoreTemplate` can display the live count in static SSR using `<span target="count"></span>`.
+  Include descriptive text such as "hidden items" for the button's accessible name.
+- `OnMoreClick` and `OnOverflowRaised` callbacks require an interactive render mode.
+
+## Changes since version 5.2.0
+
+- The popup opens on click by default. Set `TriggerMode="OverflowTriggerMode.MouseOver"` if you want hover opening.
+- Remove buttons or links nested in `MoreTemplate`: it now customizes only the content of the provided button.
+- Remove external tooltip or popover wrappers around `OverflowTemplate`, and any state used to open or close them.
+- `ItemText` applies only to source items excluded by `MaxRenderedItems`. To customize all hidden items, use `OverflowTemplate`.
+- Remove calls to `RefreshAsync()` and `OverflowRaisedAsync(...)`, and the `UseTooltipService` parameter.
+  Overflow recalculation is automatic.
 
 ## API FluentOverflowPopup
 
 {{ API Type=FluentOverflowPopup }}
-
-## Changes since version 5.2.0
-
-Version 5.2.0 replaces the previous implementation. The following changes apply when migrating from earlier versions:
-
-| Area | Before version 5.2.0 | Since version 5.2.0 |
-| --- | --- | --- |
-| Default interaction | Hidden items appeared in a tooltip on hover. | A native popup opens on click, tap, or keyboard activation. Use `TriggerMode="OverflowTriggerMode.MouseOver"` for hover opening; click and keyboard activation remain available. |
-| Overflow button | Custom `MoreTemplate` content had to provide its own interaction. | The component always provides a native `<button>`. `MoreTemplate` customizes only its content: remove nested buttons or links and provide a descriptive accessible name. |
-| Overflow content | `OverflowTemplate` was rendered separately; custom popovers needed their own opening state. | `OverflowTemplate` is rendered inside the managed popup. Remove external tooltip or popover wrappers and their opening state. |
-| Click callback | `OnMoreClick` applied only to the default trigger. | `OnMoreClick` is also invoked with a custom `MoreTemplate`. The browser toggles the popup independently of the callback; do not use it to manage opening state. |
-| Keyboard and accessibility | Trigger semantics and keyboard handling depended on the chosen template. | The native button supports **Tab**, **Enter**, and **Space**, with synchronized `aria-expanded`. The default popup is a named list; **Escape** and outside clicks dismiss it. |
-| Default item text | `ItemText` supplied the tooltip text for all data-bound hidden items. | Rendered hidden items use their DOM text content. `ItemText` applies only to source items omitted by `MaxRenderedItems`; use `OverflowTemplate` to customize all hidden items. |
-| Legacy APIs | `UseTooltipService`, `RefreshAsync()` and `OverflowRaisedAsync(...)` were available. | These APIs are no longer exposed. The popup uses the native Popover API, and overflow recalculation and state synchronization are automatic. |
-
-The default count and popup content are updated in the browser, including in static SSR.
-Measured template contexts and the `OnMoreClick` and `OnOverflowRaised` callbacks still require an interactive render mode.
-
-The data-binding and layout model is preserved: `Items`, `ItemTemplate`, `MaxRenderedItems`, `Selector`,
-`Orientation`, `VisibleOnLoad`, and the `fixed` and `ellipsis` behaviors remain supported.
-Both templates still receive an `OverflowContext<TItem>`, including typed hidden items and the overflow button identifier.
