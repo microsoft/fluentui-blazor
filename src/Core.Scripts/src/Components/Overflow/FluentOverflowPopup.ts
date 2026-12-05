@@ -24,6 +24,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
 
   import OverflowController = OverflowControllerFile.FluentUI.Blazor.Components.Overflow.OverflowController;
 
+  /** Registers the `fluent-overflow-popup` custom element. */
   export function registerComponent(blazor: Blazor, mode: StartedMode): void {
     if (!customElements.get('fluent-overflow-popup')) {
       customElements.define('fluent-overflow-popup', OverflowPopup);
@@ -59,7 +60,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
       const triggerSlot = shadow.querySelector<HTMLSlotElement>('slot[name="trigger"]')!;
 
       // The `toggle` event of the popover does not bubble: listen during the capture phase.
-      this.addEventListener('toggle', this.handlePopupToggle, true);
+      this.addEventListener('toggle', this.handlePopupToggle, { capture: true });
 
       // Getters are read at each layout, so attribute changes are always taken into account.
       this.controller = new OverflowController({
@@ -82,7 +83,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
 
     /** Stops overflow management when the element leaves the document. */
     disconnectedCallback(): void {
-      this.removeEventListener('toggle', this.handlePopupToggle, true);
+      this.removeEventListener('toggle', this.handlePopupToggle, { capture: true });
       this.controller?.disconnect();
       this.controller = undefined;
     }

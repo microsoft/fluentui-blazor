@@ -34,6 +34,7 @@
             @onclick="@OnMoreClick">
         @if (MoreTemplate is null)
         {
+            @* JavaScript updates the count span directly, so it also works in static SSR without an interactive Blazor re-render. *@
             <FluentBadge Appearance="BadgeAppearance.Filled"
                          Style="min-width: 32px; max-width: 32px;">+<span target="count"></span></FluentBadge>
         }
