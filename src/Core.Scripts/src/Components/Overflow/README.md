@@ -12,6 +12,7 @@ The component follows the module organization used by Fluent UI Web Components. 
 - `FluentOverflowTypes.ts`: Defines the public types and custom element tag name.
 - `FluentOverflowController.ts`: Calculates and manages overflow independently of the custom element.
 - `FluentOverflowInterop.ts`: Exposes the imperative API for attaching overflow behavior to existing elements.
+- `FluentOverflowPopup.ts`: Defines the `fluent-overflow-popup` Web Component (see [fluent-overflow-popup](#fluent-overflow-popup)).
 
 ## Usage
 
@@ -295,3 +296,61 @@ host also needs a constrained block size from its containing layout.
 ## Dynamic content
 
 Direct children can be added, removed, resized, or changed at runtime. `MutationObserver` refreshes the managed set and `ResizeObserver` recalculates the allocation. Property and observed attribute changes schedule the same calculation automatically.
+
+# fluent-overflow-popup
+
+`fluent-overflow-popup` uses the same layout, Shadow DOM template, and `OverflowController` as `fluent-overflow`,
+but lists the hidden items in a popup that the user opens or closes by clicking the trigger, instead of a tooltip.
+
+With `trigger-mode="mouseover"`, hovering over the trigger opens the popup. It stays open when
+the pointer leaves the trigger, allowing the user to cross the gap and interact with its content.
+Leaving the popup closes it. Escape, clicking outside, and clicking or activating the trigger
+with the keyboard remain available in both trigger modes.
+
+The popup relies on the native [Popover API](https://developer.mozilla.org/docs/Web/API/Popover_API):
+the trigger is a `<button popovertarget>` and the popup a `[popover]` element. Opening and closing
+(click, **Enter**, **Space**, **Escape**, click outside) are handled by the browser, so no script is required for these interactions.
+
+```html
+<fluent-overflow-popup id="actions" class="fluent-overflow-popup" role="group" trigger-label="{0} hidden items">
+	<button>New</button>
+	<button>Open</button>
+	<button>Save</button>
+
+	<button slot="trigger" id="actions-more" type="button" popovertarget="actions-popup" aria-expanded="false"
+	        style="anchor-name: --actions-more">
+		+<span target="count"></span>
+	</button>
+	<div slot="menu" id="actions-popup" popover="auto" style="position-anchor: --actions-more">
+		<ul role="list" target="content" aria-labelledby="actions-more"></ul>
+	</div>
+</fluent-overflow-popup>
+```
+
+| Attribute | Description |
+| --- | --- |
+| `orientation` | `horizontal` (default) or `vertical`. |
+| `selector` | CSS selector that limits managed direct children. |
+| `visible-on-load` | When `false`, hides the component until its first layout completes. |
+| `pre-overflow-count` | Number of hidden items that are not rendered in the DOM. They are added to the hidden count. |
+| `trigger-label` | Accessible name of the trigger. `{0}` is replaced by the hidden count. |
+| `status-label` | Message announced when items are added or removed. `{0}` is replaced by the hidden count. |
+
+After each layout, the component:
+
+- writes the hidden count in the trigger's `[target="count"]` descendant,
+- sets the trigger's `aria-label` from `trigger-label`,
+- inserts, at the start of the popup's `[target="content"]` list, one `<li overflow-entry>` per hidden item.
+  Other `<li>` elements of this list (e.g. items not rendered in the DOM, see `pre-overflow-count`) are kept after them,
+- announces `status-label` when the number of items changed (not on the first layout or when resizing),
+- closes the popup when no item is hidden.
+
+The announcements are written in the `[overflow-status]` live region that immediately follows the element
+(e.g. `<div overflow-status role="status" aria-live="polite" aria-atomic="true"></div>`).
+Unless `trigger-mode="mouseover"`, opening the popup also announces the items of the `[target="content"]` list.
+
+The `role="list"` attribute is kept on the `<ul>`: without it, WebKit (VoiceOver) does not expose a list styled with `list-style: none`.
+
+The `fluent-overflow-popup` class applies the default styles of the library bundle (popup positioned below the trigger with CSS anchor positioning).
+When the popup opens or closes, the trigger's `aria-expanded` attribute is updated.
+The DOM is only updated when a value changes. The component emits the same `overflowchange` and `fluentoverflowchange` events as `fluent-overflow`.

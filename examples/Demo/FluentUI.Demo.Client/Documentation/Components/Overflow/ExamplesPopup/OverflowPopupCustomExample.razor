@@ -1,0 +1,69 @@
+<div class="resizable-horizontal">
+    <FluentOverflowPopup TItem="string"
+                         OnOverflowRaised="OverflowHandler">
+        <ChildContent>
+            @foreach (var item in Items)
+            {
+                <FluentLabel Class="overflow-item">@item</FluentLabel>
+            }
+        </ChildContent>
+        <MoreTemplate>
+            <span aria-hidden="true" style="min-width: 32px; max-width:32px;">
+                @($"+{context.ItemsOverflow.Count()}")
+            </span>
+            <span class="visually-hidden">@($"{context.OverflowCount} hidden items")</span>
+        </MoreTemplate>
+        <OverflowTemplate>
+            <ul role="list" aria-labelledby="@context.IdMoreButton">
+                @foreach (var item in context.ItemsOverflow)
+                {
+                    <li><FluentLabel>@item.Text</FluentLabel></li>
+                }
+            </ul>
+        </OverflowTemplate>
+    </FluentOverflowPopup>
+</div>
+
+<FluentButton OnClick="@AddNewItemClick">
+    Add
+</FluentButton>
+<FluentButton OnClick="@RemoveLastItemClick" Disabled="@(Items.Count == 0)">
+    Remove
+</FluentButton>
+
+@code
+{
+    static string[] Catalog = new[] { "Blazor", "WPF", "Microsoft", "Framework",
+                                                       "Electron", "WinForms", "MAUI", "Fluent", "Reality",
+                                                       "Office", "Installation", "Azure", "DevOps" };
+
+    List<string> Items = new() { Catalog[0], Catalog[1] };
+
+    void OverflowHandler(IEnumerable<OverflowItem> items)
+    {
+        var text = String.Join("; ", items.Select(i => i.Text));
+        Console.WriteLine($"Overflow raised with items: {text}");
+    }
+
+    void AddNewItemClick()
+    {
+        var index = new Random().NextInt64(Catalog.Length);
+        Items.Add(Catalog[index]);
+    }
+
+    void RemoveLastItemClick()
+    {
+        if (Items.Count > 0)
+        {
+            Items.RemoveAt(Items.Count - 1);
+        }
+    }
+}
+
+<style>
+    .overflow-item {
+        background: var(--colorNeutralBackground2);
+        border: dashed 1px var(--colorNeutralBackground2Selected);
+        padding: 2px 8px;
+    }
+</style>
