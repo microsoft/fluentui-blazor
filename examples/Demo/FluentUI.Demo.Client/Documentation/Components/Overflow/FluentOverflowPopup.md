@@ -9,13 +9,8 @@ icon: MoreHorizontal
 The `FluentOverflowPopup<TItem>` component displays as many items as the available space allows.
 The hidden items are listed in a popup that the user opens or closes by clicking (or tapping) the overflow button by default.
 
-Unlike the [FluentOverflow](/Overflow) component, which displays the hidden items in a tooltip,
-this component does not require hovering, making it suitable for touch devices and keyboard users.
-
-The examples below use the same items, data sources, selectors and overflow behaviors as the
-corresponding [FluentOverflow examples](/Overflow). For simple examples, only the component name changes.
-Custom examples retain the same data and event handlers, with small template adaptations because
-`FluentOverflowPopup` already provides the accessible button and popup.
+The default click interaction does not require hovering, making it suitable for touch devices and keyboard users.
+The component provides the accessible button and popup, while templates let you customize their content.
 
 The component is based on the `fluent-overflow-popup` web component and on the native HTML
 [Popover API](https://developer.mozilla.org/docs/Web/API/Popover_API): the overflow is measured,
@@ -59,8 +54,8 @@ Each invocation must produce exactly one root HTML element.
 When `Items` is supplied, `ChildContent` and `Selector` are not used.
 
 `MaxRenderedItems="20"` renders only the first 20 source items for browser measurement.
-All remaining source items are always hidden. As in the `FluentOverflow` data-bound example,
-this example supplies 100 `ResourceUrl` objects and renders only the first 10 hidden objects
+All remaining source items are always hidden.
+This example supplies 100 `ResourceUrl` objects and renders only the first 10 hidden objects
 through `overflow.Items.Take(10)` in a custom template.
 
 {{ OverflowPopupItemsExample }}
@@ -75,7 +70,7 @@ Both receive an `OverflowContext<TItem>`. The button and the popup themselves re
 so keyboard support, ARIA attributes and positioning are preserved.
 
 The custom button content includes a descriptive accessible name, and the hidden
-labels are rendered as a named list instead of being wrapped in a separate `FluentTooltip`.
+labels are rendered as a named list inside the popup.
 
 {{ OverflowPopupCustomExample }}
 
@@ -86,9 +81,8 @@ labels are rendered as a named list instead of being wrapped in a separate `Flue
 
 ## Dynamic items
 
-This example mirrors `OverflowCustomPopupExample` with the same items and add/remove actions.
-Unlike with `FluentOverflow`, no nested `FluentButton`, separate `FluentPopover`, or `Opened` state
-is required: the button and popup are managed by the component.
+Use the add/remove actions to change the items and observe automatic overflow recalculation.
+The component manages the button and popup; no additional button, separate popover, or `Opened` state is required.
 
 {{ OverflowPopupDynamicItemsExample }}
 
@@ -101,7 +95,7 @@ The items with `behavior="fixed"` remain visible as the container is resized.
 
 ## Multiple items with ellipsis behavior
 
-As with `FluentOverflow`, use the `Selector` parameter to choose the managed direct children,
+Use the `Selector` parameter to choose the managed direct children,
 and the `behavior` attribute on direct children to keep an item visible:
 `behavior="fixed"` keeps the item at full size, and `behavior="ellipsis"` lets it shrink with a text ellipsis.
 
@@ -134,3 +128,24 @@ This example combines multiple items with ellipsis behavior and normal overflowe
 ## API FluentOverflowPopup
 
 {{ API Type=FluentOverflowPopup }}
+
+## Changes since version 5.2.0
+
+Version 5.2.0 replaces the previous implementation. The following changes apply when migrating from earlier versions:
+
+| Area | Before version 5.2.0 | Since version 5.2.0 |
+| --- | --- | --- |
+| Default interaction | Hidden items appeared in a tooltip on hover. | A native popup opens on click, tap, or keyboard activation. Use `TriggerMode="OverflowTriggerMode.MouseOver"` for hover opening; click and keyboard activation remain available. |
+| Overflow button | Custom `MoreTemplate` content had to provide its own interaction. | The component always provides a native `<button>`. `MoreTemplate` customizes only its content: remove nested buttons or links and provide a descriptive accessible name. |
+| Overflow content | `OverflowTemplate` was rendered separately; custom popovers needed their own opening state. | `OverflowTemplate` is rendered inside the managed popup. Remove external tooltip or popover wrappers and their opening state. |
+| Click callback | `OnMoreClick` applied only to the default trigger. | `OnMoreClick` is also invoked with a custom `MoreTemplate`. The browser toggles the popup independently of the callback; do not use it to manage opening state. |
+| Keyboard and accessibility | Trigger semantics and keyboard handling depended on the chosen template. | The native button supports **Tab**, **Enter**, and **Space**, with synchronized `aria-expanded`. The default popup is a named list; **Escape** and outside clicks dismiss it. |
+| Default item text | `ItemText` supplied the tooltip text for all data-bound hidden items. | Rendered hidden items use their DOM text content. `ItemText` applies only to source items omitted by `MaxRenderedItems`; use `OverflowTemplate` to customize all hidden items. |
+| Legacy APIs | `UseTooltipService`, `RefreshAsync()` and `OverflowRaisedAsync(...)` were available. | These APIs are no longer exposed. The popup uses the native Popover API, and overflow recalculation and state synchronization are automatic. |
+
+The default count and popup content are updated in the browser, including in static SSR.
+Measured template contexts and the `OnMoreClick` and `OnOverflowRaised` callbacks still require an interactive render mode.
+
+The data-binding and layout model is preserved: `Items`, `ItemTemplate`, `MaxRenderedItems`, `Selector`,
+`Orientation`, `VisibleOnLoad`, and the `fixed` and `ellipsis` behaviors remain supported.
+Both templates still receive an `OverflowContext<TItem>`, including typed hidden items and the overflow button identifier.
