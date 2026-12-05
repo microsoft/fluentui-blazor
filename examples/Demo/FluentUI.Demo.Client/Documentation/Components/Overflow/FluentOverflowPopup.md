@@ -12,6 +12,11 @@ The hidden items are listed in a popup that the user opens or closes by clicking
 Unlike the [FluentOverflow](/Overflow) component, which displays the hidden items in a tooltip,
 this component does not require hovering, making it suitable for touch devices and keyboard users.
 
+The examples below use the same items, data sources, selectors and overflow behaviors as the
+corresponding [FluentOverflow examples](/Overflow). For simple examples, only the component name changes.
+Custom examples retain the same data and event handlers, with small template adaptations because
+`FluentOverflowPopup` already provides the accessible button and popup.
+
 The component is based on the `fluent-overflow-popup` web component and on the native HTML
 [Popover API](https://developer.mozilla.org/docs/Web/API/Popover_API): the overflow is measured,
 and the popup is opened or closed, by the browser. The component therefore also works with static
@@ -35,15 +40,16 @@ to compare this example with the one above.
 ## Mouse-over mode
 
 Set `TriggerMode="OverflowTriggerMode.MouseOver"` to open the popup when the mouse enters the overflow button
-and close it as soon as the mouse leaves the button, like a tooltip. No interactive render mode is required.
+like a tooltip. It stays open when the pointer leaves the button, so the user can cross the gap,
+enter the popup, and reach its content. It closes when the pointer leaves the popup, when **Escape**
+is pressed, or when the user clicks outside it. No interactive render mode is required.
 
 Hover over the `+N` badge to display the hidden items.
 
 {{ OverflowPopupTooltipExample }}
 
 Clicking, tapping, and keyboard activation remain available in both modes.
-Use the default `OverflowTriggerMode.Click` when the popup contains interactive actions:
-in `MouseOver` mode, moving the mouse from the button into the popup closes it.
+Use the default `OverflowTriggerMode.Click` when opening the popup should require an explicit action.
 
 ## Data-bound items
 
@@ -52,10 +58,14 @@ Each invocation must produce exactly one root HTML element.
 When `Items` is supplied, `ChildContent` and `Selector` are not used.
 
 `MaxRenderedItems="20"` renders only the first 20 source items for browser measurement.
-All remaining source items are always hidden. By default, the popup lists the text content of the hidden rendered items,
-followed by the `ItemText` of the items that are not rendered (defaults to the string representation of each item).
+All remaining source items are always hidden. As in the `FluentOverflow` data-bound example,
+this example supplies 100 `ResourceUrl` objects and renders only the first 10 hidden objects
+through `overflow.Items.Take(10)` in a custom template.
 
 {{ OverflowPopupItemsExample }}
+
+Without an `OverflowTemplate`, the popup lists the text content of the hidden rendered items,
+followed by the `ItemText` of the items that are not rendered (defaults to the string representation of each item).
 
 ## Custom templates
 
@@ -63,19 +73,23 @@ followed by the `ItemText` of the items that are not rendered (defaults to the s
 Both receive an `OverflowContext<TItem>`. The button and the popup themselves remain managed by the component,
 so keyboard support, ARIA attributes and positioning are preserved.
 
-In this example, the hidden actions remain available in the popup.
+This example mirrors `OverflowCustomExample`: the same labels, catalog, add/remove actions and
+`OnOverflowRaised` handler are used. `TriggerMode="OverflowTriggerMode.MouseOver"` preserves the
+hover behavior. The custom button content includes a descriptive accessible name, and the hidden
+labels are rendered as a named list instead of being wrapped in a separate `FluentTooltip`.
 
 {{ OverflowPopupCustomExample }}
 
 > [!NOTE]
 > The `MoreTemplate` content is rendered inside a native `<button>`: do not add interactive elements (buttons, links).
-> This content becomes the accessible name of the button: if it only contains an icon, add a visually hidden text.
+> This content becomes the accessible name of the button: if it only contains an icon or a count such as `+3`,
+> add descriptive, visually hidden text.
 
 ## Dynamic items
 
-This example customizes the overflow button and the popup content, and includes add/remove actions
-to demonstrate dynamic overflow recalculation. Unlike with `FluentOverflow`, no `FluentPopover`
-or `Opened` state is required: the popup is managed by the component.
+This example mirrors `OverflowCustomPopupExample` with the same items and add/remove actions.
+Unlike with `FluentOverflow`, no nested `FluentButton`, separate `FluentPopover`, or `Opened` state
+is required: the button and popup are managed by the component.
 
 {{ OverflowPopupDynamicItemsExample }}
 
@@ -105,6 +119,9 @@ This example combines multiple items with ellipsis behavior and normal overflowe
 - The default popup content is a list, named by the button. The popup follows the button in the DOM,
   so screen readers read it right after the button, and **Tab** moves to its interactive content.
 - **Escape**, or a click outside the popup, closes it.
+- In `MouseOver` mode, the popup remains reachable after leaving the button, and moving between its
+  child elements does not dismiss it. Leaving the popup closes it; **Escape** dismisses it without
+  moving the pointer, supporting the hover-content requirements of WCAG 1.4.13.
 - In interactive render modes, a polite live region announces the number of hidden items when it changes.
 
 ## Static server-side rendering

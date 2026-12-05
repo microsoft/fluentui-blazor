@@ -8,16 +8,18 @@
             }
         </ChildContent>
         <MoreTemplate>
-            <span aria-hidden="true">@($"+{context.OverflowCount}")</span>
-            <span class="visually-hidden">@($"{context.OverflowCount} more items")</span>
+            <span aria-hidden="true" style="min-width: 32px; max-width:32px;">
+                @($"+{context.ItemsOverflow.Count()}")
+            </span>
+            <span class="visually-hidden">@($"{context.OverflowCount} hidden items")</span>
         </MoreTemplate>
         <OverflowTemplate>
-            <div style="display: flex; flex-direction: column; row-gap: 4px;">
+            <ul role="list" aria-labelledby="@context.IdMoreButton">
                 @foreach (var item in context.ItemsOverflow)
                 {
-                    <FluentLabel>@item.Text</FluentLabel>
+                    <li><FluentLabel>@item.Text</FluentLabel></li>
                 }
-            </div>
+            </ul>
         </OverflowTemplate>
     </FluentOverflowPopup>
 </div>
@@ -25,31 +27,31 @@
 <FluentButton OnClick="@AddNewItemClick">
     Add
 </FluentButton>
-<FluentButton OnClick="@RemoveLastItemClick">
+<FluentButton OnClick="@RemoveLastItemClick" Disabled="@(Items.Count == 0)">
     Remove
 </FluentButton>
 
 @code
 {
-    static string[] Catalog = new[] { "Blazor", "WPF", "Microsoft", "Framework",
-                                      "Electron", "WinForms", "MAUI", "Fluent", "Reality",
-                                      "Office", "Installation", "Azure", "DevOps" };
+    private static readonly string[] Catalog = new[] { "Blazor", "WPF", "Microsoft", "Framework",
+                                                       "Electron", "WinForms", "MAUI", "Fluent", "Reality",
+                                                       "Office", "Installation", "Azure", "DevOps" };
 
-    List<string> Items = new List<string>() { Catalog[0], Catalog[1] };
+    private readonly List<string> Items = new() { Catalog[0], Catalog[1] };
 
-    void OverflowHandler(IEnumerable<OverflowItem> items)
+    private void OverflowHandler(IEnumerable<OverflowItem> items)
     {
         var text = String.Join("; ", items.Select(i => i.Text));
         Console.WriteLine($"Overflow raised with items: {text}");
     }
 
-    void AddNewItemClick()
+    private void AddNewItemClick()
     {
         var index = new Random().NextInt64(Catalog.Length);
         Items.Add(Catalog[index]);
     }
 
-    void RemoveLastItemClick()
+    private void RemoveLastItemClick()
     {
         if (Items.Count > 0)
         {

@@ -302,6 +302,11 @@ Direct children can be added, removed, resized, or changed at runtime. `Mutation
 `fluent-overflow-popup` uses the same layout, Shadow DOM template, and `OverflowController` as `fluent-overflow`,
 but lists the hidden items in a popup that the user opens or closes by clicking the trigger, instead of a tooltip.
 
+With `trigger-mode="mouseover"`, hovering over the trigger opens the popup. It stays open when
+the pointer leaves the trigger, allowing the user to cross the gap and interact with its content.
+Leaving the popup closes it. Escape, clicking outside, and clicking or activating the trigger
+with the keyboard remain available in both trigger modes.
+
 The popup relies on the native [Popover API](https://developer.mozilla.org/docs/Web/API/Popover_API):
 the trigger is a `<button popovertarget>` and the popup a `[popover]` element. Opening and closing
 (click, **Enter**, **Space**, **Escape**, click outside) are handled by the browser, so no script is required for these interactions.

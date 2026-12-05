@@ -18,7 +18,8 @@ public enum OverflowTriggerMode
     Click,
 
     /// <summary>
-    /// The popup opens when the mouse enters the overflow button and closes when it leaves.
+    /// The popup opens when the mouse enters the overflow button and stays open while moving into its content.
+    /// It closes when the mouse leaves the popup or when Escape is pressed.
     /// Clicking and keyboard activation remain available.
     /// </summary>
     [Description("mouseover")]

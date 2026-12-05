@@ -137,10 +137,17 @@ export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
       }
     }
 
-    /** Opens or closes the popup only when the mouse enters or leaves the trigger itself. */
+    /** Keeps the popup open while the pointer travels from the trigger to its content. */
     private readonly handleTriggerHover = (event: Event): void => {
-      if (event.target === this.trigger && this.getAttribute('trigger-mode') === 'mouseover') {
-        this.popup?.togglePopover(event.type === 'mouseenter');
+      if (this.getAttribute('trigger-mode') !== 'mouseover') {
+        return;
+      }
+
+      const popup = this.popup;
+      if (event.target === this.trigger && event.type === 'mouseenter') {
+        popup?.togglePopover(true);
+      } else if (event.target === popup && event.type === 'mouseleave') {
+        popup?.togglePopover(false);
       }
     };
 
