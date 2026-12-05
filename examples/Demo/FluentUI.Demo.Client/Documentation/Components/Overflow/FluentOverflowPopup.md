@@ -74,9 +74,7 @@ followed by the `ItemText` of the items that are not rendered (defaults to the s
 Both receive an `OverflowContext<TItem>`. The button and the popup themselves remain managed by the component,
 so keyboard support, ARIA attributes and positioning are preserved.
 
-This example mirrors `OverflowCustomExample`: the same labels, catalog, add/remove actions and
-`OnOverflowRaised` handler are used. `TriggerMode="OverflowTriggerMode.MouseOver"` preserves the
-hover behavior. The custom button content includes a descriptive accessible name, and the hidden
+The custom button content includes a descriptive accessible name, and the hidden
 labels are rendered as a named list instead of being wrapped in a separate `FluentTooltip`.
 
 {{ OverflowPopupCustomExample }}
