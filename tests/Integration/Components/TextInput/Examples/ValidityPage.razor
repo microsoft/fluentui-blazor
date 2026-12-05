@@ -19,8 +19,10 @@
                     @bind-Value="model.TermsAccepted" />
     <FluentRadioGroup Id="choice-group"
                       Name="Input.Choice"
+                      Required="true"
                       @bind-Value="model.Choice">
         <FluentRadio Id="choice" Value="@("Selected")" />
+        <FluentRadio Id="other-choice" Value="@("Other")" />
     </FluentRadioGroup>
 </EditForm>
 

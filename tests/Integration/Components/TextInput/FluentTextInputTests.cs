@@ -20,7 +20,7 @@ public class FluentTextInputTests : FluentPlaywrightBaseTest
     [InlineData("#phone-number", true)]
     [InlineData("#age", true)]
     [InlineData("#terms", true)]
-    [InlineData("#choice", false)]
+    [InlineData("#choice", true)]
     public async Task FormControl_SetCustomValidity_EmptyMessage_ClearsCustomError(
         string selector, bool restoresNativeValidity)
     {
@@ -42,5 +42,33 @@ public class FluentTextInputTests : FluentPlaywrightBaseTest
             restoresNativeValidity);
 
         Assert.True(customErrorCleared);
+    }
+
+    [Fact]
+    public async Task FluentRadio_SetCustomValidity_EmptyMessage_PreservesOtherRadioAndGroupValidity()
+    {
+        var page = await WaitOpenPageAsync("/textinput/validity", openHeadlessBrowser: true);
+
+        var validityPreserved = await page.Locator("#choice").EvaluateAsync<bool>(
+            """
+            element => {
+                const other = document.querySelector('#other-choice');
+                element.setCustomValidity('First custom error');
+                other.setCustomValidity('Other custom error');
+                element.setCustomValidity('');
+
+                const groupValidityRestored = element.validity.valueMissing;
+                const otherCustomValidityPreserved = other.validity.customError
+                    && other.validationMessage === 'Other custom error';
+
+                other.setCustomValidity('');
+                return groupValidityRestored
+                    && otherCustomValidityPreserved
+                    && element.validity.valueMissing
+                    && !other.validity.customError;
+            }
+            """);
+
+        Assert.True(validityPreserved);
     }
 }

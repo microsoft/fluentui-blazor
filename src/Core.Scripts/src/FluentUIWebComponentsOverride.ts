@@ -22,10 +22,18 @@ export namespace Microsoft.FluentUI.Override {
     }
 
     interface ValidityElement extends HTMLElement {
+        disabled?: boolean;
         elementInternals: ElementInternals;
         setValidity(): void;
         reportValidity(): boolean;
         setCustomValidity(message: string): void;
+    }
+
+    interface RadioGroupElement extends HTMLElement {
+        disabled: boolean;
+        required: boolean;
+        validationMessage: string;
+        value: string;
     }
 
     /**
@@ -70,7 +78,7 @@ export namespace Microsoft.FluentUI.Override {
              * fluent-checkbox and fluent-radio
              */
             await fixCustomValidity(registry, 'fluent-checkbox', false);
-            await fixCustomValidity(registry, 'fluent-radio', false);
+            await fixCustomValidity(registry, 'fluent-radio', false, true);
 
             /**
              * fluent-menu
@@ -97,14 +105,37 @@ export namespace Microsoft.FluentUI.Override {
         });
     }
 
-    async function fixCustomValidity(registry: CustomElementRegistry, tagName: string, reportValidity = true): Promise<void> {
+    async function fixCustomValidity(
+        registry: CustomElementRegistry,
+        tagName: string,
+        reportValidity = true,
+        preserveRadioGroupValidity = false,
+    ): Promise<void> {
         const component = await registry.whenDefined(tagName);
         component.prototype.setCustomValidity = function (this: ValidityElement, message: string): void {
             if (message) {
                 this.elementInternals.setValidity({ customError: true }, message);
             } else {
                 this.elementInternals.setValidity({});
-                this.setValidity();
+                const radioGroup = preserveRadioGroupValidity
+                    ? this.closest<RadioGroupElement>('fluent-radio-group')
+                    : null;
+
+                if (radioGroup?.required && !radioGroup.value && !radioGroup.disabled) {
+                    const firstEnabledRadio = Array.from(
+                        radioGroup.querySelectorAll<ValidityElement>('fluent-radio'),
+                    ).find(radio => !radio.disabled);
+
+                    if (firstEnabledRadio === this) {
+                        this.elementInternals.setValidity(
+                            { valueMissing: true },
+                            radioGroup.validationMessage,
+                            this,
+                        );
+                    }
+                } else {
+                    this.setValidity();
+                }
             }
 
             if (reportValidity) {
