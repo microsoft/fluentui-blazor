@@ -55,6 +55,7 @@ namespace Microsoft.FluentUI.AspNetCore.Components.Extensions;
 [EnumAttributeValues(typeof(NavDensity))]
 [EnumAttributeValues(typeof(Orientation))]
 [EnumAttributeValues(typeof(OverlayCloseMode))]
+[EnumAttributeValues(typeof(OverflowTriggerMode))]
 [EnumAttributeValues(typeof(Positioning))]
 [EnumAttributeValues(typeof(ProgressShape))]
 [EnumAttributeValues(typeof(ProgressState))]

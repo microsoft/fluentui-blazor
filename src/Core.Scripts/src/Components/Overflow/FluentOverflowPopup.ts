@@ -2,7 +2,8 @@
  * Defines the `OverflowPopup` class and the Web Component behavior.
  *
  * `<fluent-overflow-popup>` displays as many direct children as available space allows,
- * and lists the hidden items in a popup that the user opens or closes by clicking the trigger.
+ * and lists the hidden items in a popup that the user opens or closes by clicking the trigger,
+ * or hovering over it when `trigger-mode="mouseover"`.
  *
  * The popup uses the native Popover API: the trigger is a `<button popovertarget="...">`
  * and the popup a `[popover]` element. The browser handles opening and closing
@@ -61,6 +62,8 @@ export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
 
       // The `toggle` event of the popover does not bubble: listen during the capture phase.
       this.addEventListener('toggle', this.handlePopupToggle, { capture: true });
+      this.addEventListener('mouseenter', this.handleTriggerHover, { capture: true });
+      this.addEventListener('mouseleave', this.handleTriggerHover, { capture: true });
 
       // Getters are read at each layout, so attribute changes are always taken into account.
       this.controller = new OverflowController({
@@ -84,6 +87,8 @@ export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
     /** Stops overflow management when the element leaves the document. */
     disconnectedCallback(): void {
       this.removeEventListener('toggle', this.handlePopupToggle, { capture: true });
+      this.removeEventListener('mouseenter', this.handleTriggerHover, { capture: true });
+      this.removeEventListener('mouseleave', this.handleTriggerHover, { capture: true });
       this.controller?.disconnect();
       this.controller = undefined;
     }
@@ -131,6 +136,13 @@ export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
         popup?.togglePopover(false);
       }
     }
+
+    /** Opens or closes the popup only when the mouse enters or leaves the trigger itself. */
+    private readonly handleTriggerHover = (event: Event): void => {
+      if (event.target === this.trigger && this.getAttribute('trigger-mode') === 'mouseover') {
+        this.popup?.togglePopover(event.type === 'mouseenter');
+      }
+    };
 
     /** Reflects the popup state on the trigger, for assistive technologies. */
     private readonly handlePopupToggle = (event: Event): void => {

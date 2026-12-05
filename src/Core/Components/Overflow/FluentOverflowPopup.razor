@@ -8,6 +8,7 @@
                        style="@StyleValue"
                        role="group"
                        orientation="@(Orientation.ToAttributeValue())"
+                       trigger-mode="@(TriggerMode.ToAttributeValue())"
                        selector="@(Items is null ? Selector : null)"
                        visible-on-load="@(VisibleOnLoad ? "true" : "false")"
                        pre-overflow-count="@(Items is null ? null : PreOverflowCount)"

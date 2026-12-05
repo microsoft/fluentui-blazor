@@ -7,10 +7,10 @@ icon: MoreHorizontal
 # Overflow Popup
 
 The `FluentOverflowPopup<TItem>` component displays as many items as the available space allows.
-The hidden items are listed in a popup that the user opens or closes by clicking (or tapping) the overflow button.
+The hidden items are listed in a popup that the user opens or closes by clicking (or tapping) the overflow button by default.
 
 Unlike the [FluentOverflow](/Overflow) component, which displays the hidden items in a tooltip,
-this component does not rely on hovering, making it suitable for touch devices and keyboard users.
+this component does not require hovering, making it suitable for touch devices and keyboard users.
 
 The component is based on the `fluent-overflow-popup` web component and on the native HTML
 [Popover API](https://developer.mozilla.org/docs/Web/API/Popover_API): the overflow is measured,
@@ -23,6 +23,23 @@ Resize the container to hide some items, then click the `+N` badge to display th
 Click the badge again, press **Escape**, or click outside the popup to close it.
 
 {{ OverflowPopupDefault }}
+
+## Mouse-over mode
+
+Set `TriggerMode="OverflowTriggerMode.MouseOver"` to open the popup when the mouse enters the overflow button
+and close it as soon as the mouse leaves the button, like a tooltip. No interactive render mode is required.
+
+```razor
+<FluentOverflowPopup TItem="string" TriggerMode="OverflowTriggerMode.MouseOver">
+    <FluentBadge Content="Blazor" />
+    <FluentBadge Content="Microsoft" />
+    <FluentBadge Content="Azure" />
+</FluentOverflowPopup>
+```
+
+Clicking, tapping, and keyboard activation remain available in both modes.
+Use the default `OverflowTriggerMode.Click` when the popup contains interactive actions:
+in `MouseOver` mode, moving the mouse from the button into the popup closes it.
 
 ## Data-bound items
 

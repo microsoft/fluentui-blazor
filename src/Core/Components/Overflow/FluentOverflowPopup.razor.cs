@@ -12,7 +12,7 @@ namespace Microsoft.FluentUI.AspNetCore.Components;
 
 /// <summary>
 /// Displays as many items as the available space allows, and lists the hidden items
-/// in a popup that the user opens or closes by clicking the overflow button.
+/// in a popup that the user opens or closes by clicking or hovering over the overflow button.
 /// </summary>
 /// <typeparam name="TItem">The type of the source items.</typeparam>
 public partial class FluentOverflowPopup<TItem> : FluentComponentBase
@@ -61,6 +61,15 @@ public partial class FluentOverflowPopup<TItem> : FluentComponentBase
     /// </summary>
     [Parameter]
     public EventCallback<MouseEventArgs> OnMoreClick { get; set; }
+
+    /// <summary>
+    /// Gets or sets how the overflow popup is opened and closed.
+    /// Defaults to <see cref="OverflowTriggerMode.Click"/>.
+    /// In <see cref="OverflowTriggerMode.MouseOver"/> mode, the popup closes as soon as the mouse leaves the button.
+    /// Clicking and keyboard activation remain available in both modes.
+    /// </summary>
+    [Parameter]
+    public OverflowTriggerMode TriggerMode { get; set; } = OverflowTriggerMode.Click;
 
     /// <summary>
     /// Gets or sets the orientation of the items flow.
