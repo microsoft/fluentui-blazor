@@ -38,6 +38,8 @@ export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
 
     private controller?: OverflowController;
     private hoverCloseTimeout?: number;
+    private announcementTimeout?: number;
+    private itemsCount?: number;
 
     /** Creates the shadow DOM shared with `fluent-overflow`. */
     constructor() {
@@ -53,6 +55,12 @@ export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
     /** Popover listing the hidden items. */
     private get popup(): HTMLElement | null {
       return this.querySelector(':scope > [slot="menu"]');
+    }
+
+    /** Text of the hidden items listed by the default popup content, or `undefined` when this content is customized. */
+    private get hiddenItemsText(): string | undefined {
+      const content = this.popup?.querySelector('[target="content"]');
+      return content ? Array.from(content.children, (entry) => entry.textContent?.trim()).join(', ') : undefined;
     }
 
     /** Starts overflow management when the element enters the document. */
@@ -91,6 +99,8 @@ export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
       this.removeEventListener('mouseenter', this.handleTriggerHover, { capture: true });
       this.removeEventListener('mouseleave', this.handleTriggerHover, { capture: true });
       this.cancelHoverClose();
+      window.clearTimeout(this.announcementTimeout);
+      this.itemsCount = undefined;
       this.controller?.disconnect();
       this.controller = undefined;
     }
@@ -133,10 +143,31 @@ export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
         }));
       }
 
+      // Only content changes (items added or removed) are announced: not the initial layout or resizing.
+      const itemsCount = (this.controller?.getManagedItems().length ?? 0) + (Number(this.getAttribute('pre-overflow-count')) || 0);
+      if (this.itemsCount !== undefined && this.itemsCount !== itemsCount) {
+        this.announce(this.getAttribute('status-label')?.replace('{0}', count));
+      }
+      this.itemsCount = itemsCount;
+
       // The trigger is hidden when nothing overflows: close its popup.
       if (overflowCount === 0) {
         popup?.togglePopover(false);
       }
+    }
+
+    /** Announces a message to screen readers through the `[overflow-status]` live region rendered after the host. */
+    private announce(message: string | undefined): void {
+      const status = this.nextElementSibling;
+      if (!message || !status?.hasAttribute('overflow-status')) {
+        return;
+      }
+
+      // Clearing first, then delaying the message, lets screen readers announce an identical message again,
+      // after the state of the trigger (e.g. "expanded").
+      window.clearTimeout(this.announcementTimeout);
+      status.textContent = '';
+      this.announcementTimeout = window.setTimeout(() => status.textContent = message, 100);
     }
 
     /** Keeps the popup open while the pointer travels from the trigger to its content. */
@@ -181,6 +212,11 @@ export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
         this.trigger?.setAttribute('aria-expanded', String(opened));
         if (!opened) {
           this.cancelHoverClose();
+        }
+
+        // In mouseover mode, screen readers only announce the hidden count (accessible name of the trigger).
+        if (opened && this.getAttribute('trigger-mode') !== 'mouseover') {
+          this.announce(this.hiddenItemsText);
         }
       }
     };

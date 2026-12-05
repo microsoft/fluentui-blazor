@@ -22,7 +22,6 @@ public partial class FluentOverflowPopup<TItem> : FluentComponentBase
     private IReadOnlyList<OverflowItem> _renderedOverflowItems = [];
     private int[] _overflowIndices = [];
     private int _measuredOverflowCount;
-    private bool _hasOverflowState;
 
     /// <summary />
     [DynamicDependency(nameof(OnOverflowChangedAsync))]
@@ -157,7 +156,7 @@ public partial class FluentOverflowPopup<TItem> : FluentComponentBase
     private int PreOverflowCount => _sourceItems.Count - RenderedItemCount;
 
     // The web component replaces the "{0}" placeholder by the number of hidden items.
-    private string MoreButtonLabel => Localizer[LanguageResource.OverflowPopup_MoreButtonLabel, "{0}"];
+    private string HiddenItemsLabel => Localizer[LanguageResource.OverflowPopup_MoreButtonLabel, "{0}"];
 
     private OverflowContext<TItem> OverflowContext => new(_overflowItems, ItemsOverflow, OverflowCount, IdMoreButton);
 
@@ -168,14 +167,6 @@ public partial class FluentOverflowPopup<TItem> : FluentComponentBase
     private string? PopupStyleValue => new StyleBuilder()
         .AddStyle("position-anchor", $"--{IdMoreButton}")
         .Build();
-
-    private string? StatusAnnouncement => _hasOverflowState
-        ? OverflowCount switch
-        {
-            0 => Localizer[LanguageResource.Overflow_StatusNoItems],
-            _ => Localizer[LanguageResource.Overflow_StatusItemCount, OverflowCount],
-        }
-        : null;
 
     /// <inheritdoc />
     protected override void OnParametersSet()
@@ -216,7 +207,6 @@ public partial class FluentOverflowPopup<TItem> : FluentComponentBase
         _measuredOverflowCount = Math.Max(0, args.OverflowCount);
         _overflowIndices = _renderedOverflowItems.Select(item => item.Index).ToArray();
         UpdateOverflowItems();
-        _hasOverflowState = true;
 
         if (OnOverflowRaised.HasDelegate)
         {

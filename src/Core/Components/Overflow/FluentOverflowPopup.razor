@@ -12,7 +12,8 @@
                        selector="@(Items is null ? Selector : null)"
                        visible-on-load="@(VisibleOnLoad ? "true" : "false")"
                        pre-overflow-count="@(Items is null ? null : PreOverflowCount)"
-                       trigger-label="@(MoreTemplate is null ? MoreButtonLabel : null)"
+                       trigger-label="@(MoreTemplate is null ? HiddenItemsLabel : null)"
+                       status-label="@HiddenItemsLabel"
                        @onoverflowchange="@OnOverflowChangedAsync"
                        @attributes="@AdditionalAttributes">
     @if (Items is null)
@@ -64,4 +65,5 @@
         }
     </div>
 </fluent-overflow-popup>
-<div overflow-status class="visually-hidden" role="status" aria-live="polite" aria-atomic="true">@StatusAnnouncement</div>
+@* The web component writes the announcements (also in static SSR): Blazor must not render any content in this live region. *@
+<div overflow-status class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>

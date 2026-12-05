@@ -457,5 +457,26 @@
         Assert.Equal(1, invocationCount);
     }
 
+    [Fact]
+    public async Task FluentOverflowPopup_OverflowChangeWithCustomMoreTemplate_DelegatesStatusToWebComponent()
+    {
+        var cut = Render(@<FluentOverflowPopup TItem="string" Id="popup">
+            <ChildContent><span>Item</span></ChildContent>
+            <MoreTemplate>Custom</MoreTemplate>
+        </FluentOverflowPopup>);
+
+        await cut.Find("fluent-overflow-popup").TriggerEventAsync("onoverflowchange", new OverflowChangedEventArgs
+        {
+            Id = "popup",
+            Items = [new() { Id = "item", Text = "Item", Index = 0 }],
+            OverflowCount = 1,
+        });
+
+        var host = cut.Find("fluent-overflow-popup");
+        Assert.Empty(cut.Find("[overflow-status]").TextContent);
+        Assert.Equal(IFluentLocalizer.GetDefault("OverflowPopup_MoreButtonLabel", "{0}"), host.GetAttribute("status-label"));
+        Assert.False(host.HasAttribute("trigger-label"));
+    }
+
     private sealed record ResourceUrl(string DisplayName);
 }

@@ -105,21 +105,29 @@ This example combines multiple items with ellipsis behavior and normal overflowe
 
 ## Accessibility
 
+The default `TriggerMode="OverflowTriggerMode.Click"` is the accessible mode (WCAG 2.2 AA, keyboard, Narrator and NVDA).
+
 - The overflow button is a native `<button>`: it is reachable with **Tab** and activated with **Enter** or **Space**.
 - The `aria-expanded` attribute of the button reflects the popup state.
 - With the default `MoreTemplate`, the accessible name of the button contains the number of hidden items (e.g. *3 hidden items*).
   This text can be translated using the `OverflowPopup_MoreButtonLabel` resource.
 - The default popup content is a list, named by the button. The popup follows the button in the DOM,
   so screen readers read it right after the button, and **Tab** moves to its interactive content.
+- In `Click` mode, opening the default popup announces the hidden items through a polite live region.
 - **Escape**, or a click outside the popup, closes it.
 - In `MouseOver` mode, the popup remains reachable after leaving the button, and moving between its
   child elements does not dismiss it. Leaving both the button and the popup closes it after a short delay; **Escape** dismisses it without
   moving the pointer, supporting the hover-content requirements of WCAG 1.4.13.
-- In interactive render modes, a polite live region announces the number of hidden items when it changes.
+  Screen readers only announce the number of hidden items (accessible name of the button), not the list.
+- A polite live region announces the number of hidden items when items are added or removed,
+  but not on the initial load or when the available space changes. It uses the `OverflowPopup_MoreButtonLabel` resource.
+- When `MoreTemplate` or `OverflowTemplate` is customized, the accessibility of this content is your responsibility:
+  the component no longer sets the button's accessible name (`MoreTemplate`) or announces the popup content (`OverflowTemplate`).
+  The native button, `aria-expanded`, the keyboard support and the hidden count announcements are preserved.
 
 ## Static server-side rendering
 
-- The measurement, the count displayed by the default button, and the default popup content are managed by the web component.
+- The measurement, the count displayed by the default button, the default popup content, and the live region announcements are managed by the web component.
 - `MoreTemplate` and `OverflowTemplate` are rendered by Blazor. Without an interactive render mode, their `OverflowContext`
   does not contain the measured items. In `MoreTemplate`, add an element with the `target="count"` attribute
   to display the count computed by the web component (e.g. `<span target="count"></span>`).
