@@ -363,17 +363,44 @@
         Assert.Equal("amount desc", Describe(cut.Instance.SortColumns));
     }
 
+    [Fact]
+    public void FluentDataGrid_DefaultSort_WhenNull_IsExtendedByAColumnThatAddsASortLevelWhileInitializing()
+    {
+        // Arrange && Act: the column that declares the sort has been collected by the time the nested one initializes.
+        var cut = RenderGridWithInitializingColumn(
+            useDefaultSort: false,
+            (grid, column) => grid.AddSortByColumnAsync(column, DataGridSortDirection.Descending));
+
+        // Assert
+        Assert.Equal("company asc, amount desc", Describe(cut.Instance.SortColumns));
+    }
+
+    [Fact]
+    public void FluentDataGrid_DefaultSort_WhenNull_IsCarriedByARequestMadeWhileAColumnInitializes()
+    {
+        // Arrange && Act
+        RenderGridWithInitializingColumn(useDefaultSort: false, (grid, _) => grid.RefreshDataAsync());
+
+        // Assert
+        Assert.NotEmpty(_requests);
+        Assert.All(_requests, request => Assert.Equal("company asc", request));
+    }
+
     [Theory]
-    [InlineData(true, true)]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    [InlineData(false, false)]
-    public void FluentDataGrid_DefaultSort_WhenAColumnClearsTheSortWhileInitializing_LeavesTheGridUnsorted(bool useDefaultSort, bool useClearSort)
+    [InlineData(true, true, false)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(false, false, false)]
+    [InlineData(true, true, true)]
+    [InlineData(false, true, true)]
+    [InlineData(false, false, true)]
+    public void FluentDataGrid_DefaultSort_WhenAColumnClearsTheSortWhileInitializing_LeavesTheGridUnsorted(bool useDefaultSort, bool useClearSort, bool initializesFirst)
     {
         // Arrange && Act
         var cut = RenderGridWithInitializingColumn(
             useDefaultSort,
-            (grid, _) => useClearSort ? grid.ClearSortAsync() : grid.SetSortAsync([]));
+            (grid, _) => useClearSort ? grid.ClearSortAsync() : grid.SetSortAsync([]),
+            initializesFirst);
 
         // Assert
         Assert.Empty(cut.Instance.SortColumns);
@@ -384,9 +411,11 @@
     }
 
     [Theory]
-    [InlineData(true, "company asc, owner desc")]
-    [InlineData(false, "company asc")]
-    public void FluentDataGrid_DefaultSort_WhenAColumnResetsTheSortWhileInitializing_IsApplied(bool useDefaultSort, string expected)
+    [InlineData(true, false, "company asc, owner desc")]
+    [InlineData(false, false, "company asc")]
+    [InlineData(true, true, "company asc, owner desc")]
+    [InlineData(false, true, "company asc")]
+    public void FluentDataGrid_DefaultSort_WhenAColumnResetsTheSortWhileInitializing_IsApplied(bool useDefaultSort, bool initializesFirst, string expected)
     {
         // Arrange && Act
         var cut = RenderGridWithInitializingColumn(
@@ -395,7 +424,8 @@
             {
                 await grid.ClearSortAsync();
                 await grid.ResetSortAsync();
-            });
+            },
+            initializesFirst);
 
         // Assert
         Assert.Equal(expected, Describe(cut.Instance.SortColumns));
@@ -466,12 +496,14 @@
     }
 
     /// <summary>
-    /// Renders a grid whose last column changes the sort before the grid has collected its columns. The default sort is
-    /// given by the grid, or else declared by the "company" column.
+    /// Renders a grid with a column that changes the sort before the grid has collected its columns. The default sort is
+    /// given by the grid, or else declared by the "company" column. The column is nested in another component: placed
+    /// first, it initializes before any column is collected, and placed last, once the others are.
     /// </summary>
     private IRenderedComponent<FluentDataGrid<Opportunity>> RenderGridWithInitializingColumn(
         bool useDefaultSort,
-        Func<FluentDataGrid<Opportunity>, ColumnBase<Opportunity>, Task> changeSortAsync)
+        Func<FluentDataGrid<Opportunity>, ColumnBase<Opportunity>, Task> changeSortAsync,
+        bool initializesFirst = false)
     {
         GridItemsProvider<Opportunity> provider = ProvideOpportunitiesAsync;
         var parameters = new Dictionary<string, object>(StringComparer.Ordinal)
@@ -481,9 +513,16 @@
 
         return Render<FluentDataGrid<Opportunity>>(
             @<FluentDataGrid TGridItem="Opportunity" ItemsProvider="@provider" SortMode="DataGridSortMode.Multiple" DefaultSort="@(useDefaultSort ? CompanyThenOwner : null)">
+                @if (initializesFirst)
+                {
+                    <DynamicComponent Type="@typeof(InitializingAmountColumn)" Parameters="@parameters" />
+                }
                 <PropertyColumn ColumnId="owner" Property="@(x => x.Owner)" Sortable="true" />
                 <PropertyColumn ColumnId="company" Property="@(x => x.Company)" Sortable="true" IsDefaultSortColumn="true" />
-                <DynamicComponent Type="@typeof(InitializingAmountColumn)" Parameters="@parameters" />
+                @if (!initializesFirst)
+                {
+                    <DynamicComponent Type="@typeof(InitializingAmountColumn)" Parameters="@parameters" />
+                }
             </FluentDataGrid>
         );
     }

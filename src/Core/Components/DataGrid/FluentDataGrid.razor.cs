@@ -1029,6 +1029,20 @@ public partial class FluentDataGrid<TGridItem> : FluentComponentBase, IHandleEve
 
         var ascending = initialSortDirection.Value != DataGridSortDirection.Descending;
         _collectedDefaultSortColumns.Add(new DataGridSortColumn<TGridItem>(column, ascending));
+
+        // Without a DefaultSort, the sort the columns declare is applied as they are collected for the first time,
+        // as it always has been, so that a column initialized in the meantime (one nested in another component) finds
+        // it in place. That is unless something else (restored state, or a programmatic call) already sorted the grid,
+        // or explicitly left it unsorted. Only its first level is applied unless SortMode is Multiple, though every
+        // level is still collected, so the rest are there to restore if the grid is later switched to Multiple.
+        if (DefaultSort is null
+            && !_defaultSortApplied
+            && !_sortCleared
+            && _sortColumns.Count == _collectedDefaultSortColumns.Count - 1
+            && (SortMode == DataGridSortMode.Multiple || _sortColumns.Count == 0))
+        {
+            _sortColumns.Add(new DataGridSortColumn<TGridItem>(column, ascending));
+        }
     }
 
     /// <summary>
@@ -1095,9 +1109,10 @@ public partial class FluentDataGrid<TGridItem> : FluentComponentBase, IHandleEve
 
         if (_columns.Count > 0)
         {
-            // The default sort is applied when the columns are collected for the first time, which is before the first
-            // data request, unless the grid was already sorted, or explicitly left unsorted, while a column was being
-            // initialized.
+            // The DefaultSort is applied once the columns are collected for the first time, as the columns it names
+            // can only be resolved then. That is before the first data request, unless the grid was already sorted, or
+            // explicitly left unsorted, while a column was being initialized. The sort the columns declare is normally
+            // in place by now; this restores it after a column reset the sort while there was nothing to reset to yet.
             if (!_defaultSortApplied && !_sortCleared && _sortColumns.Count == 0)
             {
                 RestoreDefaultSort();
