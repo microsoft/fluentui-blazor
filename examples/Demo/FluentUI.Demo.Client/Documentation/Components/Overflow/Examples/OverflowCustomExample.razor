@@ -8,13 +8,9 @@
             }
         </ChildContent>
         <MoreTemplate>
-            <FluentButton Id="@context.IdMoreButton"
-                          slot="trigger"
-                          aria-label="@($"+{context.ItemsOverflow.Count()} items in overflow")"
-                          Appearance="ButtonAppearance.Subtle"
-                          Style="min-width: 32px; max-width:32px;">
+            <span aria-label="@($"+{context.ItemsOverflow.Count()} items in overflow")">
                 @($"+{context.ItemsOverflow.Count()}")
-            </FluentButton>
+            </span>
         </MoreTemplate>
         <OverflowTemplate>
             <FluentTooltip Id="custom-overflow-tooltip"

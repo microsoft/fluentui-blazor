@@ -24,10 +24,10 @@
     justify-content: center;
 }
 
-button.fluent-overflow-more {
-    background: transparent;
-    border: 0;
-    padding: 0;
+.fluent-overflow > button.fluent-overflow-more[slot="trigger"] {
+  background: transparent;
+  border: 0;
+  padding: 0;
 }
 
 .fluent-overflow > [hidden] {

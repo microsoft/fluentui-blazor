@@ -1,6 +1,10 @@
 ﻿<div class="resizable-horizontal">
     <FluentOverflow TItem="string"
-                    OnOverflowRaised="OverflowHandler">
+                    OnOverflowRaised="OverflowHandler"
+                    OnMoreClick="@(() => _popupOpened = !_popupOpened)"
+                    MoreAriaHasPopup="dialog"
+                    MoreAriaExpanded="@_popupOpened"
+                    MoreAriaControls="overflow-popover">
         <ChildContent>
             @foreach (var item in Items)
             {
@@ -8,19 +12,13 @@
             }
         </ChildContent>
         <MoreTemplate>
-            <FluentButton Id="@context.IdMoreButton"
-                          slot="trigger"
-                          aria-label="@($"+{context.ItemsOverflow.Count()} items in overflow")"
-                          Appearance="ButtonAppearance.Subtle"
-                          Style="min-width: 32px; max-width:32px;"
-                          aria-haspopup="dialog"
-                          OnClick="@(() => _popupOpened = !_popupOpened)"
-                          @onblur="@(() => _popupOpened = false)">
+            <span aria-label="@($"+{context.ItemsOverflow.Count()} items in overflow")">
                 @($"+{context.ItemsOverflow.Count()}")
-            </FluentButton>
+            </span>
         </MoreTemplate>
         <OverflowTemplate>
-            <FluentPopover AnchorId="@context.IdMoreButton"
+            <FluentPopover Id="overflow-popover"
+                           AnchorId="@context.IdMoreButton"
                            @bind-Opened="@_popupOpened">
                 @if (_popupOpened)
                 {

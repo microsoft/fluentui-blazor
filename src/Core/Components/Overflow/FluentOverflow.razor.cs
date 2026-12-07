@@ -72,29 +72,25 @@ public partial class FluentOverflow<TItem> : FluentComponentBase
     public RenderFragment<OverflowContext<TItem>>? MoreTemplate { get; set; }
 
     /// <summary>
-    /// Gets or sets the callback invoked when the default overflow trigger is activated.
-    /// Custom MoreTemplate content handles its own interaction.
+    /// Gets or sets the callback invoked when the more button is activated.
     /// </summary>
     [Parameter]
     public EventCallback<MouseEventArgs> OnMoreClick { get; set; }
 
     /// <summary>
-    /// Gets or sets the value for the default more button's <c>aria-haspopup</c> attribute.
-    /// This parameter is not applied to <see cref="MoreTemplate"/> content.
+    /// Gets or sets the value for the more button's <c>aria-haspopup</c> attribute.
     /// </summary>
     [Parameter]
     public string? MoreAriaHasPopup { get; set; }
 
     /// <summary>
-    /// Gets or sets the value for the default more button's <c>aria-expanded</c> attribute.
-    /// This parameter is not applied to <see cref="MoreTemplate"/> content.
+    /// Gets or sets the value for the more button's <c>aria-expanded</c> attribute.
     /// </summary>
     [Parameter]
     public bool? MoreAriaExpanded { get; set; }
 
     /// <summary>
-    /// Gets or sets the value for the default more button's <c>aria-controls</c> attribute.
-    /// This parameter is not applied to <see cref="MoreTemplate"/> content.
+    /// Gets or sets the value for the more button's <c>aria-controls</c> attribute.
     /// </summary>
     [Parameter]
     public string? MoreAriaControls { get; set; }
@@ -147,13 +143,6 @@ public partial class FluentOverflow<TItem> : FluentComponentBase
     public bool UseTooltipService { get; set; }
 
     /// <summary>
-    /// Gets or sets whether custom triggers should discover tooltip elements rendered after the overflow component.
-    /// This requires the trigger to have an ID. Defaults to <see langword="false"/>.
-    /// </summary>
-    [Parameter]
-    public bool DiscoverTooltip { get; set; }
-
-    /// <summary>
     /// Event raised when overflow items change.
     /// </summary>
     [Parameter]
@@ -180,8 +169,6 @@ public partial class FluentOverflow<TItem> : FluentComponentBase
     /// Gets the unique identifier associated to the more button ([Id]-more).
     /// </summary>
     public string IdMoreButton => $"{Id}-more";
-
-    private bool HasDefaultMoreAction => MoreTemplate is null && OnMoreClick.HasDelegate;
 
     /// <summary />
     protected virtual string? MoreButtonStyleValue => new StyleBuilder()

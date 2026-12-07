@@ -21,18 +21,6 @@
         var overflow = cut.Find("fluent-overflow");
         Assert.Null(overflow.GetAttribute("max-overflow-items"));
         Assert.Null(overflow.GetAttribute("pre-overflow-count"));
-        Assert.Null(overflow.GetAttribute("discover-tooltip"));
-    }
-
-    [Fact]
-    public void FluentOverflow_DiscoverTooltip_OptInRendersAttribute()
-    {
-        var cut = Render(@<FluentOverflow TItem="string" Id="overflow" DiscoverTooltip="true">
-            <ChildContent><div>Item 1</div></ChildContent>
-            <MoreTemplate Context="overflow"><span slot="trigger">+@overflow.OverflowCount</span></MoreTemplate>
-        </FluentOverflow>);
-
-        Assert.Equal("true", cut.Find("fluent-overflow").GetAttribute("discover-tooltip"));
     }
 
     [Theory]
@@ -217,6 +205,7 @@
                          Orientation="Orientation.Vertical" VisibleOnLoad="false"><ItemTemplate Context="url"><span>@url.DisplayName</span></ItemTemplate></FluentOverflow>);
 
         Assert.Contains("Second", cut.Find("fluent-tooltip").TextContent);
+        Assert.Equal("true", cut.Find("fluent-tooltip").GetAttribute("data-overflow-default-tooltip"));
         Assert.Equal("vertical", cut.Find("fluent-overflow").GetAttribute("orientation"));
         Assert.Equal("false", cut.Find("fluent-overflow").GetAttribute("visible-on-load"));
     }
@@ -439,33 +428,38 @@
     }
 
     [Fact]
-    public void FluentOverflow_DefaultTooltipTrigger_IsFocusableWithoutButtonRole()
+    public void FluentOverflow_DefaultTooltipTrigger_IsNativeButton()
     {
         var cut = Render(@<FluentOverflow TItem="string" Id="overflow"><span>Item</span></FluentOverflow>);
         var trigger = cut.Find("#overflow-more");
 
-        Assert.Equal("0", trigger.GetAttribute("tabindex"));
-        Assert.False(trigger.HasAttribute("role"));
+        Assert.Equal("button", trigger.TagName, ignoreCase: true);
+        Assert.Equal("button", trigger.GetAttribute("type"));
+        Assert.Equal("trigger", trigger.GetAttribute("slot"));
+        Assert.False(trigger.HasAttribute("tabindex"));
         Assert.False(trigger.HasAttribute("aria-haspopup"));
     }
 
     [Fact]
-    public void FluentOverflow_CustomMoreTemplate_DoesNotInvokeDefaultAction()
+    public void FluentOverflow_CustomMoreTemplate_IsRenderedInsideOwnedButton()
     {
         var invocationCount = 0;
         var cut = Render(@<FluentOverflow TItem="string" Id="overflow" OnMoreClick="@(() => invocationCount++)"
                                          MoreAriaHasPopup="dialog" MoreAriaExpanded="true" MoreAriaControls="popup-id">
-            <MoreTemplate><button slot="trigger">Custom</button></MoreTemplate>
+            <MoreTemplate><span class="custom-more">Custom</span></MoreTemplate>
         </FluentOverflow>);
-        var trigger = cut.Find("[slot='trigger']");
+        var trigger = cut.Find("#overflow-more");
 
-        Assert.False(trigger.HasAttribute("role"));
-        Assert.False(trigger.HasAttribute("tabindex"));
-        Assert.False(trigger.HasAttribute("aria-label"));
-        Assert.False(trigger.HasAttribute("aria-haspopup"));
-        Assert.False(trigger.HasAttribute("aria-expanded"));
-        Assert.False(trigger.HasAttribute("aria-controls"));
-        Assert.Equal(0, invocationCount);
+        Assert.Equal("button", trigger.TagName, ignoreCase: true);
+        Assert.Equal("trigger", trigger.GetAttribute("slot"));
+        Assert.Equal("Custom", trigger.QuerySelector(".custom-more")?.TextContent);
+        Assert.Equal("dialog", trigger.GetAttribute("aria-haspopup"));
+        Assert.Equal("true", trigger.GetAttribute("aria-expanded"));
+        Assert.Equal("popup-id", trigger.GetAttribute("aria-controls"));
+
+        trigger.Click();
+
+        Assert.Equal(1, invocationCount);
     }
 
     private sealed record ResourceUrl(string DisplayName);
