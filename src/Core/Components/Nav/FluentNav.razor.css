@@ -21,7 +21,7 @@
   padding-bottom: calc(var(--spacingHorizontalXXL) + 1px);
 }
 
-.fluent-nav-list {
+.fluent-nav > ul {
   list-style: none;
   margin: 0;
   padding: 0;

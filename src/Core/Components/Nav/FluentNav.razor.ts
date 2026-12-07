@@ -5,6 +5,7 @@ export namespace Microsoft.FluentUI.Blazor.Nav {
   const DURATION_ULTRA_SLOW = 500;
   const CURVE_DECELERATE_MID = 'cubic-bezier(0, 0, 0, 1)';
   const CURVE_ACCELERATE_MIN = 'cubic-bezier(0.8, 0, 0.78, 1)';
+  const NAV_ITEM_SELECTOR = '.fluent-navitem, .fluent-navcategoryitem';
 
   /**
    * Calculates animation duration based on item count (like React's NavGroupMotion)
@@ -128,42 +129,40 @@ export namespace Microsoft.FluentUI.Blazor.Nav {
     observer: MutationObserver;
   }
 
-  interface SectionDescriptionState {
-    ownedSectionId: string | null;
-    callerIds: string[];
-  }
-
   const _navControllers = new Map<string, NavController>();
-  const _sectionDescriptionStates = new WeakMap<HTMLElement, SectionDescriptionState>();
 
   /**
    * Initializes keyboard navigation and roving tabindex for the nav menu.
    */
   export function Initialize(navId: string): void {
-    const nav = document.getElementById(navId);
+     const nav = document.getElementById(navId);
     if (!nav) return;
 
-    // Clean up any previous listeners for this nav
-    _navControllers.get(navId)?.abortController.abort();
-    _navControllers.get(navId)?.observer.disconnect();
+    // Clean up any previous listeners/observer for this nav
+    Dispose(navId);
 
     const abortController = new AbortController();
     const { signal } = abortController;
 
-    AssociateSectionNames(nav);
-
+    // Items can be rendered after initialization (@if, async data, AuthorizeView...).
+    // Blazor applies DOM changes in batches: coalesce them into a single pass.
+    let pending = false;
     const observer = new MutationObserver(() => {
-      AssociateSectionNames(nav);
+      if (pending) return;
+      pending = true;
+      queueMicrotask(() => {
+        pending = false;
+        AssociateSectionHeaders(nav);
+      });
     });
-    observer.observe(nav, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['id', 'aria-describedby']
-    });
+
+    // `attributeFilter` implies `attributes: true`.
+    // `aria-describedby` is observed because Blazor overwrites it when a developer-provided value changes.
+    observer.observe(nav, { childList: true, subtree: true, attributeFilter: ['aria-describedby'] });
 
     _navControllers.set(navId, { abortController, observer });
 
+    AssociateSectionHeaders(nav);
     UpdateTabIndices(nav);
 
     nav.addEventListener('keydown', (e: KeyboardEvent) => {
@@ -213,59 +212,59 @@ export namespace Microsoft.FluentUI.Blazor.Nav {
     _navControllers.delete(navId);
   }
 
-  function AssociateSectionNames(nav: HTMLElement): void {
-    let sectionHeaderId: string | null = null;
-    const topLevelItems = nav.querySelectorAll('.fluent-nav-list > li');
+  /**
+   * Adds the id of the preceding section header to the `aria-describedby` of each nav item.
+   */
+  function AssociateSectionHeaders(nav: HTMLElement): void {
+    // Top-level entries of the nav: section headers, dividers, items and categories
+    const entries = Array.from(nav.querySelectorAll<HTMLElement>(':scope > ul > li'));
 
-    topLevelItems.forEach(child => {
-      const header = child.querySelector('.fluent-navsectionheader');
+    // All section header ids of this nav (used to identify the ids owned by this function)
+    const headerIds = new Set(
+      entries
+        .map(li => li.querySelector<HTMLElement>(':scope > .fluent-navsectionheader')?.id)
+        .filter((id): id is string => !!id));
+
+    // Id of the current section header (null = no section)
+    let sectionId: string | null = null;
+
+    for (const entry of entries) {
+      // A section header starts a new section
+      const header = entry.querySelector<HTMLElement>(':scope > .fluent-navsectionheader');
       if (header) {
-        sectionHeaderId = header.id || null;
-        return;
+        sectionId = header.id;
+        continue;
       }
 
-      if (child.querySelector(':scope > fluent-divider')) {
-        sectionHeaderId = null;
-        return;
+      // A divider ends the current section
+      if (entry.querySelector(':scope > fluent-divider')) {
+        sectionId = null;
+        continue;
       }
 
-      const controls = Array.from(child.querySelectorAll('.fluent-navitem, .fluent-navcategoryitem')) as HTMLElement[];
+      // Item or category (including its sub-items)
+      for (const item of Array.from(entry.querySelectorAll<HTMLElement>(NAV_ITEM_SELECTOR))) {
+        const current = item.getAttribute('aria-describedby') ?? '';
 
-      controls.forEach(control => {
-        const existingState = _sectionDescriptionStates.get(control);
-        const currentIds = control.hasAttribute('aria-describedby')
-          ? (control.getAttribute('aria-describedby')?.split(/\s+/).filter(Boolean) ?? [])
-          : [];
+        // Keep developer-provided ids, remove any section header id, then add the current section id
+        const ids = current.split(/\s+/).filter(id => id && !headerIds.has(id));
+        if (sectionId) {
+          ids.push(sectionId);
+        }
 
-        let callerIds: string[];
-        if (!existingState) {
-          callerIds = currentIds;
-        } else if (existingState.ownedSectionId) {
-          callerIds = currentIds.filter(id => id !== existingState.ownedSectionId);
+        // Only update the DOM when the value actually changes
+        const value = ids.join(' ');
+        if (value === current) {
+          continue;
+        }
+
+        if (value) {
+          item.setAttribute('aria-describedby', value);
         } else {
-          callerIds = currentIds;
+          item.removeAttribute('aria-describedby');
         }
-
-        const ids = [...callerIds];
-        if (sectionHeaderId && !ids.includes(sectionHeaderId)) {
-          ids.push(sectionHeaderId);
-        }
-
-        _sectionDescriptionStates.set(control, {
-          ownedSectionId: sectionHeaderId && !callerIds.includes(sectionHeaderId) ? sectionHeaderId : null,
-          callerIds
-        });
-
-        if (ids.length > 0) {
-          const description = ids.join(' ');
-          if (control.getAttribute('aria-describedby') !== description) {
-            control.setAttribute('aria-describedby', description);
-          }
-        } else {
-          control.removeAttribute('aria-describedby');
-        }
-      });
-    });
+      }
+    }
   }
 
   function getVisibleItems(nav: HTMLElement): HTMLElement[] {
