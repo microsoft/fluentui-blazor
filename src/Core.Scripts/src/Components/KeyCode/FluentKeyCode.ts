@@ -1,5 +1,8 @@
 export namespace Microsoft.FluentUI.Blazor.Components.KeyCode {
 
+  // US keyboard key codes of the punctuation characters (letters, digits and space use their upper-case char code).
+  const usKeyCodes: Record<string, number> = { ";": 186, "=": 187, ",": 188, "-": 189, ".": 190, "/": 191, "`": 192, "[": 219, "\\": 220, "]": 221, "'": 222 };
+
   /**
    * Registers a key code event handler for the specified element.
    * This function integrates with the FluentKeyCode Blazor component to handle key events such as KeyDown and KeyUp.
@@ -16,6 +19,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.KeyCode {
    * @param dotNetHelper - A .NET object reference used to invoke Blazor methods asynchronously.
    * @param preventMultipleKeydown - If true, prevents multiple KeyDown events from being fired consecutively.
    * @param stopRepeat - If true, prevents handling of repeated key events when a key is held down.
+   * @param keyCodeFromValue - If true, the key code is computed from the typed character (e.g. "/" = 191), whatever the keyboard layout.
    * @returns A unique event ID that can be used to unregister the event handler later.
   */
   export function RegisterKeyCode(
@@ -30,7 +34,8 @@ export namespace Microsoft.FluentUI.Blazor.Components.KeyCode {
     preventDefaultOnly: any,
     dotNetHelper: any,
     preventMultipleKeydown: boolean,
-    stopRepeat: boolean) {
+    stopRepeat: boolean,
+    keyCodeFromValue: boolean) {
 
     const element = globalDocument
       ? document
@@ -59,7 +64,13 @@ export namespace Microsoft.FluentUI.Blazor.Components.KeyCode {
 
       const handler = function (event: KeyboardEvent, netMethod: string) {
         const e = new SafeKeyboardEvent(event);
-        const keyCode = e.keyCode;
+        const char = e.key.toUpperCase();
+
+        // KeyCodeFromValue: US key code of the typed character (e.g. "/" = KeyCode.Slash, even with Shift+7 on a German keyboard).
+        // Non-printable keys (Escape, Shift, ArrowLeft...) keep their key code; other characters (é, :, ?...) are 0 (KeyCode.Unknown).
+        const keyCode = keyCodeFromValue && e.key.length === 1
+          ? (usKeyCodes[char] ?? (/^[A-Z0-9 ]$/.test(char) ? char.charCodeAt(0) : 0))
+          : e.keyCode;
 
         if (stopRepeat && e.repeat) {
           return;

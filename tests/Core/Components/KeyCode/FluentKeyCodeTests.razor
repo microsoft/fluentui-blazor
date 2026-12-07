@@ -78,6 +78,19 @@
     }
 
     [Fact]
+    public void FluentKeyCode_KeyCodeFromValue_PassedToJavaScript()
+    {
+        // Arrange & Act
+        _ = Render(@<FluentKeyCode Anchor="myZone" KeyCodeFromValue="true" />);
+
+        // Assert
+        var invocation = Assert.Single(JSInterop.Invocations, invocation =>
+            invocation.Identifier == "Microsoft.FluentUI.Blazor.Components.KeyCode.RegisterKeyCode");
+
+        Assert.True(Assert.IsType<bool>(invocation.Arguments[12]));
+    }
+
+    [Fact]
     public async Task DisposeAsync_RegisteredEvent_InvokesUnregisterKeyCode()
     {
         // Arrange

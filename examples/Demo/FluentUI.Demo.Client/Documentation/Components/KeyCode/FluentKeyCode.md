@@ -85,6 +85,22 @@ public partial MyPage : IKeyCodeListener, IAsyncDisposable
 
 {{ KeyCodeGlobalExample }}
 
+## Keyboard layouts
+
+By default, the **KeyCode** identifies the physical key pressed, which depends on the keyboard layout:
+for example, `/` is typed with `Shift + 7` on a German keyboard (`KeyCode.Digit7`).
+
+Set **KeyCodeFromValue** to compute the **KeyCode** from the typed character (`Value`), using the US keyboard key codes:
+`/` is then always `KeyCode.Slash`, whatever the keyboard layout.
+Non-printable keys (`Escape`, `Shift`, `Left`...) keep their key code; other characters (`é`, `:`, `?`...) are `KeyCode.Unknown`.
+
+```xml
+<FluentKeyCode GlobalDocument="true"
+               KeyCodeFromValue="true"
+               Only="@(new[] { KeyCode.Slash })"
+               OnKeyDown="@OnKeyDownAsync" />
+```
+
 
 ## API FluentKeyCode
 

@@ -90,6 +90,15 @@ public partial class FluentKeyCode : FluentComponentBase, IFluentComponentElemen
     public KeyCode[] Ignore { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets whether the key code is computed from the typed character (see <see cref="FluentKeyCodeEventArgs.Value"/>),
+    /// using the US keyboard key codes, instead of the physical key pressed.
+    /// For example, "/" is always <see cref="KeyCode.Slash"/>, even when typed with Shift+7 on a German keyboard.
+    /// Non-printable keys (Escape, Shift, Left...) keep their key code; other characters (é, :, ?...) are <see cref="KeyCode.Unknown"/>.
+    /// </summary>
+    [Parameter]
+    public bool KeyCodeFromValue { get; set; }
+
+    /// <summary>
     /// Gets or sets a way to prevent further propagation of the current event in the capturing and bubbling phases.
     /// </summary>
     [Parameter]
@@ -150,7 +159,8 @@ public partial class FluentKeyCode : FluentComponentBase, IFluentComponentElemen
                 PreventDefaultOnly,
                 _dotNetHelper,
                 PreventMultipleKeyDown,
-                StopRepeat);
+                StopRepeat,
+                KeyCodeFromValue);
         }
     }
 
