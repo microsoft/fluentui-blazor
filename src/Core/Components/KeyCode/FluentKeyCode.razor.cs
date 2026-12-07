@@ -79,12 +79,14 @@ public partial class FluentKeyCode : FluentComponentBase, IFluentComponentElemen
 
     /// <summary>
     /// Gets or sets the list of <see cref="KeyCode"/> to accept, and only this list, when evaluating the key code.
+    /// Use <see cref="KeyCodeExtensions.With"/> to accept only a key combination (e.g. Ctrl+K).
     /// </summary>
     [Parameter]
     public KeyCode[] Only { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the list of <see cref="KeyCode"/> to ignore when evaluating the key code.
+    /// Use <see cref="KeyCodeExtensions.With"/> to ignore only a key combination (e.g. Ctrl+K).
     /// </summary>
     [Parameter]
     public KeyCode[] Ignore { get; set; } = [];
@@ -105,6 +107,7 @@ public partial class FluentKeyCode : FluentComponentBase, IFluentComponentElemen
     /// <summary>
     /// Gets or sets the list of <see cref="KeyCode"/> values for which the default browser action should be prevented.
     /// Use <see cref="PreventDefault"/> to prevent the default action for all key events.
+    /// Use <see cref="KeyCodeExtensions.With"/> to prevent only a key combination (e.g. Ctrl+K).
     /// </summary>
     [Parameter]
     public KeyCode[] PreventDefaultOnly { get; set; } = [];

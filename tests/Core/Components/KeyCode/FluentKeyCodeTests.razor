@@ -153,6 +153,25 @@
         Assert.Equal([KeyCode.KeyS], Assert.IsType<KeyCode[]>(invocation.Arguments[8]));
     }
 
+    [Theory]
+    [InlineData(KeyModifier.Ctrl, 0x104B)]
+    [InlineData(KeyModifier.Shift, 0x204B)]
+    [InlineData(KeyModifier.Alt, 0x404B)]
+    [InlineData(KeyModifier.Meta, 0x804B)]
+    [InlineData(KeyModifier.Ctrl | KeyModifier.Shift, 0x304B)]
+    public void FluentKeyCode_KeyCombination_PassesJavaScriptEncoding(KeyModifier modifiers, int expected)
+    {
+        // Arrange & Act
+        _ = Render(@<FluentKeyCode Anchor="myZone" PreventDefaultOnly="@(new[] { KeyCode.KeyK.With(modifiers) })" />);
+
+        // Assert: values must match the encoding used in FluentKeyCode.ts
+        var invocation = Assert.Single(JSInterop.Invocations, invocation =>
+            invocation.Identifier == "Microsoft.FluentUI.Blazor.Components.KeyCode.RegisterKeyCode");
+        var preventDefaultOnly = Assert.IsType<KeyCode[]>(invocation.Arguments[8]);
+
+        Assert.Equal(expected, (int)Assert.Single(preventDefaultOnly));
+    }
+
     [Fact]
     public async Task FluentKeyCode_Provider_Function()
     {

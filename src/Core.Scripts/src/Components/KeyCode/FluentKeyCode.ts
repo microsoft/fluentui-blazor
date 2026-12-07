@@ -61,17 +61,27 @@ export namespace Microsoft.FluentUI.Blazor.Components.KeyCode {
         const e = new SafeKeyboardEvent(event);
         const keyCode = e.keyCode;
 
+        // Same encoding as the C# KeyModifier enum (KeyCode.With): modifiers are stored above the key code.
+        const combination = keyCode
+          | (e.ctrlKey ? 0x1000 : 0)
+          | (e.shiftKey ? 0x2000 : 0)
+          | (e.altKey ? 0x4000 : 0)
+          | (e.metaKey ? 0x8000 : 0);
+
+        // A key alone matches with any modifiers; a combination matches only with exactly these modifiers.
+        const matches = (codes: number[]) => codes.length > 0 && (codes.includes(keyCode) || codes.includes(combination));
+
         if (stopRepeat && e.repeat) {
           return;
         }
 
         if (!!dotNetHelper && !!dotNetHelper.invokeMethodAsync) {
           const targetId = e.targetId;
-          const isPreventDefault = preventDefault || (preventDefaultOnly.length > 0 && preventDefaultOnly.includes(keyCode));
+          const isPreventDefault = preventDefault || matches(preventDefaultOnly);
           const isStopPropagation = stopPropagation;
 
           // Exclude
-          if (excludeCodes.length > 0 && excludeCodes.includes(keyCode)) {
+          if (matches(excludeCodes)) {
             if (isPreventDefault) {
               e.preventDefault();
             }
@@ -82,7 +92,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.KeyCode {
           }
 
           // All or Include only
-          if (onlyCodes.length == 0 || (onlyCodes.length > 0 && onlyCodes.includes(keyCode))) {
+          if (onlyCodes.length == 0 || matches(onlyCodes)) {
             if (isPreventDefault) {
               e.preventDefault();
             }

@@ -85,6 +85,29 @@ public partial MyPage : IKeyCodeListener, IAsyncDisposable
 
 {{ KeyCodeGlobalExample }}
 
+## Key combinations
+
+The **Only**, **Ignore** and **PreventDefaultOnly** parameters also accept key combinations,
+created with the `With` extension method and the `KeyModifier` flags.
+A key alone matches whatever modifier keys are pressed,
+whereas a combination matches only when exactly these modifier keys are pressed.
+
+```csharp
+// Ctrl+K on Windows / Linux, ⌘K on macOS
+private static readonly KeyCode[] SearchKeys =
+[
+    KeyCode.KeyK.With(KeyModifier.Ctrl),
+    KeyCode.KeyK.With(KeyModifier.Meta),
+];
+```
+
+```xml
+<FluentKeyCode GlobalDocument="true"
+               Only="@SearchKeys"
+               PreventDefaultOnly="@SearchKeys"
+               OnKeyDown="@OnKeyDownAsync" />
+```
+
 
 ## API FluentKeyCode
 
