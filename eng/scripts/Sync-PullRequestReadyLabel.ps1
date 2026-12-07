@@ -243,7 +243,7 @@ foreach ($page in $pages) {
             if ($readiness.Ready -ne $hasLabel) {
                 $verb = if ($readiness.Ready) { 'Add' } else { 'Remove' }
                 $action = "Would$verb"
-                if ($Apply -and -not $WhatIfPreference -and $PSCmdlet.ShouldProcess("$Repository#$number", "$verb label '$Label'")) {
+                if ($Apply -and $PSCmdlet.ShouldProcess("$Repository#$number", "$verb label '$Label'")) {
                     if ($readiness.Ready) {
                         Invoke-GitHubJson -Arguments @(
                             '--method', 'POST', "repos/$Repository/issues/$number/labels", '-f', "labels[]=$Label"
