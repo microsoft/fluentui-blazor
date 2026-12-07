@@ -134,6 +134,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.KeyCode {
 
       const eventId = Math.random().toString(36).slice(2);
       let fired = false;
+      const matchedKeyCodes = new Map<string, number>();
 
       const handlerKeydown = function (e: KeyboardEvent) {
         if (!fired || !preventMultipleKeydown) {
@@ -149,7 +150,16 @@ export namespace Microsoft.FluentUI.Blazor.Components.KeyCode {
 
       const handler = function (event: KeyboardEvent, netMethod: string) {
         const e = new SafeKeyboardEvent(event);
-        const keyCode = e.keyCode;
+        const rawKeyCode = e.keyCode;
+        const physicalKey = e.code || `${e.location}:${rawKeyCode}`;
+        const isKeyUp = netMethod === "OnKeyUpRaisedAsync";
+        const keyCode = isKeyUp
+          ? matchedKeyCodes.get(physicalKey) ?? rawKeyCode
+          : rawKeyCode;
+
+        if (isKeyUp) {
+          matchedKeyCodes.delete(physicalKey);
+        }
 
         if (stopRepeat && e.repeat) {
           return;
@@ -171,6 +181,22 @@ export namespace Microsoft.FluentUI.Blazor.Components.KeyCode {
           );
           const isStopPropagation = stopPropagation;
 
+          // All or Include only
+          const matchingKeyCode = onlyCodes.length > 0
+            ? findMatchingKeyCode(e.key, keyCode, onlyCodes)
+            : keyCode;
+
+          if (!isKeyUp) {
+            const matchedKeyCode = matchingKeyCode !== rawKeyCode
+              ? matchingKeyCode
+              : preventDefaultCode !== rawKeyCode
+                ? preventDefaultCode
+                : excludeCode !== rawKeyCode
+                  ? excludeCode
+                  : keyCode;
+            matchedKeyCodes.set(physicalKey, matchedKeyCode);
+          }
+
           // Exclude
           if (excludeCodes.length > 0 && (
             excludeCodes.includes(keyCode) || excludeCode !== keyCode
@@ -184,10 +210,6 @@ export namespace Microsoft.FluentUI.Blazor.Components.KeyCode {
             return;
           }
 
-          // All or Include only
-          const matchingKeyCode = onlyCodes.length > 0
-            ? findMatchingKeyCode(e.key, keyCode, onlyCodes)
-            : keyCode;
           if (onlyCodes.length == 0 || onlyCodes.includes(keyCode) || matchingKeyCode !== keyCode) {
             if (isPreventDefault) {
               e.preventDefault();
@@ -259,6 +281,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.KeyCode {
       this.metaKey = SafeKeyboardEvent.toSafeBool(ev.metaKey);
       this.location = SafeKeyboardEvent.toSafeInt(ev.location);
       this.repeat = SafeKeyboardEvent.toSafeBool(ev.repeat);
+      this.code = SafeKeyboardEvent.toSafeString(ev.code);
       this.targetId = SafeKeyboardEvent.toSafeString(ev.currentTarget?.id);
     }
 
@@ -270,6 +293,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.KeyCode {
     readonly metaKey: boolean;
     readonly location: number;
     readonly repeat: boolean;
+    readonly code: string;
     readonly targetId: string;
 
     preventDefault(): void {
