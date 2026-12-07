@@ -1,5 +1,84 @@
 export namespace Microsoft.FluentUI.Blazor.Components.KeyCode {
 
+  function getKeyCodeValues(keyCode: number): string[] {
+    if (keyCode >= 48 && keyCode <= 57) {
+      const digit = String(keyCode - 48);
+      return [digit, `Digit${digit}`];
+    }
+
+    if (keyCode >= 65 && keyCode <= 90) {
+      const letter = String.fromCharCode(keyCode);
+      return [letter, letter.toLowerCase(), `Key${letter}`];
+    }
+
+    if (keyCode >= 96 && keyCode <= 105) {
+      const digit = String(keyCode - 96);
+      return [digit, `Numpad${digit}`];
+    }
+
+    const values: Record<number, string[]> = {
+      8: ['Backspace'],
+      9: ['Tab'],
+      13: ['Enter'],
+      16: ['Shift'],
+      17: ['Control', 'Ctrl'],
+      18: ['Alt'],
+      27: ['Escape'],
+      32: [' ', 'Space'],
+      33: ['PageUp'],
+      34: ['PageDown'],
+      35: ['End'],
+      36: ['Home'],
+      37: ['ArrowLeft'],
+      38: ['ArrowUp'],
+      39: ['ArrowRight'],
+      40: ['ArrowDown'],
+      45: ['Insert'],
+      46: ['Delete'],
+      106: ['*', 'Multiply'],
+      107: ['+', 'Add'],
+      108: ['Decimal'],
+      109: ['-', 'Subtract'],
+      110: ['.', 'Decimal'],
+      111: ['/', 'Divide'],
+      186: [';', 'Semicolon'],
+      187: ['=', 'Equal'],
+      188: [',', 'Comma'],
+      189: ['-', 'Minus'],
+      190: ['.', 'Period'],
+      191: ['/', 'Slash'],
+      192: ['`', 'Backquote'],
+      219: ['[', 'BracketLeft'],
+      220: ['\\', 'Backslash'],
+      221: [']', 'BracketRight'],
+      222: ["'", 'Quote'],
+      224: ['Meta'],
+      225: ['AltGraph']
+    };
+
+    return values[keyCode] ?? [];
+  }
+
+  function findMatchingKeyCode(eventKey: string, keyCode: number, codes: any): number {
+    if (codes.includes(keyCode)) {
+      return keyCode;
+    }
+
+    for (const code of codes) {
+      const numericCode = Number(code);
+      if (!Number.isInteger(numericCode)) {
+        continue;
+      }
+
+      if (getKeyCodeValues(numericCode).some(value =>
+        value === eventKey || (/^[a-z]$/i.test(eventKey) && value.toLowerCase() === eventKey.toLowerCase()))) {
+        return numericCode;
+      }
+    }
+
+    return keyCode;
+  }
+
   /**
    * Registers a key code event handler for the specified element.
    * This function integrates with the FluentKeyCode Blazor component to handle key events such as KeyDown and KeyUp.
@@ -67,11 +146,24 @@ export namespace Microsoft.FluentUI.Blazor.Components.KeyCode {
 
         if (!!dotNetHelper && !!dotNetHelper.invokeMethodAsync) {
           const targetId = e.targetId;
-          const isPreventDefault = preventDefault || (preventDefaultOnly.length > 0 && preventDefaultOnly.includes(keyCode));
+
+          const excludeCode = excludeCodes.length > 0
+            ? findMatchingKeyCode(e.key, keyCode, excludeCodes)
+            : keyCode;
+          const preventDefaultCode = preventDefaultOnly.length > 0
+            ? findMatchingKeyCode(e.key, keyCode, preventDefaultOnly)
+            : keyCode;
+          const isPreventDefault = preventDefault || (
+            preventDefaultOnly.length > 0 && (
+              preventDefaultOnly.includes(keyCode) || preventDefaultCode !== keyCode
+            )
+          );
           const isStopPropagation = stopPropagation;
 
           // Exclude
-          if (excludeCodes.length > 0 && excludeCodes.includes(keyCode)) {
+          if (excludeCodes.length > 0 && (
+            excludeCodes.includes(keyCode) || excludeCode !== keyCode
+          )) {
             if (isPreventDefault) {
               e.preventDefault();
             }
@@ -82,14 +174,17 @@ export namespace Microsoft.FluentUI.Blazor.Components.KeyCode {
           }
 
           // All or Include only
-          if (onlyCodes.length == 0 || (onlyCodes.length > 0 && onlyCodes.includes(keyCode))) {
+          const matchingKeyCode = onlyCodes.length > 0
+            ? findMatchingKeyCode(e.key, keyCode, onlyCodes)
+            : keyCode;
+          if (onlyCodes.length == 0 || onlyCodes.includes(keyCode) || matchingKeyCode !== keyCode) {
             if (isPreventDefault) {
               e.preventDefault();
             }
             if (isStopPropagation) {
               e.stopPropagation();
             }
-            dotNetHelper.invokeMethodAsync(netMethod, keyCode, e.key, e.ctrlKey, e.shiftKey, e.altKey, e.metaKey, e.location, targetId, e.repeat);
+            dotNetHelper.invokeMethodAsync(netMethod, matchingKeyCode, e.key, e.ctrlKey, e.shiftKey, e.altKey, e.metaKey, e.location, targetId, e.repeat);
             return;
           }
         }
