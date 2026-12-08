@@ -474,7 +474,7 @@
 
         var host = cut.Find("fluent-overflow-popup");
         Assert.Empty(cut.Find("[overflow-status]").TextContent);
-        Assert.Equal(IFluentLocalizer.GetDefault("OverflowPopup_MoreButtonLabel", "{0}"), host.GetAttribute("status-label"));
+        Assert.Equal(IFluentLocalizer.GetDefault("Overflow_StatusItemCount", "{0}"), host.GetAttribute("status-label"));
         Assert.False(host.HasAttribute("trigger-label"));
     }
 

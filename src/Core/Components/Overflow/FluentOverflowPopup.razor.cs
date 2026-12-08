@@ -159,6 +159,9 @@ public partial class FluentOverflowPopup<TItem> : FluentComponentBase
     // The web component replaces the "{0}" placeholder by the number of hidden items.
     private string HiddenItemsLabel => Localizer[LanguageResource.OverflowPopup_MoreButtonLabel, "{0}"];
 
+    // Same announcement as FluentOverflow. The web component replaces the "{0}" placeholder by the number of hidden items.
+    private string StatusLabel => Localizer[LanguageResource.Overflow_StatusItemCount, "{0}"];
+
     private OverflowContext<TItem> OverflowContext => new(_overflowItems, ItemsOverflow, OverflowCount, IdMoreButton);
 
     private string? MoreButtonStyleValue => new StyleBuilder()

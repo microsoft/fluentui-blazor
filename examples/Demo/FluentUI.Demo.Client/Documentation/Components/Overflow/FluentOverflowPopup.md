@@ -117,7 +117,8 @@ This example combines multiple items with ellipsis behavior and normal overflowe
 - The button exposes its expanded state to assistive technologies. Its default accessible name includes the hidden count,
   for example *3 hidden items*. Translate this label using the `OverflowPopup_MoreButtonLabel` resource.
 - The default popup is a named list. In `Click` mode, opening it also announces the hidden item text to screen readers.
-- Changes to the number of source items announce the hidden count; resizing alone does not.
+- Every change to the hidden count (items added or removed, resizing) is announced to screen readers,
+  for example *Overflow item count:3*. Translate this message using the `Overflow_StatusItemCount` resource.
 - With custom templates, provide a descriptive button name and accessible popup content.
   Custom `OverflowTemplate` content is not automatically announced on opening.
   If you include links or buttons in the popup, ensure they can be reached and used with the keyboard.

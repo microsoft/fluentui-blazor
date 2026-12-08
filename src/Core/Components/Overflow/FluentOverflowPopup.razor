@@ -13,7 +13,7 @@
                        visible-on-load="@(VisibleOnLoad ? "true" : "false")"
                        pre-overflow-count="@(Items is null ? null : PreOverflowCount)"
                        trigger-label="@(MoreTemplate is null ? HiddenItemsLabel : null)"
-                       status-label="@HiddenItemsLabel"
+                       status-label="@StatusLabel"
                        @onoverflowchange="@OnOverflowChangedAsync"
                        @attributes="@AdditionalAttributes">
     @if (Items is null)

@@ -39,7 +39,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
     private controller?: OverflowController;
     private hoverCloseTimeout?: number;
     private announcementTimeout?: number;
-    private itemsCount?: number;
+    private overflowCount?: number;
 
     /** Creates the shadow DOM shared with `fluent-overflow`. */
     constructor() {
@@ -100,7 +100,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
       this.removeEventListener('mouseleave', this.handleTriggerHover, { capture: true });
       this.cancelHoverClose();
       window.clearTimeout(this.announcementTimeout);
-      this.itemsCount = undefined;
+      this.overflowCount = undefined;
       this.controller?.disconnect();
       this.controller = undefined;
     }
@@ -143,12 +143,11 @@ export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
         }));
       }
 
-      // Only content changes (items added or removed) are announced: not the initial layout or resizing.
-      const itemsCount = (this.controller?.getManagedItems().length ?? 0) + (Number(this.getAttribute('pre-overflow-count')) || 0);
-      if (this.itemsCount !== undefined && this.itemsCount !== itemsCount) {
+      // Every change of the hidden count (items added or removed, resizing) is announced, but not the initial layout.
+      if (this.overflowCount !== undefined && this.overflowCount !== overflowCount) {
         this.announce(this.getAttribute('status-label')?.replace('{0}', count));
       }
-      this.itemsCount = itemsCount;
+      this.overflowCount = overflowCount;
 
       // The trigger is hidden when nothing overflows: close its popup.
       if (overflowCount === 0) {
