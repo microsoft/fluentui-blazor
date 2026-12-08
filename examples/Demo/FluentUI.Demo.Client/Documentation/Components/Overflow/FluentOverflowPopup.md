@@ -136,9 +136,35 @@ This example combines multiple items with ellipsis behavior and normal overflowe
 ## Changes since version 5.2.0
 
 - The popup opens on click by default. Set `TriggerMode="OverflowTriggerMode.MouseOver"` if you want hover opening.
+
 - Remove buttons or links nested in `MoreTemplate`: it now customizes only the content of the provided button.
+  
+Examples:
+
+**Before**
+
+```csharp
+<MoreTemplate>
+  <FluentButton Appearance="ButtonAppearance.Subtle" Style="min-width: 32px; max-width:32px;">
+      @($"+{context.ItemsOverflow.Count()}")
+  </FluentButton>
+</MoreTemplate>
+```
+
+**After**
+
+```csharp
+<MoreTemplate>
+  <span aria-hidden="true" style="min-width: 32px; max-width:32px;">
+    @($"+{context.ItemsOverflow.Count()}")
+  </span>
+</MoreTemplate>
+```  
+
 - Remove external tooltip or popover wrappers around `OverflowTemplate`, and any state used to open or close them.
+
 - `ItemText` applies only to source items excluded by `MaxRenderedItems`. To customize all hidden items, use `OverflowTemplate`.
+
 - Remove calls to `RefreshAsync()` and `OverflowRaisedAsync(...)`, and the `UseTooltipService` parameter.
   Overflow recalculation is automatic.
 
