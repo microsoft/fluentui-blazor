@@ -113,7 +113,7 @@ public partial class FluentDataGrid<TGridItem> : FluentComponentBase, IHandleEve
                 || _virtualizeItemsProvided
                 || _retainEmptyContentOnVirtualizedRefresh;
 
-            if (_internalGridContext.TotalItemCount == 0 && emptyContentIsAvailable)
+            if (!_manualGrid && _internalGridContext.TotalItemCount == 0 && emptyContentIsAvailable)
             {
                 return Localizer[LanguageResource.DataGrid_EmptyContent];
             }
