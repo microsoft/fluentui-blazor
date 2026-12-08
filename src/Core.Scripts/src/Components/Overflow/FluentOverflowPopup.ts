@@ -192,8 +192,10 @@ export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
         this.hoverCloseTimeout = window.setTimeout(() => {
           this.hoverCloseTimeout = undefined;
           const popup = this.popup;
+          // The popup stays open while it contains the focus (e.g. a link of a custom OverflowTemplate),
+          // so the focused element is not hidden: Escape or a click outside still closes it.
           if (this.getAttribute('trigger-mode') === 'mouseover'
-            && !this.trigger?.matches(':hover') && !popup?.matches(':hover')) {
+            && !this.trigger?.matches(':hover') && !popup?.matches(':hover, :focus-within')) {
             popup?.togglePopover(false);
           }
         }, 200);

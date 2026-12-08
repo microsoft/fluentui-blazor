@@ -34,7 +34,7 @@ Resize the container, then refresh the page to compare this example with the one
 
 Set `TriggerMode="OverflowTriggerMode.MouseOver"` to open the popup when the pointer enters the overflow button.
 The popup stays open while the pointer is over the button or the popup. A short closing delay lets the user move between them.
-It closes when the pointer leaves both, when **Escape** is pressed, or when the user clicks outside it.
+It closes when the pointer leaves both (unless the focus is inside the popup), when **Escape** is pressed, or when the user clicks outside it.
 
 Hover over the `+N` badge to display the hidden items.
 
