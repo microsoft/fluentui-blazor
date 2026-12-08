@@ -21,9 +21,9 @@
 
 @code
 {
-    private readonly ResourceUrl[] _urls = Enumerable.Range(1, 100)
+    readonly ResourceUrl[] _urls = Enumerable.Range(1, 100)
         .Select(index => new ResourceUrl($"Item {index}"))
         .ToArray();
 
-    private sealed record ResourceUrl(string DisplayName);
+    record ResourceUrl(string DisplayName);
 }
