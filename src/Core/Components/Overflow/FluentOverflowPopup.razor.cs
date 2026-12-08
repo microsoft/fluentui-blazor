@@ -22,6 +22,7 @@ public partial class FluentOverflowPopup<TItem> : FluentComponentBase
     private IReadOnlyList<OverflowItem> _renderedOverflowItems = [];
     private int[] _overflowIndices = [];
     private int _measuredOverflowCount;
+    private bool _itemsWereSupplied;
 
     /// <summary />
     [DynamicDependency(nameof(OnOverflowChangedAsync))]
@@ -191,8 +192,24 @@ public partial class FluentOverflowPopup<TItem> : FluentComponentBase
     protected override void OnParametersSet()
     {
         base.OnParametersSet();
+        var items = Items;
+        if (items is null)
+        {
+            if (_itemsWereSupplied)
+            {
+                _sourceItems = [];
+                _overflowItems = [];
+                _renderedOverflowItems = [];
+                _overflowIndices = [];
+                _measuredOverflowCount = 0;
+            }
 
-        _sourceItems = Items?.ToArray() ?? [];
+            _itemsWereSupplied = false;
+            return;
+        }
+
+        _itemsWereSupplied = true;
+        _sourceItems = items.ToArray();
         _overflowIndices = _overflowIndices.Where(index => index < RenderedItemCount).ToArray();
         UpdateOverflowItems();
     }

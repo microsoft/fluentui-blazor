@@ -1,0 +1,630 @@
+@using Microsoft.FluentUI.AspNetCore.Components.Tests.Extensions
+@using Xunit
+@inherits FluentUITestContext
+
+@code
+{
+    public FluentOverflowPopoverTests()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        Services.AddFluentUIComponents();
+    }
+
+    [Fact]
+    public void FluentOverflowPopup_Default_RendersNativePopover()
+    {
+        var cut = Render(@<FluentOverflowPopup TItem="string" Id="popup"><span>Item</span></FluentOverflowPopup>);
+
+        cut.Verify();
+        Assert.Empty(cut.FindAll("fluent-overflow"));
+    }
+
+    [Fact]
+    public void FluentOverflowPopup_DirectChildren_RendersContentAndSlots()
+    {
+        var cut = Render(@<FluentOverflowPopup TItem="string" Id="popup">
+            <div>Item 1</div>
+            <div>Item 2</div>
+        </FluentOverflowPopup>);
+
+        Assert.Equal(4, cut.FindAll("fluent-overflow-popup > *").Count);
+        Assert.Equal(new[] { "Item 1", "Item 2" }, cut.FindAll("fluent-overflow-popup > div:not([slot])").Select(element => element.TextContent));
+        var host = cut.Find("fluent-overflow-popup");
+        Assert.Null(host.GetAttribute("max-overflow-items"));
+        Assert.Null(host.GetAttribute("pre-overflow-count"));
+        Assert.Equal("trigger", cut.Find("#popup-more").GetAttribute("slot"));
+        Assert.Equal("menu", cut.Find("#popup-popup").GetAttribute("slot"));
+    }
+
+    [Theory]
+    [InlineData(10, 10, 90)]
+    [InlineData(0, 100, 0)]
+    [InlineData(-1, 100, 0)]
+    [InlineData(200, 100, 0)]
+    public void FluentOverflowPopup_MaxRenderedItems_LimitsTemplateInvocations(int limit, int rendered, int overflowCount)
+    {
+        var items = Enumerable.Range(0, 100).ToArray();
+        var invocationCount = 0;
+        OverflowContext<int>? templateContext = null;
+        var cut = Render(@<FluentOverflowPopup Items="@items" MaxRenderedItems="@limit" Id="popup" Selector=".ignored">
+            <ItemTemplate Context="item">
+                @{ invocationCount++; }
+                <span>@item</span>
+            </ItemTemplate>
+            <OverflowTemplate Context="overflow">
+                @{ templateContext = overflow; }
+                <output>@overflow.OverflowCount</output>
+            </OverflowTemplate>
+        </FluentOverflowPopup>);
+
+        Assert.Equal(rendered, invocationCount);
+        Assert.Equal(rendered, cut.FindAll("fluent-overflow-popup > span").Count);
+        Assert.Equal($"{overflowCount}", cut.Find("output").TextContent);
+        Assert.Equal($"{overflowCount}", cut.Find("fluent-overflow-popup").GetAttribute("pre-overflow-count"));
+        Assert.Equal(items.Skip(rendered), templateContext!.Items);
+        Assert.Null(cut.Find("fluent-overflow-popup").GetAttribute("max-overflow-items"));
+        Assert.Null(cut.Find("fluent-overflow-popup").GetAttribute("selector"));
+    }
+
+    [Fact]
+    public async Task FluentOverflowPopup_MeasuredOverflow_ExposesAllSourceObjects()
+    {
+        var items = Enumerable.Range(0, 100).Select(index => new ResourceUrl($"Resource {index}")).ToArray();
+        IEnumerable<OverflowItem>? raisedItems = null;
+        OverflowContext<ResourceUrl>? templateContext = null;
+        var cut = Render(@<FluentOverflowPopup Items="@items" MaxRenderedItems="10" Id="popup"
+                                              OnOverflowRaised="@(values => raisedItems = values)">
+            <ItemTemplate Context="url"><FluentBadge>@url.DisplayName</FluentBadge></ItemTemplate>
+            <MoreTemplate Context="overflow"><span id="count">@overflow.OverflowCount</span></MoreTemplate>
+            <OverflowTemplate Context="overflow">
+                @{ templateContext = overflow; }
+                <div id="overflow-items" data-anchor="@overflow.IdMoreButton">
+                    @foreach (var url in overflow.Items)
+                    {
+                        <span>@url.DisplayName</span>
+                    }
+                </div>
+            </OverflowTemplate>
+        </FluentOverflowPopup>);
+
+        await cut.Find("fluent-overflow-popup").TriggerEventAsync("onoverflowchange", new OverflowChangedEventArgs
+        {
+            Id = "popup",
+            OverflowCount = 95,
+            Items = Enumerable.Range(5, 5).Select(index => new OverflowChangedItem
+            {
+                Id = $"item{index}", Index = index, Text = "Not the source text",
+            }).ToArray(),
+        });
+
+        var popup = cut.FindComponent<FluentOverflowPopup<ResourceUrl>>().Instance;
+        Assert.Equal(95, popup.OverflowCount);
+        Assert.Equal(items.Skip(5), templateContext!.Items);
+        Assert.Same(items[5], templateContext.Items[0]);
+        Assert.Same(popup.ItemsOverflow, raisedItems);
+        Assert.NotNull(raisedItems);
+        Assert.Equal(Enumerable.Range(5, 5), raisedItems.Select(item => item.Index));
+        Assert.Equal(Enumerable.Range(5, 5).Select(index => $"item{index}"), raisedItems.Select(item => item.Id));
+        Assert.All(raisedItems, item => Assert.Equal("Not the source text", item.Text));
+        Assert.Equal("95", cut.Find("#count").TextContent);
+        Assert.Equal(95, cut.FindAll("#overflow-items > span").Count);
+        Assert.Equal("popup-more", cut.Find("#overflow-items").GetAttribute("data-anchor"));
+        Assert.Equal(10, cut.FindAll("fluent-overflow-popup > fluent-badge").Count);
+    }
+
+    [Fact]
+    public async Task FluentOverflowPopup_Resize_KeepsPreOverflowedItems()
+    {
+        var items = Enumerable.Range(0, 100).ToArray();
+        OverflowContext<int>? templateContext = null;
+        var cut = Render(@<FluentOverflowPopup Items="@items" MaxRenderedItems="10" Id="popup">
+            <ItemTemplate Context="item"><span>@item</span></ItemTemplate>
+            <OverflowTemplate>
+                @{ templateContext = context; }
+            </OverflowTemplate>
+        </FluentOverflowPopup>);
+        var host = cut.Find("fluent-overflow-popup");
+        await host.TriggerEventAsync("onoverflowchange", new OverflowChangedEventArgs
+        {
+            Id = "popup", Items = [new() { Index = 8 }, new() { Index = 9 }], OverflowCount = 92,
+        });
+        Assert.Equal(items.Skip(8), templateContext!.Items);
+        Assert.Equal(92, templateContext.OverflowCount);
+
+        await host.TriggerEventAsync("onoverflowchange", new OverflowChangedEventArgs
+        {
+            Id = "popup", Items = [], OverflowCount = 90,
+        });
+
+        Assert.Equal(items.Skip(10), templateContext.Items);
+        Assert.Equal(90, templateContext.OverflowCount);
+        Assert.Empty(templateContext.ItemsOverflow);
+    }
+
+    [Fact]
+    public async Task FluentOverflowPopup_EventForAnotherComponent_PreservesExistingState()
+    {
+        var callbackCount = 0;
+        var cut = Render(@<FluentOverflowPopup TItem="string" Id="popup"
+                                              OnOverflowRaised="@(() => callbackCount++)">
+            <span>Item</span>
+        </FluentOverflowPopup>);
+        var host = cut.Find("fluent-overflow-popup");
+        await host.TriggerEventAsync("onoverflowchange", new OverflowChangedEventArgs
+        {
+            Id = "popup", Items = [new() { Id = "item", Index = 0, Text = "Item" }], OverflowCount = 1,
+        });
+
+        await host.TriggerEventAsync("onoverflowchange", new OverflowChangedEventArgs
+        {
+            Id = "other", Items = [], OverflowCount = 0,
+        });
+
+        var popup = cut.FindComponent<FluentOverflowPopup<string>>().Instance;
+        Assert.Equal(1, callbackCount);
+        Assert.Equal(1, popup.OverflowCount);
+        Assert.Equal("item", Assert.Single(popup.ItemsOverflow).Id);
+    }
+
+    [Fact]
+    public async Task FluentOverflowPopup_SourceChanges_UpdatesOverflowAndLimit()
+    {
+        var items = new List<int> { 0, 1, 2, 3 };
+        OverflowContext<int>? templateContext = null;
+        var cut = Render(@<FluentOverflowPopup Items="@items" MaxRenderedItems="2" Id="popup">
+            <ItemTemplate Context="item"><span>@item</span></ItemTemplate>
+            <OverflowTemplate>
+                @{ templateContext = context; }
+            </OverflowTemplate>
+        </FluentOverflowPopup>);
+        await cut.Find("fluent-overflow-popup").TriggerEventAsync("onoverflowchange", new OverflowChangedEventArgs
+        {
+            Id = "popup", Items = [new() { Index = 1 }], OverflowCount = 3,
+        });
+
+        items.Reverse();
+        var popup = cut.FindComponent<FluentOverflowPopup<int>>();
+        popup.Render(parameters => parameters.Add(component => component.Items, items));
+        Assert.Equal(new[] { 2, 1, 0 }, templateContext!.Items);
+
+        popup.Render(parameters => parameters.Add(component => component.MaxRenderedItems, 1));
+        Assert.Single(cut.FindAll("fluent-overflow-popup > span"));
+        Assert.Equal(new[] { 2, 1, 0 }, templateContext.Items);
+
+        items.Clear();
+        popup.Render(parameters => parameters.Add(component => component.Items, items));
+        Assert.Empty(cut.FindAll("fluent-overflow-popup > span"));
+        Assert.Empty(templateContext.Items);
+        Assert.Equal(0, popup.Instance.OverflowCount);
+    }
+
+    [Fact]
+    public async Task FluentOverflowPopup_SwitchingToDirectContent_ClearsOverflowState()
+    {
+        var items = new[] { "First", "Second" };
+        OverflowContext<string>? templateContext = null;
+        var cut = Render(@<FluentOverflowPopup Items="@items" Id="popup">
+            <ChildContent><span>Direct content</span></ChildContent>
+            <ItemTemplate Context="item"><span>@item</span></ItemTemplate>
+            <OverflowTemplate>
+                @{ templateContext = context; }
+            </OverflowTemplate>
+        </FluentOverflowPopup>);
+        var popup = cut.FindComponent<FluentOverflowPopup<string>>();
+        await cut.Find("fluent-overflow-popup").TriggerEventAsync("onoverflowchange", new OverflowChangedEventArgs
+        {
+            Id = "popup", Items = [new() { Id = "second", Text = "Second", Index = 1 }], OverflowCount = 1,
+        });
+
+        popup.Render(parameters => parameters.Add(component => component.Items, (IEnumerable<string>?)null));
+
+        Assert.Equal("Direct content", Assert.Single(cut.FindAll("fluent-overflow-popup > span")).TextContent);
+        Assert.Empty(popup.Instance.ItemsOverflow);
+        Assert.Equal(0, popup.Instance.OverflowCount);
+        Assert.Empty(templateContext!.Items);
+        Assert.Empty(templateContext.ItemsOverflow);
+
+        popup.Render(parameters => parameters.Add(component => component.Items, items));
+        Assert.Empty(templateContext.Items);
+        Assert.Empty(templateContext.ItemsOverflow);
+    }
+
+    [Fact]
+    public async Task FluentOverflowPopup_InvalidAndDuplicateIndices_AreIgnoredInTypedContext()
+    {
+        var items = new[] { "Same", "Same", "Last" };
+        OverflowContext<string>? templateContext = null;
+        var cut = Render(@<FluentOverflowPopup Items="@items" MaxRenderedItems="2" Id="popup">
+            <ItemTemplate Context="item"><span>@item</span></ItemTemplate>
+            <OverflowTemplate>
+                @{ templateContext = context; }
+            </OverflowTemplate>
+        </FluentOverflowPopup>);
+        await cut.Find("fluent-overflow-popup").TriggerEventAsync("onoverflowchange", new OverflowChangedEventArgs
+        {
+            Id = "popup",
+            Items = [new() { Index = 1 }, new() { Index = 0 }, new() { Index = 1 }, new() { Index = -1 }, new() { Index = 50 }],
+        });
+
+        Assert.Equal(items, templateContext!.Items);
+        Assert.Equal(3, templateContext.OverflowCount);
+
+        cut.FindComponent<FluentOverflowPopup<string>>().Render(parameters => parameters.Add(component => component.Items, items));
+        Assert.Equal(items, templateContext.Items);
+    }
+
+    [Fact]
+    public void FluentOverflowPopup_ItemText_FormatsDefaultPopup()
+    {
+        var items = new[] { new ResourceUrl("First"), new ResourceUrl("Second") };
+        var cut = Render(@<FluentOverflowPopup Items="@items" MaxRenderedItems="1" ItemText="@(url => url.DisplayName)"
+                                              Orientation="Orientation.Vertical" VisibleOnLoad="false">
+            <ItemTemplate Context="url"><span>@url.DisplayName</span></ItemTemplate>
+        </FluentOverflowPopup>);
+
+        Assert.Equal("Second", Assert.Single(cut.FindAll("[target=content] > li")).TextContent);
+        Assert.Equal("vertical", cut.Find("fluent-overflow-popup").GetAttribute("orientation"));
+        Assert.Equal("false", cut.Find("fluent-overflow-popup").GetAttribute("visible-on-load"));
+    }
+
+    [Fact]
+    public void FluentOverflowPopup_DefaultItemText_FormatsValuesAndNulls()
+    {
+        string?[] items = ["Visible", "Hidden", null];
+        var cut = Render(@<FluentOverflowPopup Items="@items" MaxRenderedItems="1">
+            <ItemTemplate Context="item"><span>@item</span></ItemTemplate>
+        </FluentOverflowPopup>);
+
+        Assert.Equal(new[] { "Hidden", "" }, cut.FindAll("[target=content] > li").Select(element => element.TextContent));
+    }
+
+    [Fact]
+    public async Task FluentOverflowPopup_RefreshAsync_PreservesStateWithoutInterop()
+    {
+        OverflowContext<int>? templateContext = null;
+        var cut = Render(@<FluentOverflowPopup TItem="int" Items="@(Enumerable.Range(0, 5))" MaxRenderedItems="2" Id="popup">
+            <ItemTemplate Context="item"><span>@item</span></ItemTemplate>
+            <OverflowTemplate>
+                @{ templateContext = context; }
+            </OverflowTemplate>
+        </FluentOverflowPopup>);
+        await cut.Find("fluent-overflow-popup").TriggerEventAsync("onoverflowchange", new OverflowChangedEventArgs
+        {
+            Id = "popup", Items = [new() { Index = 1 }], OverflowCount = 4,
+        });
+        var invocationCount = JSInterop.Invocations.Count;
+
+#pragma warning disable CS0618
+        await cut.FindComponent<FluentOverflowPopup<int>>().Instance.RefreshAsync();
+#pragma warning restore CS0618
+
+        Assert.Equal(new[] { 1, 2, 3, 4 }, templateContext!.Items);
+        Assert.Equal(invocationCount, JSInterop.Invocations.Count);
+    }
+
+    [Fact]
+    public async Task FluentOverflowPopup_OverflowChange_InvokesCallbackAndKeepsDefaultContentManagedByJavaScript()
+    {
+        IEnumerable<OverflowItem>? raisedItems = null;
+        var cut = Render(@<FluentOverflowPopup TItem="string" Id="popup" OnOverflowRaised="@(items => raisedItems = items)">
+            <span>Direct content</span>
+        </FluentOverflowPopup>);
+
+        await cut.Find("fluent-overflow-popup").TriggerEventAsync("onoverflowchange", new OverflowChangedEventArgs
+        {
+            Id = "popup", OverflowCount = 2,
+            Items = [
+                new() { Id = "item1", Text = "Item 1", Index = 1 },
+                new() { Id = "item2", Text = "Item 2", Index = 2 },
+            ],
+        });
+
+        var popup = cut.FindComponent<FluentOverflowPopup<string>>().Instance;
+        Assert.Same(popup.ItemsOverflow, raisedItems);
+        Assert.Equal(new[] { "Item 1", "Item 2" }, raisedItems!.Select(item => item.Text));
+        Assert.Equal(2, popup.OverflowCount);
+        Assert.Empty(cut.Find("[target=content]").Children);
+        Assert.Empty(cut.Find("[target=count]").TextContent);
+    }
+
+    [Fact]
+    public async Task FluentOverflowPopup_RefreshAsync_WithoutRuntimeDoesNothing()
+    {
+        var popup = new FluentOverflowPopup<string>(new LibraryConfiguration());
+
+#pragma warning disable CS0618
+        await popup.RefreshAsync();
+#pragma warning restore CS0618
+
+        Assert.Empty(popup.ItemsOverflow);
+        Assert.Equal(0, popup.OverflowCount);
+        Assert.Empty(JSInterop.Invocations);
+    }
+
+    [Fact]
+    public void FluentOverflowPopup_NullItems_RendersChildContentOnce()
+    {
+        var cut = Render(@<FluentOverflowPopup TItem="string"><span>Direct content</span></FluentOverflowPopup>);
+
+        Assert.Equal("Direct content", Assert.Single(cut.FindAll("fluent-overflow-popup > span")).TextContent);
+        Assert.Equal(0, cut.FindComponent<FluentOverflowPopup<string>>().Instance.OverflowCount);
+    }
+
+    [Fact]
+    public async Task FluentOverflowPopup_DirectContent_ExposesAllOverflowItemsToTemplates()
+    {
+        IEnumerable<OverflowItem>? raisedItems = null;
+        var cut = Render(@<FluentOverflowPopup TItem="string" Id="popup" Selector=".managed"
+                                              OnOverflowRaised="@(items => raisedItems = items)">
+            <ChildContent>
+                @foreach (var index in Enumerable.Range(0, 6))
+                {
+                    <span class="managed">Item @index</span>
+                }
+            </ChildContent>
+            <MoreTemplate><output>@context.OverflowCount</output></MoreTemplate>
+            <OverflowTemplate>
+                @foreach (var item in context.ItemsOverflow)
+                {
+                    <div class="overflow-record">@item.Text</div>
+                }
+            </OverflowTemplate>
+        </FluentOverflowPopup>);
+
+        Assert.Equal(6, cut.FindAll("fluent-overflow-popup > span").Count);
+        Assert.Null(cut.Find("fluent-overflow-popup").GetAttribute("max-overflow-items"));
+        Assert.Equal(".managed", cut.Find("fluent-overflow-popup").GetAttribute("selector"));
+        await cut.Find("fluent-overflow-popup").TriggerEventAsync("onoverflowchange", new OverflowChangedEventArgs
+        {
+            Id = "popup", OverflowCount = 4,
+            Items = [
+                new() { Id = "item2", Text = "Item 2", Index = 2 },
+                new() { Id = "item3", Text = "Item 3", Index = 3 },
+                new() { Id = "item4", Text = "Item 4", Index = 4 },
+                new() { Id = "item5", Text = "Item 5", Index = 5 },
+            ],
+        });
+
+        Assert.Equal("4", cut.Find("output").TextContent);
+        Assert.Equal(new[] { "Item 2", "Item 3", "Item 4", "Item 5" }, cut.FindAll(".overflow-record").Select(element => element.TextContent));
+        Assert.Equal(new[] { 2, 3, 4, 5 }, raisedItems!.Select(item => item.Index));
+
+        await cut.Find("fluent-overflow-popup").TriggerEventAsync("onoverflowchange", new OverflowChangedEventArgs
+        {
+            Id = "popup", OverflowCount = -1,
+        });
+
+        Assert.Equal("0", cut.Find("output").TextContent);
+        Assert.Empty(cut.FindAll(".overflow-record"));
+        Assert.Empty(cut.FindComponent<FluentOverflowPopup<string>>().Instance.ItemsOverflow);
+    }
+
+    [Fact]
+    public async Task FluentOverflowPopup_DirectContentRerender_PreservesOverflowState()
+    {
+        var cut = Render(@<FluentOverflowPopup TItem="string" Id="popup">
+            <ChildContent><span>Initial content</span></ChildContent>
+            <MoreTemplate><span>+@context.OverflowCount</span></MoreTemplate>
+            <OverflowTemplate>
+                @foreach (var item in context.ItemsOverflow)
+                {
+                    <span class="overflow-record">@item.Text</span>
+                }
+            </OverflowTemplate>
+        </FluentOverflowPopup>);
+        await cut.Find("fluent-overflow-popup").TriggerEventAsync("onoverflowchange", new OverflowChangedEventArgs
+        {
+            Id = "popup", Items = [new() { Id = "second", Text = "Second", Index = 1 }], OverflowCount = 1,
+        });
+
+        cut.FindComponent<FluentOverflowPopup<string>>().Render(parameters => parameters.Add(component => component.ChildContent,
+            builder => builder.AddMarkupContent(0, "<span>Updated content</span>")));
+
+        Assert.Equal("Updated content", cut.Find("fluent-overflow-popup > span").TextContent);
+        Assert.Equal("+1", cut.Find("#popup-more").TextContent);
+        Assert.Equal("Second", cut.Find(".overflow-record").TextContent);
+    }
+
+    [Fact]
+    public void FluentOverflowPopup_EmptyItems_DoesNotRenderDirectContent()
+    {
+        var cut = Render(@<FluentOverflowPopup TItem="string" Items="@(Array.Empty<string>())">
+            <ChildContent><span>Direct content</span></ChildContent>
+            <ItemTemplate Context="item"><span>@item</span></ItemTemplate>
+        </FluentOverflowPopup>);
+
+        Assert.Empty(cut.FindAll("fluent-overflow-popup > span"));
+        Assert.Empty(cut.FindAll("[target=content] > li"));
+    }
+
+    [Fact]
+    public void FluentOverflowPopup_NullItemTemplate_DoesNotRenderItems()
+    {
+        var cut = Render(@<FluentOverflowPopup TItem="string" Items="@(new[] { "Item" })" />);
+
+        Assert.Empty(cut.FindAll("fluent-overflow-popup > span"));
+    }
+
+    [Fact]
+    public async Task FluentOverflowPopup_OverflowStateChange_LeavesStatusAnnouncementToWebComponent()
+    {
+        var cut = Render(@<FluentOverflowPopup TItem="string" Id="popup"><span>Item</span></FluentOverflowPopup>);
+        var host = cut.Find("fluent-overflow-popup");
+        var status = cut.Find("[overflow-status]");
+
+        Assert.Equal("status", status.GetAttribute("role"));
+        Assert.Equal("polite", status.GetAttribute("aria-live"));
+        Assert.Equal("true", status.GetAttribute("aria-atomic"));
+        Assert.True(host.NextElementSibling?.HasAttribute("overflow-status"));
+        Assert.Empty(status.TextContent);
+        Assert.Equal(IFluentLocalizer.GetDefault("Overflow_StatusItemCount", "{0}"), host.GetAttribute("status-label"));
+
+        await host.TriggerEventAsync("onoverflowchange", new OverflowChangedEventArgs
+        {
+            Id = "popup", Items = [new() { Id = "item", Text = "Item", Index = 0 }], OverflowCount = 1,
+        });
+
+        Assert.Empty(cut.Find("[overflow-status]").TextContent);
+
+        await host.TriggerEventAsync("onoverflowchange", new OverflowChangedEventArgs
+        {
+            Id = "popup", Items = [], OverflowCount = 0,
+        });
+
+        Assert.Empty(cut.Find("[overflow-status]").TextContent);
+    }
+
+    [Fact]
+    public async Task FluentOverflowPopup_DefaultMoreAction_ForwardsClickArguments()
+    {
+        MouseEventArgs? received = null;
+        var cut = Render(@<FluentOverflowPopup TItem="string" Id="popup" OnMoreClick="@(args => received = args)">
+            <span>Item</span>
+        </FluentOverflowPopup>);
+        var args = new MouseEventArgs { ClientX = 12, CtrlKey = true };
+
+        await cut.Find("#popup-more").ClickAsync(args);
+
+        Assert.Same(args, received);
+    }
+
+    [Fact]
+    public void FluentOverflowPopup_DefaultTrigger_UsesNativeKeyboardSemantics()
+    {
+        var cut = Render(@<FluentOverflowPopup TItem="string" Id="popup"><span>Item</span></FluentOverflowPopup>);
+        var trigger = cut.Find("#popup-more");
+
+        // Keyboard activation is native browser behavior, not a Blazor keydown handler.
+        Assert.Equal("BUTTON", trigger.TagName);
+        Assert.Equal("button", trigger.GetAttribute("type"));
+        Assert.False(trigger.HasAttribute("role"));
+        Assert.False(trigger.HasAttribute("tabindex"));
+        Assert.Equal("popup-popup", trigger.GetAttribute("popovertarget"));
+    }
+
+    [Fact]
+    public void FluentOverflowPopup_CustomMoreTemplate_PreservesNativeButtonAndClickCallback()
+    {
+        var invocationCount = 0;
+        var cut = Render(@<FluentOverflowPopup TItem="string" Id="popup" OnMoreClick="@(() => invocationCount++)">
+            <MoreTemplate><span>Custom</span></MoreTemplate>
+        </FluentOverflowPopup>);
+        var trigger = cut.Find("#popup-more");
+
+        Assert.Equal("BUTTON", trigger.TagName);
+        Assert.Equal("Custom", trigger.TextContent);
+        Assert.False(trigger.HasAttribute("role"));
+        Assert.False(trigger.HasAttribute("tabindex"));
+        Assert.Equal("popup-popup", trigger.GetAttribute("popovertarget"));
+        trigger.Click();
+        Assert.Equal(1, invocationCount);
+    }
+
+    [Fact]
+    public void FluentOverflowPopup_DefaultTriggerMode_PreservesNativePopover()
+    {
+        var cut = Render(@<FluentOverflowPopup TItem="string" Id="popup"><span>Item</span></FluentOverflowPopup>);
+
+        Assert.Equal("click", cut.Find("fluent-overflow-popup").GetAttribute("trigger-mode"));
+        Assert.Equal(IFluentLocalizer.GetDefault("OverflowPopup_MoreButtonLabel", "{0}"), cut.Find("fluent-overflow-popup").GetAttribute("trigger-label"));
+        Assert.Equal("popup-popup", cut.Find("#popup-more").GetAttribute("popovertarget"));
+        Assert.Equal("auto", cut.Find("#popup-popup").GetAttribute("popover"));
+        Assert.Equal("false", cut.Find("#popup-more").GetAttribute("aria-expanded"));
+        Assert.Equal("list", cut.Find("[target=content]").GetAttribute("role"));
+        Assert.Equal("popup-more", cut.Find("[target=content]").GetAttribute("aria-labelledby"));
+    }
+
+    [Fact]
+    public void FluentOverflowPopup_CustomMoreTemplate_UsesLocalizedTriggerLabel()
+    {
+        Services.AddFluentUIComponents(config => config.Localizer = new OverflowPopupLocalizer());
+
+        var cut = Render(@<FluentOverflowPopup TItem="string">
+            <ChildContent><span>Item</span></ChildContent>
+            <MoreTemplate><span aria-hidden="true">+@context.OverflowCount</span></MoreTemplate>
+        </FluentOverflowPopup>);
+
+        Assert.Equal("Show {0} additional items", cut.Find("fluent-overflow-popup").GetAttribute("trigger-label"));
+        Assert.Equal("Hidden items: {0}", cut.Find("fluent-overflow-popup").GetAttribute("status-label"));
+    }
+
+    [Theory]
+    [InlineData(OverflowTriggerMode.Click, "click")]
+    [InlineData(OverflowTriggerMode.MouseOver, "mouseover")]
+    public void FluentOverflowPopup_TriggerModeChange_PreservesClickCallback(OverflowTriggerMode mode, string attribute)
+    {
+        var invocationCount = 0;
+        var cut = Render(@<FluentOverflowPopup TItem="string" Id="popup" OnMoreClick="@(() => invocationCount++)">
+            <span>Item</span>
+        </FluentOverflowPopup>);
+
+        cut.FindComponent<FluentOverflowPopup<string>>().Render(parameters => parameters.Add(component => component.TriggerMode, mode));
+        cut.Find("#popup-more").Click();
+
+        Assert.Equal(attribute, cut.Find("fluent-overflow-popup").GetAttribute("trigger-mode"));
+        Assert.Equal("popup-popup", cut.Find("#popup-more").GetAttribute("popovertarget"));
+        Assert.Equal(1, invocationCount);
+    }
+
+    [Fact]
+    public async Task FluentOverflowPopup_OverflowChangeWithCustomMoreTemplate_DelegatesStatusToWebComponent()
+    {
+        var cut = Render(@<FluentOverflowPopup TItem="string" Id="popup">
+            <ChildContent><span>Item</span></ChildContent>
+            <MoreTemplate>Custom</MoreTemplate>
+        </FluentOverflowPopup>);
+
+        await cut.Find("fluent-overflow-popup").TriggerEventAsync("onoverflowchange", new OverflowChangedEventArgs
+        {
+            Id = "popup", Items = [new() { Id = "item", Text = "Item", Index = 0 }], OverflowCount = 1,
+        });
+
+        var host = cut.Find("fluent-overflow-popup");
+        Assert.Empty(cut.Find("[overflow-status]").TextContent);
+        Assert.Equal(IFluentLocalizer.GetDefault("Overflow_StatusItemCount", "{0}"), host.GetAttribute("status-label"));
+        Assert.Equal(IFluentLocalizer.GetDefault("OverflowPopup_MoreButtonLabel", "{0}"), host.GetAttribute("trigger-label"));
+    }
+
+    [Fact]
+    public void FluentOverflowPopup_CustomAttributes_PreservesStylesAndAnchors()
+    {
+        var cut = Render(@<FluentOverflowPopup TItem="string" Id="popup" Class="custom" Style="width: 200px;" data-test="overflow">
+            <span>Item</span>
+        </FluentOverflowPopup>);
+        var host = cut.Find("fluent-overflow-popup");
+
+        Assert.Equal("fluent-overflow-popup custom", host.ClassName);
+        Assert.Equal("width: 200px;", host.GetAttribute("style"));
+        Assert.Equal("overflow", host.GetAttribute("data-test"));
+        Assert.Equal("group", host.GetAttribute("role"));
+        Assert.Equal("anchor-name: --popup-more;", cut.Find("#popup-more").GetAttribute("style"));
+        Assert.Equal("position-anchor: --popup-more;", cut.Find("#popup-popup").GetAttribute("style"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FluentOverflowPopup_ObsoleteTooltipServiceParameter_DoesNotRenderTooltip(bool useTooltipService)
+    {
+#pragma warning disable CS0618
+        var cut = Render<FluentOverflowPopup<string>>(parameters => parameters
+            .Add(component => component.UseTooltipService, useTooltipService));
+
+        Assert.Equal(useTooltipService, cut.Instance.UseTooltipService);
+#pragma warning restore CS0618
+        Assert.Empty(cut.FindAll("fluent-tooltip"));
+        Assert.Equal("auto", cut.Find("[slot=menu]").GetAttribute("popover"));
+    }
+
+    private sealed class OverflowPopupLocalizer : IFluentLocalizer
+    {
+        public string this[string key, params object[] arguments] => key switch
+        {
+            "OverflowPopup_MoreButtonLabel" => string.Format(System.Globalization.CultureInfo.CurrentCulture, "Show {0} additional items", arguments),
+            "Overflow_StatusItemCount" => string.Format(System.Globalization.CultureInfo.CurrentCulture, "Hidden items: {0}", arguments),
+            _ => IFluentLocalizer.GetDefault(key, arguments),
+        };
+    }
+
+    private sealed record ResourceUrl(string DisplayName);
+}

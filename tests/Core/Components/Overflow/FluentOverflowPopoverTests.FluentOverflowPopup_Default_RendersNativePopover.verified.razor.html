@@ -1,0 +1,13 @@
+<fluent-overflow-popup id="xxx" class="fluent-overflow-popup" role="group" orientation="horizontal" trigger-mode="click" selector="" visible-on-load="true" trigger-label="{0} hidden items" status-label="Overflow item count:{0}">
+  <span>Item</span>
+  <button id="xxx" type="button" slot="trigger" style="anchor-name: --popup-more;" popovertarget="popup-popup" aria-expanded="false">
+    <fluent-badge fuib="" style="min-width: 32px; max-width: 32px;" appearance="filled">
+      <span>+<span target="count"></span>
+      </span>
+    </fluent-badge>
+  </button>
+  <div id="xxx" slot="menu" popover="auto" style="position-anchor: --popup-more;">
+    <ul role="list" target="content" aria-labelledby="xxx"></ul>
+  </div>
+</fluent-overflow-popup>
+<div overflow-status="" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
