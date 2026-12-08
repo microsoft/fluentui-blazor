@@ -103,10 +103,10 @@ public partial class FluentWizard : FluentComponentBase
 
     /// <summary>
     /// Hide step titles and summaries on specified sizes (you can combine several values: GridItemHidden.Sm | GridItemHidden.Xl).
-    /// The default value is <see cref="GridItemHidden.XsAndDown"/> to adapt to mobile devices.
+    /// The default value is <see cref="GridItemHidden.None"/> to keep step titles visible at all sizes.
     /// </summary>
     [Parameter]
-    public GridItemHidden? StepTitleHiddenWhen { get; set; } = GridItemHidden.XsAndDown;
+    public GridItemHidden? StepTitleHiddenWhen { get; set; } = GridItemHidden.None;
 
     /// <summary>
     /// Gets or sets the way to navigate in the Wizard Steps.

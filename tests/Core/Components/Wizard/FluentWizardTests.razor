@@ -206,6 +206,40 @@
 	}
 
 	[Fact]
+	public void FluentWizard_StepTitlesAreVisibleByDefault()
+	{
+		// Arrange && Act
+		var cut = Render(
+			@<FluentWizard>
+				<Steps>
+					<FluentWizardStep Label="Step 1">Content 1</FluentWizardStep>
+					<FluentWizardStep Label="Step 2" Summary="Summary 2">Content 2</FluentWizardStep>
+				</Steps>
+			</FluentWizard>);
+
+		// Assert
+		Assert.All(cut.FindAll(".fluent-wizard-step-labels"), labels =>
+			Assert.False(labels.HasAttribute("hidden-when")));
+	}
+
+	[Fact]
+	public void FluentWizard_StepTitlesCanBeHiddenExplicitly()
+	{
+		// Arrange && Act
+		var cut = Render(
+			@<FluentWizard StepTitleHiddenWhen="GridItemHidden.XsAndDown">
+				<Steps>
+					<FluentWizardStep Label="Step 1">Content 1</FluentWizardStep>
+					<FluentWizardStep Label="Step 2">Content 2</FluentWizardStep>
+				</Steps>
+			</FluentWizard>);
+
+		// Assert
+		Assert.All(cut.FindAll(".fluent-wizard-step-labels"), labels =>
+			Assert.Equal("xs", labels.GetAttribute("hidden-when")));
+	}
+
+	[Fact]
 	public void FluentWizard_Border()
 	{
 		// Arrange && Act
