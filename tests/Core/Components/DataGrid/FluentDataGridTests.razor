@@ -460,6 +460,77 @@
     }
 
     [Fact]
+    public void FluentDataGrid_GridStatus_AnnouncesLoadingAndEmptyContent()
+    {
+        // Arrange & Act
+        var cut = Render<FluentDataGrid<Customer>>(
+            @<FluentDataGrid Items="@(Array.Empty<Customer>().AsQueryable())" Loading="true">
+                <EmptyContent><p id="empty-content">custom empty content</p></EmptyContent>
+                <LoadingContent><p id="loading-content">custom loading content</p></LoadingContent>
+                <ChildContent>
+                    <PropertyColumn Property="@(i => i.Name)" />
+                </ChildContent>
+            </FluentDataGrid>);
+
+        // Assert loading state
+        Assert.Equal("Loading...", cut.Find("[grid-status]").TextContent);
+
+        // Act
+        cut.Render(parameters => parameters
+            .Add(p => p.Loading, false));
+
+        // Assert empty state
+        Assert.Equal("No data to show.", cut.Find("[grid-status]").TextContent);
+    }
+
+    [Fact]
+    public void FluentDataGrid_GridStatus_LoadingThenItemsClearsStateAnnouncement()
+    {
+        // Arrange
+        var customers = GetCustomers().Take(1).AsQueryable();
+        var cut = Render<FluentDataGrid<Customer>>(
+            @<FluentDataGrid Items="@customers" Loading="true">
+                <LoadingContent><p id="loading-content">custom loading content</p></LoadingContent>
+                <ChildContent>
+                    <PropertyColumn Property="@(i => i.Name)" />
+                </ChildContent>
+            </FluentDataGrid>);
+
+        Assert.Equal("Loading...", cut.Find("[grid-status]").TextContent);
+
+        // Act
+        cut.Render(parameters => parameters
+            .Add(p => p.Loading, false));
+
+        // Assert
+        Assert.Empty(cut.Find("[grid-status]").TextContent);
+    }
+
+    [Fact]
+    public void FluentDataGrid_GridStatus_ItemsThenEmptyContentAnnouncesEmptyState()
+    {
+        // Arrange
+        IQueryable<Customer> customers = GetCustomers().AsQueryable();
+        var cut = Render<FluentDataGrid<Customer>>(
+            @<FluentDataGrid Items="@customers">
+                <EmptyContent><p id="empty-content">custom empty content</p></EmptyContent>
+                <ChildContent>
+                    <PropertyColumn Property="@(i => i.Name)" />
+                </ChildContent>
+            </FluentDataGrid>);
+
+        Assert.Empty(cut.Find("[grid-status]").TextContent);
+
+        // Act
+        customers = Array.Empty<Customer>().AsQueryable();
+        cut.Render(parameters => parameters
+            .Add(p => p.Items, customers));
+
+        // Assert
+        Assert.Equal("No data to show.", cut.Find("[grid-status]").TextContent);
+    }
+
+    [Fact]
     public void FluentDataGrid_With_Empty_Items_Stays_Loading_Until_Changed()
     {
         // Arrange && Act
@@ -1111,8 +1182,9 @@
             </div>
         );
 
-        // Assert: no stretch during the initial load window (the provider has not answered yet)
+        // Assert: no stretch or empty-state announcement during the initial load window
         Assert.DoesNotContain("height: 100%", cut.Find("table").GetAttribute("style"));
+        Assert.Empty(cut.Find("[grid-status]").TextContent);
 
         // Act: the provider reports the genuinely empty set
         providerHold.SetResult();
@@ -1122,6 +1194,7 @@
         {
             Assert.NotEmpty(cut.FindAll("tr[row-state=empty-content]"));
             Assert.Contains("height: 100%", cut.Find("table").GetAttribute("style"));
+            Assert.Equal("No data to show.", cut.Find("[grid-status]").TextContent);
         });
     }
 
@@ -1405,16 +1478,18 @@
         // Assert
         var dataGrid = cut.Instance;
         Assert.NotNull(cut.Find("#loading-content"));
+        Assert.Equal("Loading...", cut.Find("[grid-status]").TextContent);
 
         // should stay loading even after data refresh
         await cut.InvokeAsync(() => dataGrid.RefreshDataAsync());
         Assert.NotNull(cut.Find("#loading-content"));
 
-        // now not loading but still with 0 items, should render empty content
+        // now not loading but still with 0 items, should render and announce empty content
         cut.Render(parameters => parameters
             .Add(p => p.Loading, false));
 
         Assert.NotNull(cut.Find("#empty-content"));
+        Assert.Equal("No data to show.", cut.Find("[grid-status]").TextContent);
     }
 
     [Fact]
