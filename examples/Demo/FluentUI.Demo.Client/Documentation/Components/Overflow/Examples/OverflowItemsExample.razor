@@ -1,3 +1,6 @@
+@{
+#pragma warning disable CS0618 // Type or member is obsolete
+}
 <div class="resizable-horizontal">
     <FluentOverflow TItem="ResourceUrl"
                     Items="@_urls"
@@ -20,6 +23,9 @@
 
     </FluentOverflow>
 </div>
+@{
+#pragma warning restore CS0618 // Type or member is obsolete
+}
 
 @code
 {

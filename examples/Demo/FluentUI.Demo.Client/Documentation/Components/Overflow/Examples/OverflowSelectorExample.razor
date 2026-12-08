@@ -1,4 +1,7 @@
-﻿<div class="resizable-horizontal" style="min-width: 200px;">
+﻿@{
+#pragma warning disable CS0618 // Type or member is obsolete
+}
+<div class="resizable-horizontal" style="min-width: 200px;">
     <FluentOverflow TItem="string"
                     Selector=".overflow-item">
         <div class="overflow-item" behavior="fixed">Pinned</div>
@@ -10,6 +13,9 @@
         <div class="overflow-item">Framework</div>
     </FluentOverflow>
 </div>
+@{
+#pragma warning restore CS0618 // Type or member is obsolete
+}
 
 <style>
     .overflow-item {

@@ -3,6 +3,7 @@
 @inherits FluentUITestContext
 
 @code {
+#pragma warning disable CS0618 // Also covers Razor-generated type inference helpers at the end of the file.
     public FluentOverflowTests()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;

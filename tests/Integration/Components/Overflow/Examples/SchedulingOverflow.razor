@@ -1,3 +1,6 @@
+@{
+#pragma warning disable CS0618 // Type or member is obsolete
+}
 <FluentOverflow TItem="string" @ref="_overflow"
                 Id="@($"test-overflow-{Index}")"
                 Class="@OverflowClass"
@@ -22,12 +25,17 @@
     </MoreTemplate>
     <OverflowTemplate Context="overflow" />
 </FluentOverflow>
+@{
+#pragma warning restore CS0618 // Type or member is obsolete
+}
 
 @code
 {
     public const int ManagedItemCount = 6;
 
+#pragma warning disable CS0618 // Type or member is obsolete
     private FluentOverflow<string>? _overflow;
+#pragma warning restore CS0618 // Type or member is obsolete
     private int _eventCount;
     private int _overflowCount;
     private int _payloadCount;
