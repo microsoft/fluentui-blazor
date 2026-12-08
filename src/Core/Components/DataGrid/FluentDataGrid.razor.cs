@@ -94,6 +94,34 @@ public partial class FluentDataGrid<TGridItem> : FluentComponentBase, IHandleEve
     // re-read under the old one when the current grammar resolves nothing.
     private string? _pendingSortStateRawFromUrl;
     private string? _sortAnnouncement;
+
+    private string? GridStatusAnnouncement
+    {
+        get
+        {
+            if (_lastError is not null)
+            {
+                return null;
+            }
+
+            if (EffectiveLoadingValue)
+            {
+                return Localizer[LanguageResource.DataGrid_LoadingContent];
+            }
+
+            var emptyContentIsAvailable = !Virtualize
+                || _virtualizeItemsProvided
+                || _retainEmptyContentOnVirtualizedRefresh;
+
+            if (_internalGridContext.TotalItemCount == 0 && emptyContentIsAvailable)
+            {
+                return Localizer[LanguageResource.DataGrid_EmptyContent];
+            }
+
+            return _sortAnnouncement;
+        }
+    }
+
     private bool _checkColumnHeaderUiPosition;
     private bool _checkColumnResizing;
     private bool _checkColumnReordering;
