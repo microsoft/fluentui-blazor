@@ -1,5 +1,5 @@
 ---
-title: Overflow Popup
+title: Overflow
 route: /Overflow
 icon: StackAdd
 ---

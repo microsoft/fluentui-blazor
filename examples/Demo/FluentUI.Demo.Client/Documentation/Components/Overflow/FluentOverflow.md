@@ -7,9 +7,10 @@ hidden: true
 
 # Overflow
 
-The `FluentOverflow<TItem>` component manages items that may exceed the available space. Existing direct `ChildContent` remains supported: specify `TItem="string"` without supplying `Items`. Alternatively, supply a typed `Items` collection and an `ItemTemplate` as shown in the data-bound example below.
+> [!WARNING] THIS COMPONENT IS OBSOLETE AND WILL BE REMOVED IN THE NEXT VERSION <br />
+> To display the hidden items in a popup opened by a click (instead of a tooltip), which is better suited to touch devices, use the [FluentOverflowPopup](/Overflow) component.
 
-> [!TIP] To display the hidden items in a popup opened by a click (instead of a tooltip), which is better suited to touch devices, use the [FluentOverflowPopup](/Overflow) component.
+The `FluentOverflow<TItem>` component manages items that may exceed the available space. Existing direct `ChildContent` remains supported: specify `TItem="string"` without supplying `Items`. Alternatively, supply a typed `Items` collection and an `ItemTemplate` as shown in the data-bound example below.
 
 ## Simple Usage
 
