@@ -1,7 +1,7 @@
 ---
 title: Overflow Popup
-route: /OverflowPopup
-icon: MoreHorizontal
+route: /Overflow
+icon: StackAdd
 ---
 
 # Overflow Popup
@@ -14,6 +14,13 @@ Items flow horizontally by default. Give the component a constrained width so ov
 For a vertical layout, set `Orientation="Orientation.Vertical"` and constrain the container's height.
 
 The default button and popup also work with static server-side rendering (SSR), without an interactive render mode.
+
+> [!NOTE] Since v5.2, this component replaces [FluentOverflow Tooltip](/OverflowTooltip) to improve accessibility on desktop and mobile devices, with two main differences:
+>
+> 1. The overflow popup now opens on click or tap by default. To restore mouse-over opening, set `TriggerMode="OverflowTriggerMode.MouseOver"`.
+> 2. `MoreTemplate` and `OverflowTemplate` must contain only the **content** of the button and popup, respectively, without adding a button or a tooltip/popover wrapper.
+>
+> For more details, see [Changes since version 5.2.0](#changes-since-version-520).
 
 ## Simple usage
 
