@@ -28,6 +28,29 @@
 	}
 
 	[Fact]
+	public void FluentNavItem_Preserves_Caller_AriaDescribedBy()
+	{
+		var cut = Render(@<FluentNav>
+			<FluentNavItem Href="https://example.com" aria-describedby="help-description">Test Item</FluentNavItem>
+		</FluentNav>);
+
+		var item = cut.Find(".fluent-navitem");
+		Assert.Equal("help-description", item.GetAttribute("aria-describedby"));
+	}
+
+	[Fact]
+	public void FluentNavItem_Preserves_Caller_AriaDescribedBy_Inside_Section()
+	{
+		var cut = Render(@<FluentNav>
+			<FluentNavSectionHeader Title="My Section" />
+			<FluentNavItem Href="https://example.com" aria-describedby="help-description">Test Item</FluentNavItem>
+		</FluentNav>);
+
+		Assert.Contains("aria-describedby", cut.Markup);
+		Assert.Contains("help-description", cut.Markup);
+	}
+
+	[Fact]
 	public void FluentNavItem_Renders_As_Button_When_No_Href_Provided()
 	{
 		// Arrange & Act
