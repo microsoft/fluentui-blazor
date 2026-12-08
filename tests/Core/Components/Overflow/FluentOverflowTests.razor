@@ -435,8 +435,22 @@
         var cut = Render(@<FluentOverflowPopup TItem="string" Id="popup"><span>Item</span></FluentOverflowPopup>);
 
         Assert.Equal("click", cut.Find("fluent-overflow-popup").GetAttribute("trigger-mode"));
+        Assert.Equal(IFluentLocalizer.GetDefault("OverflowPopup_MoreButtonLabel", "{0}"), cut.Find("fluent-overflow-popup").GetAttribute("trigger-label"));
         Assert.Equal("popup-popup", cut.Find("#popup-more").GetAttribute("popovertarget"));
         Assert.Equal("auto", cut.Find("#popup-popup").GetAttribute("popover"));
+    }
+
+    [Fact]
+    public void FluentOverflowPopup_CustomMoreTemplate_UsesLocalizedTriggerLabel()
+    {
+        Services.AddFluentUIComponents(config => config.Localizer = new OverflowPopupLocalizer());
+
+        var cut = Render(@<FluentOverflowPopup TItem="string">
+            <ChildContent><span>Item</span></ChildContent>
+            <MoreTemplate><span aria-hidden="true">+@context.OverflowCount</span></MoreTemplate>
+        </FluentOverflowPopup>);
+
+        Assert.Equal("Show {0} additional items", cut.Find("fluent-overflow-popup").GetAttribute("trigger-label"));
     }
 
     [Theory]
@@ -475,7 +489,16 @@
         var host = cut.Find("fluent-overflow-popup");
         Assert.Empty(cut.Find("[overflow-status]").TextContent);
         Assert.Equal(IFluentLocalizer.GetDefault("Overflow_StatusItemCount", "{0}"), host.GetAttribute("status-label"));
-        Assert.False(host.HasAttribute("trigger-label"));
+        Assert.Equal(IFluentLocalizer.GetDefault("OverflowPopup_MoreButtonLabel", "{0}"), host.GetAttribute("trigger-label"));
+    }
+
+    private sealed class OverflowPopupLocalizer : IFluentLocalizer
+    {
+        public string this[string key, params object[] arguments] => key switch
+        {
+            "OverflowPopup_MoreButtonLabel" => string.Format(System.Globalization.CultureInfo.CurrentCulture, "Show {0} additional items", arguments),
+            _ => IFluentLocalizer.GetDefault(key, arguments),
+        };
     }
 
     private sealed record ResourceUrl(string DisplayName);

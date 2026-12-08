@@ -50,6 +50,8 @@ public partial class FluentOverflowPopup<TItem> : FluentComponentBase
     /// Gets or sets the content of the overflow button.
     /// This content is rendered inside a native button: do not include interactive elements.
     /// By default, a badge displays the number of hidden items.
+    /// The button's accessible name is provided automatically, including with a custom template.
+    /// Customize it through the localizer using the <c>OverflowPopup_MoreButtonLabel</c> resource.
     /// </summary>
     [Parameter]
     public RenderFragment<OverflowContext<TItem>>? MoreTemplate { get; set; }

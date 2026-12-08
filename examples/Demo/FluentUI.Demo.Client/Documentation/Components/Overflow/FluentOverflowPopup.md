@@ -76,13 +76,14 @@ Both templates receive an `OverflowContext<TItem>`:
 - `IdMoreButton`: the button identifier, which you can use to name popup content with `aria-labelledby`.
 
 These values are updated after measurement in an interactive render mode. See the static SSR limitations below.
-This example gives the custom button a descriptive accessible name and displays the hidden labels as a named list.
+This example customizes the button content and displays the hidden labels as a named list.
 
 {{ OverflowPopupCustomExample }}
 
 > [!NOTE]
 > The `MoreTemplate` content is rendered inside a native `<button>`: do not add interactive elements (buttons, links).
-> If it only contains an icon or a count such as `+3`, add descriptive, visually hidden text to give the button an accessible name.
+> The component provides the button's localized accessible name automatically, even when the template only contains an icon or a count such as `+3`.
+> No additional visually hidden text is needed. Customize the name using the `OverflowPopup_MoreButtonLabel` resource.
 
 ## Dynamic items
 
@@ -114,12 +115,12 @@ This example combines multiple items with ellipsis behavior and normal overflowe
 
 - In both trigger modes, use **Tab** to reach the button and **Enter** or **Space** to activate it.
   **Escape** or a click outside the popup closes it.
-- The button exposes its expanded state to assistive technologies. Its default accessible name includes the hidden count,
-  for example *3 hidden items*. Translate this label using the `OverflowPopup_MoreButtonLabel` resource.
+- The button exposes its expanded state to assistive technologies. Its automatically provided accessible name includes the hidden count,
+  for example *3 hidden items*, including with a custom `MoreTemplate`. Customize this label using the `OverflowPopup_MoreButtonLabel` resource.
 - The default popup is a named list. In `Click` mode, opening it also announces the hidden item text to screen readers.
 - Every change to the hidden count (items added or removed, resizing) is announced to screen readers,
   for example *Overflow item count:3*. Translate this message using the `Overflow_StatusItemCount` resource.
-- With custom templates, provide a descriptive button name and accessible popup content.
+- With a custom `OverflowTemplate`, provide accessible popup content.
   Custom `OverflowTemplate` content is not automatically announced on opening.
   If you include links or buttons in the popup, ensure they can be reached and used with the keyboard.
 
@@ -129,7 +130,7 @@ This example combines multiple items with ellipsis behavior and normal overflowe
 - Custom templates do not receive updates for items hidden after measurement. Use an interactive render mode if your templates
   depend on `Items`, `ItemsOverflow`, or `OverflowCount` reflecting the available space.
 - A custom `MoreTemplate` can display the live count in static SSR using `<span target="count"></span>`.
-  Include descriptive text such as "hidden items" for the button's accessible name.
+  The button's localized accessible name also updates automatically.
 - `OnMoreClick` and `OnOverflowRaised` callbacks require an interactive render mode.
 
 ## Changes since version 5.2.0
