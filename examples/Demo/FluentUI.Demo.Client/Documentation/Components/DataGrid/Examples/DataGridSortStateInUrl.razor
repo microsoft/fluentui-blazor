@@ -1,10 +1,11 @@
 ﻿<FluentDataGrid TGridItem="Employee"
                 Items="@_employees"
                 SortMode="DataGridSortMode.Multiple"
+                DefaultSort="@_defaultSort"
                 SaveStateInUrl="true"
                 DisplayMode="DataGridDisplayMode.Table"
                 Style="min-width: max-content;">
-    <PropertyColumn Title="Department" Property="@(e => e.Department)" Sortable="true" IsDefaultSortColumn="true" />
+    <PropertyColumn Title="Department" Property="@(e => e.Department)" Sortable="true" />
     <PropertyColumn Title="Location (non sortable)" Property="@(e => e.Location)" Sortable="false" />
     <PropertyColumn Title="Full Name" Property="@(e => e.FullName)" Sortable="true" />
     <PropertyColumn Title="Start Date" Property="@(e => e.StartDate)" Sortable="true" />
@@ -12,6 +13,8 @@
 </FluentDataGrid>
 
 @code {
+    private readonly DataGridSortDefinition[] _defaultSort = [new("Department")];
+
     private record Employee(int Id, string FullName, string Department, string Location, string StartDate, int Salary);
 
     private readonly IQueryable<Employee> _employees = new[]

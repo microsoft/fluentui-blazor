@@ -270,7 +270,7 @@
   </data>
   <data name="DataGrid_SortMenuResetAllSorts" xml:space="preserve">
     <value>Reset</value>
-    <comment>Returns to the sort the columns declare through IsDefaultSortColumn</comment>
+    <comment>Returns to the grid's default sort</comment>
   </data>
   <data name="DataGrid_SortMenuClearAllSorts" xml:space="preserve">
     <value>Clear all</value>
@@ -460,6 +460,10 @@
   </data>
   <data name="SortableList_ItemMoved" xml:space="preserve">
     <value>Moved to position {0} of {1}</value>
+    <comment>{0} is the new position of the item and {1} the number of items in the list</comment>
+  </data>
+  <data name="SortableList_ItemAdded" xml:space="preserve">
+    <value>Added to position {0} of {1}</value>
     <comment>{0} is the new position of the item and {1} the number of items in the list</comment>
   </data>
   <data name="SortableList_ItemDropped" xml:space="preserve">

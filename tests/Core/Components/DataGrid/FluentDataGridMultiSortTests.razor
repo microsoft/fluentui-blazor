@@ -4,6 +4,10 @@
 @inherits FluentUITestContext
 
 @code {
+// IsDefaultSortColumn and InitialSortDirection are obsolete, but still supported. This is not restored further down, as
+// the Razor compiler also uses them in the type inference code it generates after this block.
+#pragma warning disable CS0618
+
     public FluentDataGridMultiSortTests()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
@@ -397,7 +401,7 @@
         var cut = RenderMultiSortGrid(out grid);
 
         // Assert: the live region is rendered up front, so screen readers pick up later changes to it.
-        var status = cut.Find("[sort-status]");
+        var status = cut.Find("[grid-status]");
         Assert.Equal("status", status.GetAttribute("role"));
         Assert.Equal("polite", status.GetAttribute("aria-live"));
         Assert.Empty(status.TextContent);
@@ -407,24 +411,35 @@
         await grid.AddSortByColumnAsync("Name", DataGridSortDirection.Descending);
 
         // Assert
-        Assert.Equal("Sorted by Department ascending, then by Name descending", cut.Find("[sort-status]").TextContent);
+        Assert.Equal("Sorted by Department ascending, then by Name descending", cut.Find("[grid-status]").TextContent);
+
+        // Loading and empty states take precedence over the sort announcement.
+        cut.Render(parameters => parameters
+            .Add(p => p.Loading, true));
+        Assert.Equal("Loading...", cut.Find("[grid-status]").TextContent);
+        cut.Render(parameters => parameters
+            .Add(p => p.Loading, false));
+        Assert.Equal("Sorted by Department ascending, then by Name descending", cut.Find("[grid-status]").TextContent);
 
         // Act
         await grid.ClearSortAsync();
 
         // Assert
-        Assert.Equal("Sorting cleared", cut.Find("[sort-status]").TextContent);
+        Assert.Equal("Sorting cleared", cut.Find("[grid-status]").TextContent);
     }
 
     [Fact]
-    public void FluentDataGrid_MultiSort_SortStatus_IsNotRenderedWithSingleMode()
+    public void FluentDataGrid_MultiSort_SortStatus_IsRenderedWithSingleMode()
     {
         // Arrange && Act
         FluentDataGrid<Employee>? grid = default!;
         var cut = RenderMultiSortGrid(out grid, DataGridSortMode.Single);
 
         // Assert
-        Assert.Empty(cut.FindAll("[sort-status]"));
+        var status = cut.Find("[grid-status]");
+        Assert.Equal("status", status.GetAttribute("role"));
+        Assert.Equal("polite", status.GetAttribute("aria-live"));
+        Assert.Equal("true", status.GetAttribute("aria-atomic"));
     }
 
     [Fact]
@@ -1596,7 +1611,7 @@
         );
 
         Assert.Single(grid.SortColumns);
-        Assert.True(grid.HasDeclaredSort);
+        Assert.True(grid.HasDefaultSort);
 
         // Act
         cut.Render(parameters => parameters.Add(p => p.SortMode, DataGridSortMode.Multiple));

@@ -233,14 +233,18 @@ public abstract partial class ColumnBase<TGridItem>
 
     /// <summary>
     /// Gets or sets the initial sort direction, applied when <see cref="IsDefaultSortColumn"/> is <c>true</c>.
+    /// Use <see cref="FluentDataGrid{TGridItem}.DefaultSort"/> instead, which makes the grid ignore this parameter.
     /// </summary>
     [Parameter]
+    [Obsolete("Use the DefaultSort parameter of the FluentDataGrid instead. This parameter is ignored when DefaultSort is set, and will be removed in a future release.")]
     public DataGridSortDirection InitialSortDirection { get; set; } = default;
 
     /// <summary>
     /// Gets or sets a value indicating whether this column should be sorted by default.
+    /// Use <see cref="FluentDataGrid{TGridItem}.DefaultSort"/> instead, which makes the grid ignore this parameter.
     /// </summary>
     [Parameter]
+    [Obsolete("Use the DefaultSort parameter of the FluentDataGrid instead. This parameter is ignored when DefaultSort is set, and will be removed in a future release.")]
     public bool IsDefaultSortColumn { get; set; } = false;
 
     /// <summary>
