@@ -9,6 +9,10 @@
 @inherits FluentUITestContext
 
 @code {
+// IsDefaultSortColumn and InitialSortDirection are obsolete, but still supported. This is not restored further down, as
+// the Razor compiler also uses them in the type inference code it generates after this block.
+#pragma warning disable CS0618
+
     public FluentDataGridTests()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;

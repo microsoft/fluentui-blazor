@@ -53,9 +53,9 @@
     </FluentMenuItem>
 }
 
-@* Going back to the declared sort is only worth offering when the columns declare one; without it, resetting and
-   clearing would do the same thing. It comes after the two that clear, which belong together. *@
-@if (Grid.SortColumns.Count > 1 && Grid.HasDeclaredSort)
+@* Going back to the default sort is only worth offering when there is one; without it, resetting and clearing would
+   do the same thing. It comes after the two that clear, which belong together. *@
+@if (Grid.SortColumns.Count > 1 && Grid.HasDefaultSort)
 {
     <FluentMenuItem OnClick="@ResetAllSortsAsync"
                     @onkeydown="@(args => HandleKeyDownAsync(args, ResetAllSortsAsync))"
