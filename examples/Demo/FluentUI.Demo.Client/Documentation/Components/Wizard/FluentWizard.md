@@ -28,6 +28,9 @@ The **StepTitleHiddenWhen** property is used to hide this title and summary when
 is reduced, for example on mobile devices. By default, the value `XsAndDown` is applied
 to hide this data on cell phones (< 600px).
 
+For better accessibility and reflow support, set `StepTitleHiddenWhen="@GridItemHidden.None"`
+when using the Wizard so step labels and summaries remain visible at all screen sizes.
+
 All these areas (bubbles on the left/top and navigation buttons at the bottom) are fully customizable
 using the **StepTemplate** and **ButtonTemplate** properties (see the second example).
 You can customize button labels using the **ButtonTemplate** or by modifying
