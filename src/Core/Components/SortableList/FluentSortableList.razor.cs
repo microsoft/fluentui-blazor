@@ -193,6 +193,8 @@ public partial class FluentSortableList<TItem> : FluentComponentBase
         {
             await OnUpdate.InvokeAsync(new FluentSortableListEventArgs(oldIndex, newIndex, fromListId, toListId));
         }
+
+        await InvokeAsync(StateHasChanged);
     }
 
     /// <summary>
@@ -206,7 +208,7 @@ public partial class FluentSortableList<TItem> : FluentComponentBase
             var list = Items.ToList();
             list.Insert(newIndex, item);
             Items = list;
-            _statusAnnouncement = Localizer[LanguageResource.SortableList_ItemMoved, newIndex + 1, list.Count];
+            _statusAnnouncement = Localizer[LanguageResource.SortableList_ItemAdded, newIndex + 1, list.Count];
             if (ItemsChanged.HasDelegate)
             {
                 await ItemsChanged.InvokeAsync(Items);
@@ -217,6 +219,8 @@ public partial class FluentSortableList<TItem> : FluentComponentBase
         {
             await OnAdd.InvokeAsync(new FluentSortableListEventArgs(oldIndex, newIndex, fromListId, toListId));
         }
+
+        await InvokeAsync(StateHasChanged);
     }
 
     /// <summary>
@@ -241,6 +245,8 @@ public partial class FluentSortableList<TItem> : FluentComponentBase
         {
             await OnRemove.InvokeAsync(new FluentSortableListEventArgs(oldIndex, newIndex, fromListId, toListId));
         }
+
+        await InvokeAsync(StateHasChanged);
     }
 
     /// <inheritdoc />

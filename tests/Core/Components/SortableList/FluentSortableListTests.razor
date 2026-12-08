@@ -31,6 +31,14 @@
 
 		// Assert
 		Assert.Equal(items.Count(), cut.FindAll("[role='listitem']").Count);
+
+		var listItems = cut.FindAll("[role='listitem']");
+		for (var index = 0; index < listItems.Count; index++)
+		{
+			Assert.Equal((index + 1).ToString(CultureInfo.InvariantCulture), listItems[index].GetAttribute("aria-posinset"));
+			Assert.Equal(items.Count.ToString(CultureInfo.InvariantCulture), listItems[index].GetAttribute("aria-setsize"));
+		}
+
 		cut.Verify();
 	}
 
@@ -213,7 +221,7 @@
 		FluentSortableList<Item>? sortableList = null;
 		IEnumerable<Item> testItems = items.ToList();
 
-		var cut = Render(@<FluentSortableList @ref="sortableList" Id="list" @bind-Items="testItems">
+		var cut = Render(@<FluentSortableList @ref="sortableList" Id="list" Items="testItems">
 			<ItemTemplate>
 				<div class="sortable-item">@context.Name</div>
 			</ItemTemplate>
@@ -221,7 +229,6 @@
 
 		// Act
 		await cut.InvokeAsync(() => sortableList!.OnUpdateJSAsync(0, 3, "list", "list"));
-		cut.FindComponent<FluentSortableList<Item>>().Render();
 
 		// Assert
 		Assert.Equal("Moved to position 4 of 10", cut.Find("[sortable-status]").TextContent);
@@ -243,10 +250,9 @@
 		// Act
 		var newItem = new Item { Id = 99, Name = "New Item" };
 		await cut.InvokeAsync(() => sortableList!.OnAddJSAsync(0, 0, "fromList", "list", newItem));
-		cut.FindComponent<FluentSortableList<Item>>().Render();
 
 		// Assert
-		Assert.Equal("Moved to position 1 of 4", cut.Find("[sortable-status]").TextContent);
+		Assert.Equal("Added to position 1 of 4", cut.Find("[sortable-status]").TextContent);
 	}
 
 	[Fact]
@@ -267,19 +273,16 @@
 
 		// Act - The item arrives, leaves, then arrives again at the same position
 		await cut.InvokeAsync(() => sortableList!.OnAddJSAsync(0, 0, "fromList", "list", newItem));
-		cut.FindComponent<FluentSortableList<Item>>().Render();
 		announcements.Add(cut.Find("[sortable-status]").TextContent);
 
 		await cut.InvokeAsync(() => sortableList!.OnRemoveJSAsync(0, 0, "list", "fromList", null));
-		cut.FindComponent<FluentSortableList<Item>>().Render();
 		announcements.Add(cut.Find("[sortable-status]").TextContent);
 
 		await cut.InvokeAsync(() => sortableList!.OnAddJSAsync(0, 0, "fromList", "list", newItem));
-		cut.FindComponent<FluentSortableList<Item>>().Render();
 		announcements.Add(cut.Find("[sortable-status]").TextContent);
 
 		// Assert
-		Assert.Equal(["Moved to position 1 of 4", "", "Moved to position 1 of 4"], announcements);
+		Assert.Equal(["Added to position 1 of 4", "", "Added to position 1 of 4"], announcements);
 	}
 
 	[Fact]
