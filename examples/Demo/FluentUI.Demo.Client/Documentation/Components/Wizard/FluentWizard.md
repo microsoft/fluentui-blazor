@@ -24,9 +24,8 @@ that step (for display performance reasons). But the **DeferredLoading** propert
 property reverses this process and generates the contents of the active step only.
 
 The **Label** and **Summary** properties display the name and a small summary of the step below or next to the bubble.
-The **StepTitleHiddenWhen** property is used to hide this title and summary when the screen width
-is reduced, for example on mobile devices. By default, the value `XsAndDown` is applied
-to hide this data on cell phones (< 600px).
+The **StepTitleHiddenWhen** property can be used to hide this title and summary at selected screen sizes.
+Step titles remain visible by default so essential navigation information is preserved while reflowing.
 
 All these areas (bubbles on the left/top and navigation buttons at the bottom) are fully customizable
 using the **StepTemplate** and **ButtonTemplate** properties (see the second example).
