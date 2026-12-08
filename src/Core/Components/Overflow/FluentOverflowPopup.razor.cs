@@ -143,6 +143,19 @@ public partial class FluentOverflowPopup<TItem> : FluentComponentBase
     /// </summary>
     public string IdMoreButton => $"{Id}-more";
 
+    /// <summary>
+    /// Obsolete: Overflow no longer requires the TooltipService.
+    /// </summary>
+    [Parameter]
+    [Obsolete("UseTooltipService is no longer needed.")]
+    public bool UseTooltipService { get; set; }
+
+    /// <summary>
+    /// Obsolete: Overflow recalculation is automatic.
+    /// </summary>
+    [Obsolete("Overflow recalculation is automatic.")]
+    public Task RefreshAsync() => Task.CompletedTask;
+
     /// <summary />
     protected virtual string? ClassValue => DefaultClassBuilder
         .AddClass("fluent-overflow-popup")
