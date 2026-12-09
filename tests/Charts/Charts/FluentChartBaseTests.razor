@@ -392,6 +392,31 @@
     }
 
     [Fact]
+    public async Task DisposeAsync_WithTooltipAndClickBridges_DestroysBothBridges()
+    {
+        var module = JSInterop.SetupModule(
+            matcher => matcher.Arguments.Any(arg => arg?.ToString()?.EndsWith("chart-interaction-bridge.js") == true));
+        module.SetupVoid("initTooltipBridge", _ => true).SetVoidResult();
+        module.SetupVoid("initClickBridge", _ => true).SetVoidResult();
+        module.SetupVoid("destroyTooltipBridge", _ => true).SetVoidResult();
+        module.SetupVoid("destroyClickBridge", _ => true).SetVoidResult();
+
+        var cut = Render<FluentGanttChart>(
+            @<FluentGanttChart ChartData="@DefaultGanttData"
+                               OnDataPointClick="@HandleGanttDataPointClick">
+                <TooltipTemplate Context="ctx">
+                    <span>@ctx.Legend</span>
+                </TooltipTemplate>
+            </FluentGanttChart>
+        );
+
+        await cut.Instance.DisposeAsync();
+
+        module.VerifyInvoke("destroyTooltipBridge", 1);
+        module.VerifyInvoke("destroyClickBridge", 1);
+    }
+
+    [Fact]
     public async Task DisposeAsync_WithClickBridge_DestroysClickBridgeAndDisposesModule()
     {
         var module = JSInterop.SetupModule(
