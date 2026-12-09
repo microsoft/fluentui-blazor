@@ -153,13 +153,18 @@ public abstract partial class FluentChartBase : FluentComponentBase, IAsyncDispo
     /// <inheritdoc />
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender && (HasTooltipTemplate || HasDataPointClickCallback) && _jsModule is null)
+        if (_jsModule is null && !HasTooltipTemplate && !HasDataPointClickCallback)
+        {
+            return;
+        }
+
+        if (_jsModule is null)
         {
             _jsModule = await JSRuntime.InvokeAsync<IJSObjectReference>("import", CHART_INTERACTION_BRIDGE_JS);
             _dotNetRef ??= DotNetObjectReference.Create(this);
         }
 
-        if (firstRender && HasTooltipTemplate && !_tooltipBridgeInitialized)
+        if (HasTooltipTemplate && !_tooltipBridgeInitialized)
         {
             await _jsModule!.InvokeVoidAsync("initTooltipBridge", Id, _tooltipPortalId, _dotNetRef);
             _tooltipBridgeInitialized = true;
@@ -169,7 +174,7 @@ public abstract partial class FluentChartBase : FluentComponentBase, IAsyncDispo
             await DestroyTooltipBridgeAsync();
         }
 
-        if (firstRender && HasDataPointClickCallback && !_clickBridgeInitialized)
+        if (HasDataPointClickCallback && !_clickBridgeInitialized)
         {
             await _jsModule!.InvokeVoidAsync("initClickBridge", Id, _dotNetRef);
             _clickBridgeInitialized = true;
