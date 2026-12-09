@@ -43,6 +43,12 @@ Bar height can be customized via the `BarHeight` property. The default is determ
 
 {{ GanttChartDefault }}
 
+### Data point click
+
+Click or focus a Gantt bar and press Enter or Space to receive the selected data point.
+
+{{ GanttChartOnClick }}
+
 ### Grouped
 
 {{ GanttChartGrouped }}

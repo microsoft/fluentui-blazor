@@ -419,11 +419,19 @@ export class GanttChart extends CartesianChartBase {
             rect,
           );
           point.onClick?.();
+          const dataPointIndex = this.data.indexOf(point);
+          if (dataPointIndex >= 0) {
+            this.dataPointClickHandler?.(dataPointIndex);
+          }
         });
         rect.addEventListener('keydown', (e: KeyboardEvent) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             point.onClick?.();
+            const dataPointIndex = this.data.indexOf(point);
+            if (dataPointIndex >= 0) {
+              this.dataPointClickHandler?.(dataPointIndex);
+            }
           } else {
             this._rovingKeydown(
               this._renderedBars.map(b => b.element),

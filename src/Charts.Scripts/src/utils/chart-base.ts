@@ -138,6 +138,9 @@ export abstract class ChartBase extends FASTElement {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   public tooltipRenderer?: TooltipRenderer<any>;
 
+  /** Optional handler installed by the Blazor chart click bridge. */
+  public dataPointClickHandler?: (index: number) => void;
+
   /** The data point for the tooltip that is currently visible (or was last visible). */
   protected _currentTooltipDataPoint: unknown = null;
 
