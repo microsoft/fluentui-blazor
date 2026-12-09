@@ -366,7 +366,7 @@
     }
 
     [Fact]
-    public async Task DataPointClickRemovedAndRestored_ReinitializesClickBridge()
+    public void DataPointClickRemovedAndRestored_ReinitializesClickBridge()
     {
         var module = JSInterop.SetupModule(
             matcher => matcher.Arguments.Any(arg => arg?.ToString()?.EndsWith("chart-interaction-bridge.js") == true));
