@@ -385,6 +385,9 @@
         cut.Render(parameters =>
             parameters.Add(p => p.OnDataPointClick, EventCallback.Factory.Create<GanttChartDataPoint>(this, HandleGanttDataPointClick)));
 
+        cut.Render(parameters =>
+            parameters.Add(p => p.OnDataPointClick, EventCallback.Factory.Create<GanttChartDataPoint>(this, HandleGanttDataPointClick)));
+
         module.VerifyInvoke("initClickBridge", 2);
     }
 
