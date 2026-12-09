@@ -22,15 +22,16 @@ is named for what it does to the sort rather than repeating the word:
 | Add | The grid is sorted by another column | Adds the column as the next sort level, ascending. |
 | Clear | The column is sorted on | Stops sorting by this column, keeping the other levels. |
 | Clear all | More than one column is sorted on | Removes every sort level, leaving the grid unsorted. |
-| Reset | More than one column is sorted on, and some column declares a sort | Returns to the sort the columns declare through `IsDefaultSortColumn`. |
+| Reset | More than one column is sorted on, and the grid has a default sort | Returns to the default sort. |
 
 Set `ShowMultiSortActions` to false to leave the headers exactly as they are in single sort mode. Sorting by several
 columns then only happens through <kbd>Shift</kbd> + click, <kbd>Shift</kbd> + <kbd>Enter</kbd> and the grid's sort
 methods — see the note under Accessibility before using it.
 
-Declaring `IsDefaultSortColumn` on more than one column gives the grid a multi-column sort to start with, applied in the
-order the columns are declared. `ResetSortAsync`, removing the last sort level and <kbd>Shift</kbd> + <kbd>s</kbd> all
-return to it; **Clear all** and `ClearSortAsync` leave the grid unsorted instead.
+Set `DefaultSort` to give the grid a multi-column sort to start with. The order of its definitions sets the sort
+priority, so it does not depend on the order of the columns: the grid below starts sorted by its second column, then by
+its first. `ResetSortAsync`, removing the last sort level and <kbd>Shift</kbd> + <kbd>s</kbd> all return to it;
+**Clear all** and `ClearSortAsync` leave the grid unsorted instead. See [default sort](/DataGrid#default-sort).
 
 ## Example
 
@@ -70,8 +71,8 @@ things when the state is read back:
 
 | Query string | Restored as |
 | --- | --- |
-| No `orderby` | Nothing was saved, so the sort the columns declare through `IsDefaultSortColumn` applies. |
-| `orderby=` | The grid was explicitly left unsorted, so the declared sort stays off. |
+| No `orderby` | Nothing was saved, so the `DefaultSort` applies. |
+| `orderby=` | The grid was explicitly left unsorted, so the `DefaultSort` stays off. |
 
 Entries that no longer match a column are dropped and the current sort is left alone, since the query string is user
 input.
@@ -87,7 +88,7 @@ input.
 | `RemoveSortByColumnAsync` | Removes one column's sort level, keeping the others. |
 | `SetSortAsync` | Replaces the whole sort, for example to restore a sort your application stored. |
 | `ClearSortAsync` | Removes every sort level, leaving the grid unsorted. |
-| `ResetSortAsync` | Returns to the sort the columns declare through `IsDefaultSortColumn`. |
+| `ResetSortAsync` | Returns to the `DefaultSort`. |
 
 The columns the grid is sorted by are available from the grid's `SortColumns` property, from `DataGridSortEventArgs`
 in the `OnSortChanged` event, and from `GridItemsProviderRequest.SortColumns` when the data is fetched. All three list
@@ -117,8 +118,8 @@ Sorting by several columns can be done entirely from the keyboard, with a screen
 - Turning `ShowMultiSortActions` off removes that route. There is then no way to build a multi-column sort by touch, or
   with a screen reader that does not pass <kbd>Shift</kbd> + <kbd>Enter</kbd> through, so only do it when your
   application offers its own UI for sorting.
-- Right-clicking a header removes that column from the sort, and <kbd>Shift</kbd> + <kbd>s</kbd> returns to the sort
-  the columns declare, as it does in single sort mode.
+- Right-clicking a header removes that column from the sort, and <kbd>Shift</kbd> + <kbd>s</kbd> returns to the
+  default sort, as it does in single sort mode.
 
 The sort state is exposed as follows:
 

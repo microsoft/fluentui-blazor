@@ -60,7 +60,7 @@ jobs:
               'I have read and followed the AI contribution policy.',
               'I have personally reviewed and understood all changes, tested them, and take responsibility for this contribution.'
             ];
-            const checked = new Set(body.split(/\r?\n/).map(line => line.trim().match(/^- \[[xX]\] (.+)$/)?.[1]));
+            const checked = new Set(body.split(/\r?\n/).map(line => line.trim().match(/^[-*+] \[[xX]\] (.+)$/)?.[1]));
             const missing = declarations.filter(declaration => !checked.has(declaration));
 
             if (missing.length > 0) {

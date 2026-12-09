@@ -108,6 +108,22 @@ public partial class FluentSlider<[DynamicallyAccessedMembers(DynamicallyAccesse
         await base.RenderTooltipAsync(Tooltip);
     }
 
+    /// <inheritdoc cref="ComponentBase.OnAfterRenderAsync(bool)" />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await JSRuntime.TryInvokeFluentVoidAsync(
+                "Microsoft.FluentUI.Blazor.Utilities.Attributes.syncAttributeFromProperty",
+                Id,
+                "aria-valuenow",
+                "value",
+                new[] { "input", "change" });
+        }
+
+        await base.OnAfterRenderAsync(firstRender);
+    }
+
     /// <summary>
     /// Formats the value as a string. Derived classes can override this to determine the formatting used for <c>CurrentValueAsString</c>.
     /// </summary>

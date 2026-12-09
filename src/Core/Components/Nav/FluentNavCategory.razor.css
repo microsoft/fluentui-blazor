@@ -52,6 +52,9 @@
   }
 
 .fluent-nav .fluent-navsubitemgroup {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   height: 0;
   min-height: 0;
   opacity: 0;

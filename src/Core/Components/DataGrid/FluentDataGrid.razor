@@ -85,13 +85,9 @@
                 }
             </tbody>
         </table>
-        @if (SortMode == DataGridSortMode.Multiple)
-        {
-            @* Changing the sort changes neither the focused element nor its accessible name, so the resulting sort
-               order is announced as a status message instead. Rendered up front (and empty) so that screen readers
-               have registered the live region before the first sort change. *@
-            <div sort-status role="status" aria-live="polite">@_sortAnnouncement</div>
-        }
+        @* Rendered up front and kept empty when there is no status so screen readers register the live region
+           before loading, empty-content, or sort changes occur. *@
+        <div grid-status role="status" aria-live="polite" aria-atomic="true">@GridStatusAnnouncement</div>
     </Defer>
 </CascadingValue>
 

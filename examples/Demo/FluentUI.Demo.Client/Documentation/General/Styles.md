@@ -551,6 +551,52 @@ Here are a few of them:
 --shadow64Brand: 0 0 8px rgba(0, 0, 0, 0.30), 0 32px 64px rgba(0, 0, 0, 0.25);
 </code></pre>
 
+## Focus indicators
+
+When a component receives the focus, the **Fluent UI Components** draw a focus indicator (outline)
+using the `--colorStrokeFocus1` (inner ring) and `--colorStrokeFocus2` (outer ring) CSS variables.
+
+Some components, such as **FluentSelect** and **FluentCombobox** (both based on `fluent-dropdown`),
+display this outline as soon as the component contains the focus (`:focus-within`), including when
+it is opened with a mouse click or a touch on mobile.
+
+If you prefer to change or hide this outline in your application, add one of the following CSS snippets
+to your global stylesheet (e.g. `wwwroot/app.css`). This is pure CSS, so it works the same way
+on desktop and mobile browsers. The `@media (forced-colors: none)` rule keeps the original outline
+in **high contrast** mode (`forced-colors: active`).
+
+**Recommended**: replace the black outline by a less prominent color, such as the brand color,
+to keep a visible focus indicator.
+
+```css
+@media (forced-colors: none) {
+  body {
+    --colorStrokeFocus1: transparent;
+    --colorStrokeFocus2: var(--colorBrandStroke1);
+  }
+}
+```
+
+Or remove the focus indicator completely (⚠️ see the accessibility warning below).
+
+```css
+@media (forced-colors: none) {
+  body {
+    --colorStrokeFocus1: transparent;
+    --colorStrokeFocus2: transparent;
+  }
+}
+```
+
+> [!WARNING] **Accessibility**: focus indicators are required for keyboard users to know which element is active
+> ([WCAG 2.4.7 - Focus Visible](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html)).
+> If you remove or modify them, make sure that every focusable component keeps a clearly visible focus
+> indicator, with sufficient contrast (at least 3:1) in all your themes (light, dark and high contrast).
+>
+> Setting both variables to `transparent` globally removes the focus indicator of **all** components
+> (buttons, checkboxes, links, list options, etc.), which makes your application very difficult,
+> or even impossible, to use with a keyboard. Only do this if you provide your own focus styles.
+
 ## About Reboot CSS
 
 Reboot is a collection of element-specific CSS changes in a single file to help kickstart building a site

@@ -272,6 +272,7 @@ export class PolarChart extends ChartBase {
       }
     });
 
+    const angularTickLabels: SVGTextElement[] = [];
     angularTicks.forEach(point => {
       const [axisX, axisY] = pointRadial(point.angle, radius);
       const axis = createSvgElement<SVGLineElement>('line');
@@ -289,6 +290,7 @@ export class PolarChart extends ChartBase {
       label.setAttribute('y', String(centerY + labelY));
       label.textContent = point.label;
       axisLayer.appendChild(label);
+      angularTickLabels.push(label);
     });
 
     const radialAxisAngle = this.direction === 'clockwise' ? 0 : Math.PI / 2;
@@ -302,6 +304,7 @@ export class PolarChart extends ChartBase {
     radialAxis.setAttribute('y2', String(centerY + radialEndY));
     axisLayer.appendChild(radialAxis);
 
+    const radialTickLabels: SVGTextElement[] = [];
     radialScale.tickValues.forEach((tick, index) => {
       const tickRadius = radialScale.map(tick);
       if (tickRadius === undefined) {
@@ -327,6 +330,7 @@ export class PolarChart extends ChartBase {
       tickLabel.setAttribute('text-anchor', this.direction === 'clockwise' ? 'end' : 'middle');
       tickLabel.textContent = radialScale.tickLabels[index];
       axisLayer.appendChild(tickLabel);
+      radialTickLabels.push(tickLabel);
     });
 
     const markerSizes = allPoints
@@ -559,10 +563,99 @@ export class PolarChart extends ChartBase {
           const text = createSvgElement<SVGTextElement>('text');
           text.classList.add('polar-point-text');
           text.dataset.legend = entry.legend;
-          text.setAttribute('x', String(centerX + relativeX));
-          text.setAttribute('y', String(centerY + relativeY - markerRadius - 4));
           text.textContent = point.source.text;
+
+          const [spokeX, spokeY] = pointRadial(angle, 1);
+          let normalX = -spokeY;
+          let normalY = spokeX;
+          if (normalY < -1e-6 || (Math.abs(normalY) <= 1e-6 && normalX < 0)) {
+            normalX = -normalX;
+            normalY = -normalY;
+          }
+
+          const pointX = centerX + relativeX;
+          const pointY = centerY + relativeY;
+          const textOffset = markerRadius + 6;
+          const isRadialAxisPoint = Math.abs(angle - radialAxisAngle) < 1e-6;
+
+          const candidates: Array<{ x: number; y: number; textAnchor: string; baseline: string }> = [];
+          if (isRadialAxisPoint) {
+            candidates.push({ x: pointX, y: pointY - textOffset * 2, textAnchor: 'middle', baseline: 'middle' });
+            candidates.push({ x: pointX, y: pointY - textOffset * 3, textAnchor: 'middle', baseline: 'middle' });
+            candidates.push({ x: pointX - textOffset * 2, y: pointY, textAnchor: 'end', baseline: 'central' });
+            candidates.push({ x: pointX + textOffset * 2, y: pointY, textAnchor: 'start', baseline: 'central' });
+          } else {
+            candidates.push({
+              x: pointX + normalX * textOffset,
+              y: pointY + normalY * textOffset,
+              textAnchor: Math.abs(normalX) < 0.35 ? 'middle' : normalX > 0 ? 'start' : 'end',
+              baseline: Math.abs(normalX) < 0.35 ? 'hanging' : 'central',
+            });
+          }
+          candidates.push(
+            { x: pointX, y: pointY - textOffset * 2, textAnchor: 'middle', baseline: 'middle' },
+            { x: pointX, y: pointY - textOffset * 3, textAnchor: 'middle', baseline: 'middle' },
+            { x: pointX, y: pointY + textOffset, textAnchor: 'middle', baseline: 'middle' },
+            { x: pointX - textOffset, y: pointY, textAnchor: 'end', baseline: 'central' },
+            { x: pointX + textOffset, y: pointY, textAnchor: 'start', baseline: 'central' },
+          );
+
           markerLayer.appendChild(text);
+          const getTextBounds = (element: SVGTextElement): { left: number; top: number; right: number; bottom: number } => {
+            const renderedBounds = element.getBoundingClientRect();
+            if (renderedBounds.width > 0 && renderedBounds.height > 0) {
+              return {
+                left: renderedBounds.left,
+                top: renderedBounds.top,
+                right: renderedBounds.right,
+                bottom: renderedBounds.bottom,
+              };
+            }
+            const svgBounds = element.getBBox();
+            return {
+              left: svgBounds.x,
+              top: svgBounds.y,
+              right: svgBounds.x + svgBounds.width,
+              bottom: svgBounds.y + svgBounds.height,
+            };
+          };
+          const overlapsAxisLabel = (): boolean => {
+            const textBounds = getTextBounds(text);
+            return [...radialTickLabels, ...angularTickLabels].some(tickLabel => {
+              const tickBounds = getTextBounds(tickLabel);
+              return (
+                textBounds.left - 2 < tickBounds.right &&
+                textBounds.right + 2 > tickBounds.left &&
+                textBounds.top - 2 < tickBounds.bottom &&
+                textBounds.bottom + 2 > tickBounds.top
+              );
+            });
+          };
+
+          const rtlTextAnchor = (textAnchor: string): string => {
+            if (!this._isRTL) {
+              return textAnchor;
+            }
+            return textAnchor === 'start' ? 'end' : textAnchor === 'end' ? 'start' : textAnchor;
+          };
+
+          if (isRadialAxisPoint) {
+            text.setAttribute('x', String(pointX));
+            text.setAttribute('y', String(pointY - textOffset * 2));
+            text.style.textAnchor = 'middle';
+            text.style.dominantBaseline = 'middle';
+          } else {
+            for (const candidate of candidates) {
+              text.setAttribute('x', String(candidate.x));
+              text.setAttribute('y', String(candidate.y));
+              text.style.textAnchor = rtlTextAnchor(candidate.textAnchor);
+              text.style.dominantBaseline = candidate.baseline;
+              if (!overlapsAxisLabel()) {
+                break;
+              }
+            }
+          }
+
           labels.push(text);
         }
       });

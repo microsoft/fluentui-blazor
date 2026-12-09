@@ -177,7 +177,11 @@ public partial class FluentAppBar : FluentComponentBase
         }
         else
         {
-            _searchResults = AppsOverflow.Where(i => i.Text.Contains(_searchTerm, StringComparison.CurrentCultureIgnoreCase)).ToList();
+            _searchResults = AppsOverflow
+                .Where(i => i.Text.Contains(_searchTerm, StringComparison.CurrentCultureIgnoreCase)
+                         || (!string.IsNullOrEmpty(i.Tooltip)
+                             && i.Tooltip.Contains(_searchTerm, StringComparison.CurrentCultureIgnoreCase)))
+                .ToList();
         }
     }
 }

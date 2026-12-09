@@ -1,4 +1,4 @@
-@using Microsoft.AspNetCore.Components.Routing
+﻿@using Microsoft.AspNetCore.Components.Routing
 @using Microsoft.FluentUI.AspNetCore.Components.Tests.Extensions
 @using Xunit
 @inherits FluentUITestContext
@@ -505,11 +505,11 @@
     {
         // Arrange
         var cut = Render<FluentAppBar>(@<FluentAppBar>
-            <FluentAppBarItem Id="id1" Text="Apple" Href="/" IconRest="@(new Samples.Icons.Samples.Info())" IconActive="@(new Samples.Icons.Samples.Warning())" Tooltip="Tooltip">
+            <FluentAppBarItem Id="id1" Text="Apple" Href="/" IconRest="@(new Samples.Icons.Samples.Info())" IconActive="@(new Samples.Icons.Samples.Warning())" Tooltip="Red Fruit">
             </FluentAppBarItem>
-            <FluentAppBarItem Id="id2" Text="Banana" Href="/" IconRest="@(new Samples.Icons.Samples.Info())" IconActive="@(new Samples.Icons.Samples.Warning())" Tooltip="Tooltip">
+            <FluentAppBarItem Id="id2" Text="Banana" Href="/" IconRest="@(new Samples.Icons.Samples.Info())" IconActive="@(new Samples.Icons.Samples.Warning())" Tooltip="Yellow Fruit">
             </FluentAppBarItem>
-            <FluentAppBarItem Id="id3" Text="Cherry" Href="/" IconRest="@(new Samples.Icons.Samples.Info())" IconActive="@(new Samples.Icons.Samples.Warning())" Tooltip="Tooltip">
+            <FluentAppBarItem Id="id3" Text="Cherry" Href="/" IconRest="@(new Samples.Icons.Samples.Info())" IconActive="@(new Samples.Icons.Samples.Warning())" Tooltip="Stone Fruit">
             </FluentAppBarItem>
         </FluentAppBar>
 	);
@@ -547,6 +547,13 @@
         results = (IEnumerable<IAppBarItem>)searchResultsField.GetValue(cut.Instance)!;
         Assert.Single(results);
         Assert.Equal("Cherry", results.First().Text);
+
+        // Act: Search by tooltip only
+        searchTermField.SetValue(cut.Instance, "Red Fruit");
+        handleSearchMethod.Invoke(cut.Instance, null);
+        results = (IEnumerable<IAppBarItem>)searchResultsField.GetValue(cut.Instance)!;
+        Assert.Single(results);
+        Assert.Equal("Apple", results.First().Text);
     }
 
     [Fact]
