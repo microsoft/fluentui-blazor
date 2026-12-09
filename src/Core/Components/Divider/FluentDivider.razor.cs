@@ -54,6 +54,12 @@ public partial class FluentDivider : FluentComponentBase, ITooltipComponent
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
+    /// <summary>
+    /// Gets or sets the parent navigation component when the divider is rendered inside a FluentNav.
+    /// </summary>
+    [CascadingParameter]
+    internal FluentNav? NavOwner { get; set; }
+
     /// <inheritdoc cref="ITooltipComponent.Tooltip" />
     [Parameter]
     public string? Tooltip { get; set; }
