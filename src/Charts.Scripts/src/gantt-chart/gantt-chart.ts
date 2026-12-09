@@ -38,6 +38,7 @@ type GroupedSeries = {
 
 type RenderedBar = {
   legend?: string;
+  hasPointClickHandler: boolean;
   element: SVGRectElement;
 };
 
@@ -404,7 +405,9 @@ export class GanttChart extends CartesianChartBase {
           rect.setAttribute('stroke-width', `${this.strokeWidth}`);
           rect.setAttribute('stroke', color);
         }
-        rect.setAttribute('role', 'img');
+        const isActionable = point.onClick !== undefined;
+        rect.setAttribute('role', isActionable ? 'button' : 'img');
+        rect.classList.toggle('clickable', isActionable);
         rect.setAttribute('tabindex', this._renderedBars.length === 0 ? '0' : '-1');
         rect.setAttribute('aria-label', this._getAriaLabel(point));
         rect.setAttribute('rx', `${this.roundCorners ? 3 : 0}`);
@@ -440,7 +443,11 @@ export class GanttChart extends CartesianChartBase {
           }
         });
 
-        this._renderedBars.push({ legend: point.legend, element: rect });
+        this._renderedBars.push({
+          legend: point.legend,
+          hasPointClickHandler: point.onClick !== undefined,
+          element: rect,
+        });
         barsLayer.appendChild(rect);
       });
     });
@@ -953,6 +960,14 @@ export class GanttChart extends CartesianChartBase {
     const legend = point.legend;
     const yValue = point.yAxisCalloutData || point.y;
     return point.callOutAccessibilityData?.ariaLabel || `${yValue}. ${legend ? `${legend}, ` : ''}${xValue}.`;
+  }
+
+  protected updateDataPointClickSemantics(enabled: boolean): void {
+    this._renderedBars.forEach(({ hasPointClickHandler, element }) => {
+      const isActionable = enabled || hasPointClickHandler;
+      element.setAttribute('role', isActionable ? 'button' : 'img');
+      element.classList.toggle('clickable', isActionable);
+    });
   }
 
   protected _applyActiveLegendState() {
