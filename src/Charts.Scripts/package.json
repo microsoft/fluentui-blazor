@@ -31,11 +31,11 @@
     "@types/d3-sankey": "^0.12.5",
     "esbuild": "0.28.2",
     "esbuild-plugin-inline-css": "0.0.1",
-    "glob": "^14.0.6",
+    "glob": "^14.0.7",
     "rimraf": "6.1.4"
   },
   "dependencies": {
-    "@fluentui/web-components": "^3.2.4",
+    "@fluentui/web-components": "^3.2.5",
     "@microsoft/fast-element": "^3.1.4",
     "@microsoft/fast-web-utilities": "^6.0.0",
     "d3-format": "^3.1.3",
