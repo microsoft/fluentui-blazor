@@ -1,7 +1,4 @@
-﻿@{
-#pragma warning disable CS0618 // Type or member is obsolete
-}
-<div class="resizable-horizontal">
+﻿<div class="resizable-horizontal">
     <FluentOverflow TItem="string"
                     OnOverflowRaised="OverflowHandler">
         <ChildContent>
@@ -29,9 +26,6 @@
         </OverflowTemplate>
     </FluentOverflow>
 </div>
-@{
-#pragma warning restore CS0618 // Type or member is obsolete
-}
 
 <FluentButton OnClick="@AddNewItemClick">
     Add
