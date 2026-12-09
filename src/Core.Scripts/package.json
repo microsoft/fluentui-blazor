@@ -19,14 +19,14 @@
     "@typescript-eslint/parser": "8.74.0",
     "esbuild": "0.28.2",
     "esbuild-plugin-inline-css": "0.0.1",
-    "eslint": "10.15.0",
-    "glob": "^14.0.6",
+    "eslint": "10.16.0",
+    "glob": "^14.0.7",
     "imask": "^7.6.1",
     "rimraf": "6.1.4",
     "tabbable": "6.5.2",
     "typescript": "5.9.3"
   },
   "dependencies": {
-    "@fluentui/web-components": "^3.2.4"
+    "@fluentui/web-components": "^3.2.5"
   }
 }
