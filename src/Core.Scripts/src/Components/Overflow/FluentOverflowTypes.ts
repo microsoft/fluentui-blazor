@@ -40,6 +40,7 @@ export interface OverflowControllerOptions {
   readonly threshold: number;                                                                           // Number of pixels reserved before overflow begins.
   readonly maxRenderedItems: number;                                                                    // Maximum number of overflow items included in event payloads.
   readonly visibleOnLoad?: boolean;                                                                     // Whether the host is visible before the first completed layout. Defaults to true.
+  readonly batchLayout?: boolean;                                                                       // Groups layout reads and writes across opted-in controllers. Defaults to false.
   readonly pinnedItemIdAttribute?: string | null;                                                       // Host attribute whose value identifies an item that must remain visible.
   readonly orientation?: OverflowOrientation;                                                           // Current layout orientation. Defaults to the host `orientation` attribute.
   readonly overflowDirection?: OverflowDirection;                                                       // Logical side from which candidates overflow. Defaults to `end`.

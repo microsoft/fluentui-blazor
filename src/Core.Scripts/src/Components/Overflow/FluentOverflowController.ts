@@ -11,7 +11,23 @@ import type {
 } from './FluentOverflowTypes';
 
 export namespace Microsoft.FluentUI.Blazor.Components.Overflow {
-    
+
+  interface OverflowLayout {
+    items: HTMLElement[];
+    previouslyHidden: ReadonlySet<HTMLElement>;
+    consumerHidden: ReadonlySet<HTMLElement>;
+  }
+
+  interface OverflowMeasurements {
+    vertical: boolean;
+    availableSize: number;
+    gap: number;
+    sizes: ReadonlyMap<HTMLElement, number>;
+    overflowableItems: HTMLElement[];
+    naturalSize: number;
+    requiresOverflow: boolean;
+  }
+
   /** Browser-facing overflow state event name. */
   export const overflowChangeEventName = 'overflowchange';
 
@@ -22,6 +38,8 @@ export namespace Microsoft.FluentUI.Blazor.Components.Overflow {
    * Applies overflow behavior to a host element without changing its child structure.
    */
   export class OverflowController {
+    private static readonly pendingLayouts = new Set<OverflowController>();
+    private static batchAnimationFrame = 0;
     private resizeObserver?: ResizeObserver;
     private mutationObserver?: MutationObserver;
     private animationFrame = 0;
@@ -124,6 +142,13 @@ export namespace Microsoft.FluentUI.Blazor.Components.Overflow {
         return;
       }
       this.syncInitialVisibility();
+      if (this.options.batchLayout) {
+        OverflowController.pendingLayouts.add(this);
+        if (!OverflowController.batchAnimationFrame) {
+          OverflowController.batchAnimationFrame = requestAnimationFrame(OverflowController.flushLayouts);
+        }
+        return;
+      }
       if (this.animationFrame) {
         return;
       }
@@ -141,6 +166,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.Overflow {
      * Recalculates overflow synchronously.
      */
     refresh(): void {
+      this.cancelBatchedLayout();
       cancelAnimationFrame(this.animationFrame);
       this.animationFrame = 0;
       if (this.connected && this.options.host.isConnected) {
@@ -159,6 +185,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.Overflow {
 
       // Cleanup and disconnect observers.
       this.connected = false;
+      this.cancelBatchedLayout();
       cancelAnimationFrame(this.animationFrame);
       this.animationFrame = 0;
       this.resizeObserver?.disconnect();
@@ -247,10 +274,59 @@ export namespace Microsoft.FluentUI.Blazor.Components.Overflow {
       this.restoreHostVisibility = undefined;
     }
 
+    /** Groups DOM writes and reads so layout is not forced once per popup. */
+    private static readonly flushLayouts = (): void => {
+      const controllers = [...OverflowController.pendingLayouts];
+      OverflowController.pendingLayouts.clear();
+      OverflowController.batchAnimationFrame = 0;
+
+      const layouts = controllers
+        .filter((controller) => controller.connected && controller.options.host.isConnected)
+        .map((controller) => ({ controller, layout: controller.prepareLayout() }));
+      const measurements = layouts.map(({ controller, layout }) => ({
+        controller,
+        layout,
+        measurements: controller.measureLayout(layout.items, layout.consumerHidden),
+      }));
+
+      // Showing a trigger changes layout; activate all triggers before measuring any of them.
+      for (const { controller, measurements: measurement } of measurements) {
+        if (measurement.requiresOverflow) {
+          controller.options.setOverflowActive?.(true);
+        }
+      }
+      const results = measurements.map(({ controller, layout, measurements: measurement }) => ({
+        controller,
+        layout,
+        hiddenItems: controller.calculateHiddenItems(measurement),
+      }));
+      for (const { controller, layout, hiddenItems } of results) {
+        if (controller.connected && controller.options.host.isConnected) {
+          controller.applyLayout(layout, hiddenItems);
+          controller.completeInitialLayout();
+        }
+      }
+    };
+
+    /** Removes this controller without cancelling work queued by other instances. */
+    private cancelBatchedLayout(): void {
+      if (OverflowController.pendingLayouts.delete(this) && OverflowController.pendingLayouts.size === 0) {
+        cancelAnimationFrame(OverflowController.batchAnimationFrame);
+        OverflowController.batchAnimationFrame = 0;
+      }
+    }
+
     /**
      * Measures the current layout and applies its resulting overflow state.
      */
     private refreshNow(): void {
+      const layout = this.prepareLayout();
+      const hiddenItems = this.calculateOverflowedItems(layout.items, layout.consumerHidden);
+      this.applyLayout(layout, hiddenItems);
+    }
+
+    /** Restores measurable items and removes the trigger before reading layout. */
+    private prepareLayout(): OverflowLayout {
       const items = this.findManagedItems();
       const previouslyHidden = new Set(this.hiddenByController);
       const consumerHidden = new Set(items.filter((item) => item.hidden && !previouslyHidden.has(item)));
@@ -260,7 +336,11 @@ export namespace Microsoft.FluentUI.Blazor.Components.Overflow {
       this.options.setOverflowActive?.(false);
       this.syncReservedElementObservation();
 
-      const hiddenItems = this.calculateOverflowedItems(items, consumerHidden);
+      return { items, previouslyHidden, consumerHidden };
+    }
+
+    /** Applies visibility and publishes the measured overflow state. */
+    private applyLayout({ items, consumerHidden, previouslyHidden }: OverflowLayout, hiddenItems: ReadonlySet<HTMLElement>): void {
       const visibilityChanged = this.applyVisibility(items, hiddenItems, consumerHidden, previouslyHidden);
 
       this.managedItems = items;
@@ -279,6 +359,15 @@ export namespace Microsoft.FluentUI.Blazor.Components.Overflow {
      * Calculates which managed items must be hidden to fit the available space.
      */
     private calculateOverflowedItems(items: HTMLElement[], consumerHidden: ReadonlySet<HTMLElement>): Set<HTMLElement> {
+      const measurements = this.measureLayout(items, consumerHidden);
+      if (measurements.requiresOverflow) {
+        this.options.setOverflowActive?.(true);
+      }
+      return this.calculateHiddenItems(measurements);
+    }
+
+    /** Reads natural item sizes with the trigger hidden. */
+    private measureLayout(items: HTMLElement[], consumerHidden: ReadonlySet<HTMLElement>): OverflowMeasurements {
       const vertical = this.orientation === 'vertical';
       const availableSize = Math.max(
         0,
@@ -303,13 +392,26 @@ export namespace Microsoft.FluentUI.Blazor.Components.Overflow {
       const naturalSize = layoutChildren.reduce((total, item) => total + (sizes.get(item) ?? 0), 0)
         + gap * Math.max(0, layoutChildren.length - 1);
 
+      return {
+        vertical,
+        availableSize,
+        gap,
+        sizes,
+        overflowableItems,
+        naturalSize,
+        requiresOverflow: naturalSize > availableSize || (this.options.preOverflowCount ?? 0) > 0,
+      };
+    }
+
+    /** Reads the active trigger size and calculates visibility without changing the DOM. */
+    private calculateHiddenItems(measurements: OverflowMeasurements): Set<HTMLElement> {
+      const { vertical, availableSize, gap, sizes, overflowableItems, naturalSize, requiresOverflow } = measurements;
       const hiddenItems = new Set<HTMLElement>();
 
       let visibleSize = naturalSize;
 
       // If the visible size exceeds the available size, determine which items to hide.
-      if (visibleSize > availableSize || (this.options.preOverflowCount ?? 0) > 0) {
-        this.options.setOverflowActive?.(true);
+      if (requiresOverflow) {
         const reservedElement = this.options.reservedElement;
         const reservedSize = reservedElement ? this.getOuterSize(reservedElement, vertical, false) + gap : 0;
         const itemBudget = Math.max(0, availableSize - reservedSize);

@@ -102,6 +102,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
       // Getters are read at each layout, so attribute changes are always taken into account.
       this.controller = new OverflowController({
         host,
+        batchLayout: true,
         threshold: 0,
         maxRenderedItems: Number.POSITIVE_INFINITY,
         layoutContainer: shadow.querySelector<HTMLElement>('[part="container"]')!,
