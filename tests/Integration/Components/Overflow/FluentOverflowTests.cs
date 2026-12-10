@@ -22,6 +22,32 @@ public class FluentOverflowTests : FluentPlaywrightBaseTest
     [Theory]
     [InlineData(1280, 800)]
     [InlineData(390, 844)]
+    public async Task FluentOverflowPopup_AnchorNavigation_KeepsHeaderVisible(int width, int height)
+    {
+        var page = await WaitOpenPageAsync("/overflow/popup-scrolling", openDevTools: false);
+        await page.SetViewportSizeAsync(width, height);
+        var header = page.Locator("[area='header']");
+        var initialHeaderBounds = await header.BoundingBoxAsync();
+        var trigger = page.Locator("#scroll-overflow-popup > [slot='trigger']");
+        await Assertions.Expect(trigger).ToHaveAttributeAsync("aria-label", new Regex("^[1-9]"));
+
+        await page.GetByTestId("popup-section-link").ClickAsync();
+
+        var headerBounds = await header.BoundingBoxAsync();
+        Assert.NotNull(initialHeaderBounds);
+        Assert.NotNull(headerBounds);
+        Assert.Equal(initialHeaderBounds.Y, headerBounds.Y);
+        Assert.True(await page.Locator("[area='content']").EvaluateAsync<bool>("element => element.scrollTop > 0"));
+        Assert.True(await page.EvaluateAsync<bool>("document.documentElement.scrollHeight <= document.documentElement.clientHeight"));
+
+        await trigger.ClickAsync();
+        await Assertions.Expect(page.Locator("[overflow-status]")).ToContainTextAsync("Second item");
+        Assert.True(await page.EvaluateAsync<bool>("document.documentElement.scrollHeight <= document.documentElement.clientHeight"));
+    }
+
+    [Theory]
+    [InlineData(1280, 800)]
+    [InlineData(390, 844)]
     public async Task FluentOverflow_Resize_UpdatesHiddenItemsAndPayload(int width, int height)
     {
         var page = await WaitOpenPageAsync("/overflow/scheduling", openDevTools: false);

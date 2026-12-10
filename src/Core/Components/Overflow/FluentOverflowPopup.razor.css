@@ -6,6 +6,11 @@
     --fluent-overflow-gap: 0px;
 }
 
+.fluent-overflow-popup + [overflow-status] {
+    top: 0;
+    left: 0;
+}
+
 .fluent-overflow-popup:not(:defined)[visible-on-load="false"] {
     visibility: hidden;
 }
