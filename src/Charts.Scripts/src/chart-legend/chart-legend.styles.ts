@@ -88,7 +88,6 @@ export const styles: ElementStyles = css`
     border: none;
     padding: ${spacingHorizontalS};
     background: none;
-    text-transform: capitalize;
     border-radius: ${borderRadiusMedium};
   }
 
