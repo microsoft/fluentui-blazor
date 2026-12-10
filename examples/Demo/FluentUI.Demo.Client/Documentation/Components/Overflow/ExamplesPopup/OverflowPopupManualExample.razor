@@ -4,8 +4,7 @@
     <FluentOverflowPopup TItem="string"
                          Items="@Catalog"
                          TriggerMode="OverflowTriggerMode.Manual"
-                         OnMoreClick="@OnMoreClickAsync"
-                         OnPopupToggle="@(opened => Console.WriteLine($"FluentOverflowPopup toggled: {opened}"))">
+                         OnMoreClick="@OnMoreClickAsync">
         <ItemTemplate Context="framework">
             <FluentBadge>@framework</FluentBadge>
         </ItemTemplate>
