@@ -477,15 +477,71 @@
     [Fact]
     public async Task FluentOverflowPopup_DefaultMoreAction_ForwardsClickArguments()
     {
-        MouseEventArgs? received = null;
-        var cut = Render(@<FluentOverflowPopup TItem="string" Id="popup" OnMoreClick="@(args => received = args)">
-            <span>Item</span>
+        OverflowMoreClickEventArgs<string>? received = null;
+        var items = new[] { "A", "B", "C" };
+        var cut = Render(@<FluentOverflowPopup TItem="string" Items="@items" Id="popup" OnMoreClick="@(args => received = args)">
+            <ItemTemplate Context="item"><span>@item</span></ItemTemplate>
         </FluentOverflowPopup>);
+        await cut.Find("fluent-overflow-popup").TriggerEventAsync("onoverflowchange", new OverflowChangedEventArgs
+        {
+            Id = "popup", Items = [new() { Id = "b", Text = "B", Index = 1 }, new() { Id = "c", Text = "C", Index = 2 }], OverflowCount = 2,
+        });
         var args = new MouseEventArgs { ClientX = 12, CtrlKey = true };
 
         await cut.Find("#popup-more").ClickAsync(args);
 
-        Assert.Same(args, received);
+        Assert.Same(args, received!.MouseEventArgs);
+        Assert.Equal(new[] { "B", "C" }, received.Context.Items);
+        Assert.Equal(2, received.Context.OverflowCount);
+        Assert.Equal("popup-more", received.Context.IdMoreButton);
+    }
+
+    [Theory]
+    [InlineData(OverflowTriggerMode.Click, false)]
+    [InlineData(OverflowTriggerMode.MouseOver, false)]
+    [InlineData(OverflowTriggerMode.Manual, true)]
+    public void FluentOverflowPopup_ManualTriggerMode_CancelsNativeToggleOnly(OverflowTriggerMode mode, bool preventDefault)
+    {
+        var cut = Render(@<FluentOverflowPopup TItem="string" Id="popup" TriggerMode="@mode" OnMoreClick="@(() => { })">
+            <span>Item</span>
+        </FluentOverflowPopup>);
+        var trigger = cut.Find("#popup-more");
+
+        // The popovertarget is kept in Manual mode: a click on the button must not light-dismiss an opened popup.
+        Assert.Equal("popup-popup", trigger.GetAttribute("popovertarget"));
+        Assert.Equal(preventDefault, trigger.HasAttribute("blazor:onclick:preventDefault"));
+    }
+
+    [Fact]
+    public async Task FluentOverflowPopup_MoreClickArguments_ControlPopupThroughWebComponent()
+    {
+        var cut = Render(@<FluentOverflowPopup TItem="string" Id="popup" TriggerMode="OverflowTriggerMode.Manual"
+                                               OnMoreClick="@(async args => { await args.ShowPopupAsync(); await args.HidePopupAsync(); await args.TogglePopupAsync(); })">
+            <span>Item</span>
+        </FluentOverflowPopup>);
+
+        await cut.Find("#popup-more").ClickAsync(new MouseEventArgs());
+
+        Assert.Equal(
+            new[] { "showPopup", "hidePopup", "togglePopup" },
+            JSInterop.Invocations.Select(invocation => invocation.Identifier.Replace("Microsoft.FluentUI.Blazor.Components.OverflowPopup.", "")));
+        Assert.All(JSInterop.Invocations, invocation => Assert.Equal("popup", invocation.Arguments.Single()));
+    }
+
+    [Fact]
+    public async Task FluentOverflowPopup_PopupToggle_InvokesCallbackForThisPopupOnly()
+    {
+        var states = new List<bool>();
+        var cut = Render(@<FluentOverflowPopup TItem="string" Id="popup" OnPopupToggle="@(opened => states.Add(opened))">
+            <span>Item</span>
+        </FluentOverflowPopup>);
+        var host = cut.Find("fluent-overflow-popup");
+
+        await host.TriggerEventAsync("onpopovertoggle", new DialogToggleEventArgs { Id = "popup", OldState = "closed", NewState = "open" });
+        await host.TriggerEventAsync("onpopovertoggle", new DialogToggleEventArgs { Id = "nested-popover", OldState = "closed", NewState = "open" });
+        await host.TriggerEventAsync("onpopovertoggle", new DialogToggleEventArgs { Id = "popup", OldState = "open", NewState = "closed" });
+
+        Assert.Equal(new[] { true, false }, states);
     }
 
     [Fact]
@@ -551,6 +607,7 @@
     [Theory]
     [InlineData(OverflowTriggerMode.Click, "click")]
     [InlineData(OverflowTriggerMode.MouseOver, "mouseover")]
+    [InlineData(OverflowTriggerMode.Manual, "manual")]
     public void FluentOverflowPopup_TriggerModeChange_PreservesClickCallback(OverflowTriggerMode mode, string attribute)
     {
         var invocationCount = 0;

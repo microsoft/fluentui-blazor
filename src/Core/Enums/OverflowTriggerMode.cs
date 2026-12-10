@@ -25,4 +25,14 @@ public enum OverflowTriggerMode
     /// </summary>
     [Description("mouseover")]
     MouseOver,
+
+    /// <summary>
+    /// The overflow button does not open the popup: clicking it (or activating it with the keyboard) only raises
+    /// <see cref="FluentOverflowPopup{TItem}.OnMoreClick"/>, so you can decide what to do, such as opening a dialog.
+    /// Open or close the popup with <see cref="OverflowMoreClickEventArgs{TItem}.ShowPopupAsync"/>,
+    /// <see cref="OverflowMoreClickEventArgs{TItem}.HidePopupAsync"/> or <see cref="OverflowMoreClickEventArgs{TItem}.TogglePopupAsync"/>.
+    /// Requires an interactive render mode: without it, the button toggles the popup as in <see cref="Click"/> mode.
+    /// </summary>
+    [Description("manual")]
+    Manual,
 }

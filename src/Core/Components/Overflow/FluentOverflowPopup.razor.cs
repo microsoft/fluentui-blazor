@@ -7,16 +7,21 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.FluentUI.AspNetCore.Components.Localization;
 using Microsoft.FluentUI.AspNetCore.Components.Utilities;
+using Microsoft.JSInterop;
 
 namespace Microsoft.FluentUI.AspNetCore.Components;
 
 /// <summary>
 /// Displays as many items as the available space allows, and lists the hidden items
 /// in a popup that the user opens or closes by clicking or hovering over the overflow button.
+/// In <see cref="OverflowTriggerMode.Manual"/> mode, the overflow button only raises <see cref="OnMoreClick"/>
+/// and the popup is opened or closed by code.
 /// </summary>
 /// <typeparam name="TItem">The type of the source items.</typeparam>
 public partial class FluentOverflowPopup<TItem> : FluentComponentBase
 {
+    private const string JsOverflowPopup = "Microsoft.FluentUI.Blazor.Components.OverflowPopup";
+
     private IReadOnlyList<TItem> _sourceItems = [];
     private IReadOnlyList<TItem> _overflowItems = [];
     private IReadOnlyList<OverflowItem> _renderedOverflowItems = [];
@@ -26,7 +31,9 @@ public partial class FluentOverflowPopup<TItem> : FluentComponentBase
 
     /// <summary />
     [DynamicDependency(nameof(OnOverflowChangedAsync))]
+    [DynamicDependency(nameof(OnPopupToggledAsync))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(OverflowChangedEventArgs))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(DialogToggleEventArgs))]
     public FluentOverflowPopup(LibraryConfiguration configuration) : base(configuration)
     {
         Id = Identifier.NewId();
@@ -58,11 +65,20 @@ public partial class FluentOverflowPopup<TItem> : FluentComponentBase
     public RenderFragment<OverflowContext<TItem>>? MoreTemplate { get; set; }
 
     /// <summary>
-    /// Gets or sets the callback invoked when the overflow button is clicked.
-    /// The popup is opened or closed by the browser.
+    /// Gets or sets the callback invoked when the overflow button is clicked or activated with the keyboard.
+    /// The event arguments provide the mouse event, the <see cref="OverflowContext{TItem}"/>, and methods to open or close the popup.
+    /// In <see cref="OverflowTriggerMode.Click"/> and <see cref="OverflowTriggerMode.MouseOver"/> modes, the popup is opened or closed by the browser.
+    /// In <see cref="OverflowTriggerMode.Manual"/> mode, the popup is only opened or closed by code.
     /// </summary>
     [Parameter]
-    public EventCallback<MouseEventArgs> OnMoreClick { get; set; }
+    public EventCallback<OverflowMoreClickEventArgs<TItem>> OnMoreClick { get; set; }
+
+    /// <summary>
+    /// Gets or sets the callback invoked when the popup is opened (<see langword="true"/>) or closed (<see langword="false"/>),
+    /// whatever the cause: the overflow button, the Escape key, a click outside the popup, or code.
+    /// </summary>
+    [Parameter]
+    public EventCallback<bool> OnPopupToggle { get; set; }
 
     /// <summary>
     /// Gets or sets how the overflow popup is opened and closed.
@@ -71,6 +87,8 @@ public partial class FluentOverflowPopup<TItem> : FluentComponentBase
     /// between the button and the popup. It closes when the mouse leaves both (unless the focus is inside the popup),
     /// or when Escape is pressed.
     /// Clicking and keyboard activation remain available in both modes.
+    /// In <see cref="OverflowTriggerMode.Manual"/> mode, the overflow button only raises <see cref="OnMoreClick"/>:
+    /// use <see cref="ShowPopupAsync"/>, <see cref="HidePopupAsync"/> or <see cref="TogglePopupAsync"/> to open or close the popup.
     /// </summary>
     [Parameter]
     public OverflowTriggerMode TriggerMode { get; set; } = OverflowTriggerMode.Click;
@@ -157,6 +175,33 @@ public partial class FluentOverflowPopup<TItem> : FluentComponentBase
     [Obsolete("Overflow recalculation is automatic.")]
     public Task RefreshAsync() => Task.CompletedTask;
 
+    /// <summary>
+    /// Opens the overflow popup. Nothing happens while no item overflows.
+    /// Requires an interactive render mode.
+    /// </summary>
+    public async Task ShowPopupAsync()
+    {
+        await JSRuntime.InvokeVoidAsync($"{JsOverflowPopup}.showPopup", Id);
+    }
+
+    /// <summary>
+    /// Closes the overflow popup.
+    /// Requires an interactive render mode.
+    /// </summary>
+    public async Task HidePopupAsync()
+    {
+        await JSRuntime.InvokeVoidAsync($"{JsOverflowPopup}.hidePopup", Id);
+    }
+
+    /// <summary>
+    /// Opens the overflow popup if it is closed, or closes it if it is opened.
+    /// Requires an interactive render mode.
+    /// </summary>
+    public async Task TogglePopupAsync()
+    {
+        await JSRuntime.InvokeVoidAsync($"{JsOverflowPopup}.togglePopup", Id);
+    }
+
     /// <summary />
     protected virtual string? ClassValue => DefaultClassBuilder
         .AddClass("fluent-overflow-popup")
@@ -179,6 +224,15 @@ public partial class FluentOverflowPopup<TItem> : FluentComponentBase
     private string StatusLabel => Localizer[LanguageResource.Overflow_StatusItemCount, "{0}"];
 
     private OverflowContext<TItem> OverflowContext => new(_overflowItems, ItemsOverflow, OverflowCount, IdMoreButton);
+
+    // Handlers are only attached when a callback is supplied, to avoid useless round trips to .NET.
+    private EventCallback<MouseEventArgs> MoreClickHandler => OnMoreClick.HasDelegate
+        ? EventCallback.Factory.Create<MouseEventArgs>(this, OnMoreClickAsync)
+        : default;
+
+    private EventCallback<DialogToggleEventArgs> PopupToggleHandler => OnPopupToggle.HasDelegate
+        ? EventCallback.Factory.Create<DialogToggleEventArgs>(this, OnPopupToggledAsync)
+        : default;
 
     private string? MoreButtonStyleValue => new StyleBuilder()
         .AddStyle("anchor-name", $"--{IdMoreButton}")
@@ -250,5 +304,21 @@ public partial class FluentOverflowPopup<TItem> : FluentComponentBase
         }
 
         await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task OnMoreClickAsync(MouseEventArgs args)
+    {
+        await OnMoreClick.InvokeAsync(new OverflowMoreClickEventArgs<TItem>(this, args, OverflowContext));
+    }
+
+    private async Task OnPopupToggledAsync(DialogToggleEventArgs args)
+    {
+        if (!string.Equals(args.Id, Id, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        var opened = string.Equals(args.NewState, "open", StringComparison.OrdinalIgnoreCase);
+        await OnPopupToggle.InvokeAsync(opened);
     }
 }

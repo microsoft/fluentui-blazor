@@ -50,6 +50,28 @@ Hover over the `+N` badge to display the hidden items.
 Clicking, tapping, and keyboard activation remain available in both modes, including in static SSR.
 Use the default `OverflowTriggerMode.Click` for an explicit opening action, particularly on touch devices.
 
+## Manual mode
+
+Set `TriggerMode="OverflowTriggerMode.Manual"` to decide what happens when the user clicks the `+N` button,
+for example to display the hidden items in a dialog box. The button no longer opens the popup:
+it only raises `OnMoreClick`, whose `OverflowMoreClickEventArgs<TItem>` argument provides:
+
+- `MouseEventArgs`: the mouse event of the click, for example the pressed modifier keys.
+- `Context`: the `OverflowContext<TItem>`, with the hidden `Items` and their `OverflowCount`.
+- `ShowPopupAsync()`, `HidePopupAsync()`, and `TogglePopupAsync()`: methods to open or close the popup.
+
+The same methods are available on the component (using `@ref`), for example to open the popup from another button.
+The popup does not open while no item is hidden.
+Use `OnPopupToggle` to know when the popup is opened or closed, including when **Escape** or a click outside closes it.
+
+This example displays the hidden items in a dialog box using `DialogService.ShowInfoAsync`.
+Turn off the switch to open the popup instead.
+
+{{ OverflowPopupManualExample }}
+
+> [!NOTE] Manual mode requires an interactive render mode. Without it (static SSR, or before the component becomes interactive),
+> the button toggles the popup as in `Click` mode.
+
 ## Data-bound items
 
 Supply `Items` and an `ItemTemplate` to display a collection of objects. The template receives each object as `TItem`
@@ -96,7 +118,7 @@ This example customizes the button content and displays the hidden labels as a n
 
 Add or remove items in an interactive render mode to update the layout. Overflow is recalculated automatically.
 Use `OnOverflowRaised` to react to changes in the rendered hidden items.
-Use `OnMoreClick` to react to button activation, not to manage the popup's opening state.
+Use `OnMoreClick` to react to button activation. To decide yourself whether the popup opens, use the [Manual mode](#manual-mode).
 
 {{ OverflowPopupDynamicItemsExample }}
 
@@ -120,11 +142,11 @@ This example combines multiple items with ellipsis behavior and normal overflowe
 
 ## Accessibility
 
-- In both trigger modes, use **Tab** to reach the button and **Enter** or **Space** to activate it.
+- In all trigger modes, use **Tab** to reach the button and **Enter** or **Space** to activate it.
   **Escape** or a click outside the popup closes it.
 - The button exposes its expanded state to assistive technologies. Its automatically provided accessible name includes the hidden count,
   for example *3 hidden items*, including with a custom `MoreTemplate`. Customize this label using the `OverflowPopup_MoreButtonLabel` resource.
-- The default popup is a named list. In `Click` mode, opening it also announces the hidden item text to screen readers.
+- The default popup is a named list. In `Click` and `Manual` modes, opening it also announces the hidden item text to screen readers.
 - Every change to the hidden count (items added or removed, resizing) is announced to screen readers,
   for example *Overflow item count:3*. Translate this message using the `Overflow_StatusItemCount` resource.
 - With a custom `OverflowTemplate`, provide accessible popup content.
@@ -138,7 +160,8 @@ This example combines multiple items with ellipsis behavior and normal overflowe
   depend on `Items`, `ItemsOverflow`, or `OverflowCount` reflecting the available space.
 - A custom `MoreTemplate` can display the live count in static SSR using `<span target="count"></span>`.
   The button's localized accessible name also updates automatically.
-- `OnMoreClick` and `OnOverflowRaised` callbacks require an interactive render mode.
+- `OnMoreClick`, `OnPopupToggle`, and `OnOverflowRaised` callbacks require an interactive render mode.
+  In `Manual` mode without an interactive render mode, the button toggles the popup as in `Click` mode.
 
 ## Changes since version 5.2.0
 
@@ -171,6 +194,9 @@ Examples:
 - Remove external tooltip or popover wrappers around `OverflowTemplate`, and any state used to open or close them.
 
 - `ItemText` applies only to source items excluded by `MaxRenderedItems`. To customize all hidden items, use `OverflowTemplate`.
+
+- `OnMoreClick` receives an `OverflowMoreClickEventArgs<TItem>` instead of a `MouseEventArgs`.
+  Use `args.MouseEventArgs` to access the mouse event, and `args.Context` to access the hidden items.
 
 - Remove calls to `RefreshAsync()` and `OverflowRaisedAsync(...)`, and the `UseTooltipService` parameter.
   Overflow recalculation is automatic.

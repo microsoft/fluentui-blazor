@@ -9,8 +9,13 @@
  * and the popup a `[popover]` element. The browser handles opening and closing
  * (click, Enter, Space, Escape, click outside), even without an interactive render mode.
  *
+ * When `trigger-mode="manual"`, Blazor cancels the native toggle of the trigger click,
+ * and the popup is only opened or closed by `showPopup`, `hidePopup` or `togglePopup`.
+ * The trigger keeps its `popovertarget` so that clicking it does not light-dismiss an opened popup.
+ *
  * @fires overflowchange - Reports the current overflow state.
  * @fires fluentoverflowchange - Fluent-prefixed alias of `overflowchange` with the same detail.
+ * @fires fluentpopovertoggle - Reports the `oldState` and `newState` of the popup, when it is opened or closed.
  *
  * @slot - Items managed by the overflow controller.
  * @slot trigger - Button toggling the popup. A `[target="count"]` descendant receives the hidden count.
@@ -30,6 +35,26 @@ export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
     if (!customElements.get('fluent-overflow-popup')) {
       customElements.define('fluent-overflow-popup', OverflowPopup);
     }
+  }
+
+  /** Opens the popup of the `fluent-overflow-popup` element identified by `id`, when items overflow. */
+  export function showPopup(id: string): void {
+    getOverflowPopup(id)?.togglePopup(true);
+  }
+
+  /** Closes the popup of the `fluent-overflow-popup` element identified by `id`. */
+  export function hidePopup(id: string): void {
+    getOverflowPopup(id)?.togglePopup(false);
+  }
+
+  /** Opens or closes the popup of the `fluent-overflow-popup` element identified by `id`, depending on its current state. */
+  export function togglePopup(id: string): void {
+    getOverflowPopup(id)?.togglePopup();
+  }
+
+  function getOverflowPopup(id: string): OverflowPopup | undefined {
+    const element = document.getElementById(id);
+    return element instanceof OverflowPopup ? element : undefined;
   }
 
   /** Custom element that lists the items hidden by `OverflowController` in a popup. */
@@ -108,6 +133,25 @@ export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
     /** Requests a new layout after an observed attribute changes. */
     attributeChangedCallback(): void {
       this.controller?.requestRefresh();
+    }
+
+    /**
+     * Opens (`force` is `true`), closes (`force` is `false`) or toggles (`force` is `undefined`) the popup.
+     * The popup is not opened while no item overflows, because the trigger it is anchored to is hidden.
+     */
+    togglePopup(force?: boolean): void {
+      const popup = this.popup;
+      if (!popup) {
+        return;
+      }
+
+      const opened = popup.matches(':popover-open');
+      const open = force ?? !opened;
+      if (open === opened || (open && !this.overflowCount)) {
+        return;
+      }
+
+      popup.togglePopover(open);
     }
 
     /** Synchronizes the trigger and the popup with the hidden items. */
@@ -206,10 +250,11 @@ export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
       this.hoverCloseTimeout = undefined;
     }
 
-    /** Reflects the popup state on the trigger, for assistive technologies. */
+    /** Reflects the popup state on the trigger, for assistive technologies, and reports it to Blazor. */
     private readonly handlePopupToggle = (event: Event): void => {
       if (event.target === this.popup) {
-        const opened = (event as ToggleEvent).newState === 'open';
+        const toggle = event as ToggleEvent;
+        const opened = toggle.newState === 'open';
         this.trigger?.setAttribute('aria-expanded', String(opened));
         if (!opened) {
           this.cancelHoverClose();
@@ -219,6 +264,13 @@ export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
         if (opened && this.getAttribute('trigger-mode') !== 'mouseover') {
           this.announce(this.hiddenItemsText);
         }
+
+        // The native `toggle` event does not bubble: Blazor receives this event (`@onpopovertoggle`) from the host.
+        this.dispatchEvent(new CustomEvent('fluentpopovertoggle', {
+          detail: { oldState: toggle.oldState, newState: toggle.newState },
+          bubbles: true,
+          composed: true,
+        }));
       }
     };
   }

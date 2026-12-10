@@ -15,6 +15,7 @@
                        trigger-label="@HiddenItemsLabel"
                        status-label="@StatusLabel"
                        @onoverflowchange="@OnOverflowChangedAsync"
+                       @onpopovertoggle="@PopupToggleHandler"
                        @attributes="@AdditionalAttributes">
     @if (Items is null)
     {
@@ -27,13 +28,16 @@
             @ItemTemplate?.Invoke(item)
         }
     }
+    @* In Manual mode, Blazor cancels the native toggle: the popup is opened by code (see FluentOverflowPopup.ts).
+       The popovertarget is kept so that a click on the button does not light-dismiss the opened popup. *@
     <button id="@IdMoreButton"
             type="button"
             slot="trigger"
             style="@MoreButtonStyleValue"
             popovertarget="@IdPopup"
             aria-expanded="false"
-            @onclick="@OnMoreClick">
+            @onclick="@MoreClickHandler"
+            @onclick:preventDefault="@(TriggerMode == OverflowTriggerMode.Manual)">
         @if (MoreTemplate is null)
         {
             @* JavaScript updates the count span directly, so it also works in static SSR without an interactive Blazor re-render. *@

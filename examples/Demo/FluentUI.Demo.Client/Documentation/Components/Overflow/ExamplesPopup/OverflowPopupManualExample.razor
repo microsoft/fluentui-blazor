@@ -1,0 +1,30 @@
+@inject IDialogService DialogService
+
+<div class="resizable-horizontal">
+    <FluentOverflowPopup TItem="string"
+                         Items="@Catalog"
+                         TriggerMode="OverflowTriggerMode.Manual"
+                         OnMoreClick="@OnMoreClickAsync"
+                         OnPopupToggle="@(opened => Console.WriteLine($"FluentOverflowPopup toggled: {opened}"))">
+        <ItemTemplate Context="framework">
+            <FluentBadge>@framework</FluentBadge>
+        </ItemTemplate>
+    </FluentOverflowPopup>
+</div>
+
+@code
+{
+    static string[] Catalog = new[] { "Blazor", "WPF", "Microsoft", "Framework",
+                                      "Electron", "WinForms", "MAUI", "Fluent", "Reality",
+                                      "Office", "Installation", "Azure", "DevOps" };
+
+    async Task OnMoreClickAsync(OverflowMoreClickEventArgs<string> e)
+    {
+        // 1. Same behavior as the Click mode: open or close the popup.
+        // await e.TogglePopupAsync();
+        
+        // 2. Custom behavior: display the hidden items in a dialog box.
+        var items = string.Join("; ", e.Context.ItemsOverflow.Select(i => i.Text));
+        await DialogService.ShowInfoAsync($"Overflow items: {items}", title: $"{e.Context.OverflowCount} hidden items");
+    }
+}
