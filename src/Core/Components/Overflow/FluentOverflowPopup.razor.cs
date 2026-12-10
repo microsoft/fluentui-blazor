@@ -94,6 +94,14 @@ public partial class FluentOverflowPopup<TItem> : FluentComponentBase
     public OverflowTriggerMode TriggerMode { get; set; } = OverflowTriggerMode.Click;
 
     /// <summary>
+    /// Gets or sets whether overflow changes are automatically synchronized with Blazor. Defaults to <see langword="true"/>.
+    /// When <see langword="false"/>, JavaScript still updates the default presentation and an empty <c>target="count"</c> element,
+    /// but C# state and custom templates only update when <see cref="OverflowContext{TItem}.RefreshAsync"/> is called explicitly.
+    /// </summary>
+    [Parameter]
+    public bool OverflowSync { get; set; } = true;
+
+    /// <summary>
     /// Gets or sets the orientation of the items flow.
     /// </summary>
     [Parameter]
@@ -136,6 +144,7 @@ public partial class FluentOverflowPopup<TItem> : FluentComponentBase
 
     /// <summary>
     /// Event raised when overflow items change.
+    /// Not raised when <see cref="OverflowSync"/> is <see langword="false"/>, including during an explicit context refresh.
     /// </summary>
     [Parameter]
     public EventCallback<IEnumerable<OverflowItem>> OnOverflowRaised { get; set; }
@@ -149,11 +158,13 @@ public partial class FluentOverflowPopup<TItem> : FluentComponentBase
     /// <summary>
     /// Gets the rendered overflow records returned by the web component.
     /// Typed source items, including those omitted from the DOM, are available through the template context's Items.
+    /// When <see cref="OverflowSync"/> is false, this is the last synchronized snapshot.
     /// </summary>
     public IReadOnlyList<OverflowItem> ItemsOverflow => _renderedOverflowItems;
 
     /// <summary>
     /// Gets the total number of overflowed items.
+    /// When <see cref="OverflowSync"/> is false, this is the last synchronized snapshot.
     /// </summary>
     public int OverflowCount => Items is null ? _measuredOverflowCount : _overflowItems.Count;
 
@@ -174,6 +185,18 @@ public partial class FluentOverflowPopup<TItem> : FluentComponentBase
     /// </summary>
     [Obsolete("Overflow recalculation is automatic.")]
     public Task RefreshAsync() => Task.CompletedTask;
+
+    /// <summary>
+    /// Refreshes the overflow context by retrieving the latest overflow state from the web component.
+    /// Called by OverflowContext.RefreshAsync().
+    /// </summary>
+    internal async Task<OverflowContext<TItem>> RefreshContextAsync()
+    {
+        var state = await JSRuntime.InvokeAsync<OverflowChangedEventArgs>($"{JsOverflowPopup}.getOverflowState", Id);
+        ApplyOverflowState(state);
+        await InvokeAsync(StateHasChanged);
+        return OverflowContext;
+    }
 
     /// <summary>
     /// Opens the overflow popup. Nothing happens while no item overflows.
@@ -223,7 +246,11 @@ public partial class FluentOverflowPopup<TItem> : FluentComponentBase
     // Same announcement as FluentOverflow. The web component replaces the "{0}" placeholder by the number of hidden items.
     private string StatusLabel => Localizer[LanguageResource.Overflow_StatusItemCount, "{0}"];
 
-    private OverflowContext<TItem> OverflowContext => new(_overflowItems, ItemsOverflow, OverflowCount, IdMoreButton);
+    private OverflowContext<TItem> OverflowContext => new(_overflowItems, ItemsOverflow, OverflowCount, IdMoreButton, this);
+
+    private EventCallback<OverflowChangedEventArgs> OverflowChangedHandler => OverflowSync
+        ? EventCallback.Factory.Create<OverflowChangedEventArgs>(this, OnOverflowChangedAsync)
+        : default;
 
     // Handlers are only attached when a callback is supplied, to avoid useless round trips to .NET.
     private EventCallback<MouseEventArgs> MoreClickHandler => OnMoreClick.HasDelegate
@@ -288,6 +315,18 @@ public partial class FluentOverflowPopup<TItem> : FluentComponentBase
             return;
         }
 
+        ApplyOverflowState(args);
+
+        if (OnOverflowRaised.HasDelegate)
+        {
+            await OnOverflowRaised.InvokeAsync(ItemsOverflow);
+        }
+
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void ApplyOverflowState(OverflowChangedEventArgs args)
+    {
         _renderedOverflowItems = args.Items?.Select(item => new OverflowItem
         {
             Id = item.Id,
@@ -297,13 +336,6 @@ public partial class FluentOverflowPopup<TItem> : FluentComponentBase
         _measuredOverflowCount = Math.Max(0, args.OverflowCount);
         _overflowIndices = _renderedOverflowItems.Select(item => item.Index).ToArray();
         UpdateOverflowItems();
-
-        if (OnOverflowRaised.HasDelegate)
-        {
-            await OnOverflowRaised.InvokeAsync(ItemsOverflow);
-        }
-
-        await InvokeAsync(StateHasChanged);
     }
 
     private async Task OnMoreClickAsync(MouseEventArgs args)

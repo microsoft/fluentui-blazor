@@ -44,6 +44,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.Overflow {
     private mutationObserver?: MutationObserver;
     private animationFrame = 0;
     private lastState = '';
+    private lastBlazorState = '';
     private connected = false;
     private initialLayoutCompleted = false;
     private restoreHostVisibility?: string;
@@ -204,6 +205,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.Overflow {
       this.managedItems = [];
       this.hiddenItems = [];
       this.lastState = '';
+      this.lastBlazorState = '';
       this.options.setOverflowActive?.(false);
       this.restoreInitialVisibility();
       this.initialLayoutCompleted = false;
@@ -347,7 +349,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.Overflow {
       this.hiddenItems = items.filter((item) => hiddenItems.has(item));
       this.syncObservedItems(items, new Set([...hiddenItems, ...consumerHidden]));
       this.options.setOverflowActive?.(this.hiddenItems.length > 0 || (this.options.preOverflowCount ?? 0) > 0);
-      const detail = this.createChangeDetail();
+      const detail = this.getOverflowState();
       this.options.onLayoutChanged?.(detail, this.hiddenItems);
       if (visibilityChanged) {
         this.options.onVisibilityChanged?.();
@@ -646,7 +648,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.Overflow {
     /**
      * Builds the public event detail from the current overflow state.
      */
-    private createChangeDetail(): OverflowChangeDetail {
+    getOverflowState(): OverflowChangeDetail {
       const overflowItems = this.getHiddenOverflowItems(this.options.maxRenderedItems);
       return {
         items: overflowItems,
@@ -670,18 +672,32 @@ export namespace Microsoft.FluentUI.Blazor.Components.Overflow {
      */
     private emitChange(detail: OverflowChangeDetail): void {
       const state = JSON.stringify(detail);
-      if (state === this.lastState) {
+      const notifyBlazor = this.options.shouldNotifyBlazor?.() ?? true;
+      if (!notifyBlazor) {
+        // Resend the current state when synchronization is enabled again, even if the layout is unchanged.
+        this.lastBlazorState = '';
+      }
+      const changed = state !== this.lastState;
+      const notify = notifyBlazor && state !== this.lastBlazorState;
+      if (!changed && !notify) {
         return;
       }
 
       this.lastState = state;
+      if (notify) {
+        this.lastBlazorState = state;
+      }
       const eventInit: CustomEventInit<OverflowChangeDetail> = {
         bubbles: true,
         composed: true,
         detail,
       };
-      this.options.host.dispatchEvent(new CustomEvent<OverflowChangeDetail>(overflowChangeEventName, eventInit));
-      this.options.host.dispatchEvent(new CustomEvent<OverflowChangeDetail>(fluentOverflowChangeEventName, eventInit));
+      if (changed) {
+        this.options.host.dispatchEvent(new CustomEvent<OverflowChangeDetail>(overflowChangeEventName, eventInit));
+      }
+      if (notify) {
+        this.options.host.dispatchEvent(new CustomEvent<OverflowChangeDetail>(fluentOverflowChangeEventName, eventInit));
+      }
     }
 
     /**

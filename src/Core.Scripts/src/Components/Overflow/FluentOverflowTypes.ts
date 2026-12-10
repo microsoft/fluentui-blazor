@@ -51,4 +51,5 @@ export interface OverflowControllerOptions {
   readonly setOverflowActive?: (active: boolean) => void;                                               // Updates presentation that must be active only while at least one item overflows.
   readonly onLayoutChanged?: (detail: OverflowChangeDetail, hiddenItems: readonly Element[]) => void;   // Receives every completed layout, including layouts whose event state is unchanged.
   readonly onVisibilityChanged?: () => void;                                                            // Receives a notification when the controller changes managed-item visibility.
+  readonly shouldNotifyBlazor?: () => boolean;                                                          // Whether the framework bridge receives the current state. Defaults to true; public DOM events are unaffected.
 }

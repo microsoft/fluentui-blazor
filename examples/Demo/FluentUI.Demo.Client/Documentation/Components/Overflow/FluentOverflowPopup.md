@@ -29,6 +29,30 @@ Click the badge again, press **Escape**, or click outside the popup to close it.
 
 {{ OverflowPopupDefault }}
 
+## Reducing Blazor exchanges
+
+By default, `OverflowSync="true"` keeps the C# state synchronized after each overflow change.
+
+Set `OverflowSync="false"` to let JavaScript update the default counter and popup without notifying Blazor
+after each measurement. A custom `MoreTemplate` can use an **empty** `<span target="count"></span>` for its live count:
+JavaScript owns this element's text, so do not put a Razor expression inside it.
+
+{{ OverflowPopupManualSyncExample }}
+
+Resize the container: the count and default popup update entirely in the browser, without an overflow notification to Blazor.
+The button's accessible name and screen-reader announcements also remain managed by JavaScript.
+
+When synchronization is disabled, C# properties, template contexts, and `OnMoreClick` contain the last synchronized state.
+Neither custom templates nor callbacks automatically enable synchronization. `OnOverflowRaised` is not raised.
+To retrieve the current hidden items when needed, explicitly refresh the context in `OnMoreClick`.
+This example calls `RefreshAsync()` only when the button is clicked, then displays the hidden labels in a custom popup:
+
+{{ OverflowPopupRefreshExample }}
+
+`RefreshAsync()` updates that same context and the component's C# state in one interop call, without raising `OnOverflowRaised`.
+It requires an interactive render mode. Button activation and popup toggle callbacks work independently of `OverflowSync`.
+Set `OverflowSync` back to `true` to resume automatic synchronization, including the current state.
+
 ## Avoiding flicker on load
 
 By default, items are visible immediately. Set `VisibleOnLoad="false"` to hide the component until

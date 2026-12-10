@@ -113,6 +113,83 @@
     }
 
     [Fact]
+    public async Task FluentOverflowPopup_ContextRefreshAsync_UpdatesSameContextAndComponentWithoutRaisingCallback()
+    {
+        var items = new[] { "First", "Second", "Third", "Fourth" };
+        var callbackCount = 0;
+        OverflowContext<string>? templateContext = null;
+        var cut = Render(@<FluentOverflowPopup Items="@items" MaxRenderedItems="3" Id="popup"
+                                              OverflowSync="false"
+                                              OnOverflowRaised="@(() => callbackCount++)">
+            <ItemTemplate Context="item"><span>@item</span></ItemTemplate>
+            <MoreTemplate>
+                @{ templateContext = context; }
+                <span target="count"></span>
+            </MoreTemplate>
+        </FluentOverflowPopup>);
+        JSInterop.Setup<OverflowChangedEventArgs>("Microsoft.FluentUI.Blazor.Components.OverflowPopup.getOverflowState", "popup")
+            .SetResult(new()
+            {
+                Id = "popup", OverflowCount = 3,
+                Items = [new() { Id = "second", Index = 1, Text = "Second" }, new() { Id = "third", Index = 2, Text = "Third" }],
+            });
+        var popup = cut.FindComponent<FluentOverflowPopup<string>>().Instance;
+        var state = templateContext!;
+
+        await cut.InvokeAsync(state.RefreshAsync);
+
+        Assert.Equal(items.Skip(1), state.Items);
+        Assert.Equal(3, state.OverflowCount);
+        Assert.Equal(3, popup.OverflowCount);
+        Assert.Same(popup.ItemsOverflow, state.ItemsOverflow);
+        Assert.Equal(new[] { "second", "third" }, popup.ItemsOverflow.Select(item => item.Id));
+        Assert.Equal(0, callbackCount);
+        Assert.Single(JSInterop.Invocations);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FluentOverflowPopup_ManualSyncMoreClick_OnlyQueriesStateWhenDeveloperRefreshes(bool refresh)
+    {
+        var items = new[] { "First", "Second", "Third", "Fourth" };
+        OverflowMoreClickEventArgs<string>? received = null;
+        var cut = Render(@<FluentOverflowPopup Items="@items" MaxRenderedItems="3" Id="popup"
+                                              OverflowSync="false"
+                                              OnMoreClick="@(async (OverflowMoreClickEventArgs<string> args) =>
+                                              {
+                                                  if (refresh)
+                                                  {
+                                                      await args.Context.RefreshAsync();
+                                                  }
+                                                  received = args;
+                                              })">
+            <ItemTemplate Context="item"><span>@item</span></ItemTemplate>
+        </FluentOverflowPopup>);
+        JSInterop.Setup<OverflowChangedEventArgs>("Microsoft.FluentUI.Blazor.Components.OverflowPopup.getOverflowState", "popup")
+            .SetResult(new()
+            {
+                OverflowCount = 3,
+                Items = [new() { Index = 1 }, new() { Index = 2 }],
+            });
+        var args = new MouseEventArgs
+        {
+            CtrlKey = true,
+            ShiftKey = true,
+            ClientX = 25,
+        };
+
+        await cut.Find("#popup-more").ClickAsync(args);
+
+        Assert.NotNull(received);
+        Assert.Same(args, received.MouseEventArgs);
+        Assert.Equal(items.Skip(refresh ? 1 : 3), received.Context.Items);
+        Assert.Equal(refresh ? 3 : 1, received.Context.OverflowCount);
+        Assert.Equal(refresh ? 3 : 1, cut.FindComponent<FluentOverflowPopup<string>>().Instance.OverflowCount);
+        Assert.Equal(refresh ? 1 : 0, JSInterop.Invocations.Count);
+    }
+
+    [Fact]
     public async Task FluentOverflowPopup_Resize_KeepsPreOverflowedItems()
     {
         var items = Enumerable.Range(0, 100).ToArray();

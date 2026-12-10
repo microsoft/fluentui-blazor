@@ -25,6 +25,7 @@
 import { template } from './FluentOverflowTemplate';
 import { Microsoft as OverflowControllerFile } from './FluentOverflowController';
 import { StartedMode } from '../../d-ts/StartedMode';
+import type { OverflowChangeDetail } from './FluentOverflowTypes';
 
 export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
 
@@ -52,6 +53,15 @@ export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
     getOverflowPopup(id)?.togglePopup();
   }
 
+  /** Returns the latest browser measurement without requiring continuous Blazor synchronization. */
+  export function getOverflowState(id: string): OverflowChangeDetail {
+    const host = getOverflowPopup(id);
+    if (!host?.isConnected) {
+      throw new Error(`The overflow popup '${id}' is not connected.`);
+    }
+    return host.getOverflowState();
+  }
+
   function getOverflowPopup(id: string): OverflowPopup | undefined {
     const element = document.getElementById(id);
     return element instanceof OverflowPopup ? element : undefined;
@@ -59,7 +69,9 @@ export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
 
   /** Custom element that lists the items hidden by `OverflowController` in a popup. */
   class OverflowPopup extends HTMLElement {
-    static readonly observedAttributes = ['orientation', 'selector', 'pre-overflow-count', 'trigger-label'];
+    static readonly observedAttributes = [
+      'orientation', 'selector', 'pre-overflow-count', 'trigger-label', 'overflow-sync',
+    ];
 
     private controller?: OverflowController;
     private hoverCloseTimeout?: number;
@@ -115,6 +127,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
         get reservedElement() { return host.trigger ?? undefined; },
         setOverflowActive: (active) => { triggerSlot.hidden = !active; },
         onLayoutChanged: (detail, hiddenItems) => this.updatePresentation(detail.overflowCount, hiddenItems),
+        shouldNotifyBlazor: () => this.getAttribute('overflow-sync') !== 'false',
       });
       this.controller.connect();
     }
@@ -134,6 +147,17 @@ export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
     /** Requests a new layout after an observed attribute changes. */
     attributeChangedCallback(): void {
       this.controller?.requestRefresh();
+    }
+
+    /** Returns the latest measured state when the developer explicitly refreshes a context. */
+    getOverflowState(): OverflowChangeDetail {
+      if (!this.controller) {
+        throw new Error(`The overflow popup '${this.id}' has no active controller.`);
+      }
+      if (this.overflowCount === undefined) {
+        this.controller.refresh();
+      }
+      return this.controller.getOverflowState();
     }
 
     /**
