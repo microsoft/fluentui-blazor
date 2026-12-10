@@ -105,6 +105,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
       const host = this;
       const shadow = this.shadowRoot!;
       const triggerSlot = shadow.querySelector<HTMLSlotElement>('slot[name="trigger"]')!;
+      this.trigger?.setAttribute('aria-expanded', String(this.popup?.matches(':popover-open') ?? false));
 
       // The `toggle` event of the popover does not bubble: listen during the capture phase.
       this.addEventListener('toggle', this.handlePopupToggle, { capture: true });
@@ -172,7 +173,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.OverflowPopup {
 
       const opened = popup.matches(':popover-open');
       const open = force ?? !opened;
-      if (open === opened || (open && !this.overflowCount)) {
+      if (open === opened || (open && (this.overflowCount ?? this.getOverflowState().overflowCount) === 0)) {
         return;
       }
 

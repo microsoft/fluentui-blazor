@@ -20,6 +20,64 @@ public class FluentOverflowTests : FluentPlaywrightBaseTest
     }
 
     [Theory]
+    [InlineData("showPopup", 140, true)]
+    [InlineData("togglePopup", 140, true)]
+    [InlineData("showPopup", 400, false)]
+    [InlineData("togglePopup", 400, false)]
+    public async Task FluentOverflowPopup_OpeningBeforeInitialLayout_RespectsOverflow(string method, int width, bool shouldOpen)
+    {
+        var page = await WaitOpenPageAsync("/overflow/scheduling", openDevTools: false, openHeadlessBrowser: true);
+
+        var opened = await page.EvaluateAsync<bool>("""
+            ({ method, width }) => {
+                const host = document.createElement('fluent-overflow-popup');
+                host.id = 'initial-popup';
+                host.className = 'fluent-overflow-popup';
+                host.style.width = `${width}px`;
+                host.innerHTML = `
+                    <span style="width:80px;flex:none">First</span>
+                    <span style="width:80px;flex:none">Second</span>
+                    <button slot="trigger" popovertarget="initial-popup-menu" aria-expanded="false">
+                        <span target="count"></span>
+                    </button>
+                    <div id="initial-popup-menu" slot="menu" popover><ul target="content"></ul></div>`;
+                document.body.append(host);
+                Microsoft.FluentUI.Blazor.Components.OverflowPopup[method](host.id);
+                return host.querySelector('[popover]').matches(':popover-open');
+            }
+            """, new { method, width });
+
+        Assert.Equal(shouldOpen, opened);
+        await Assertions.Expect(page.Locator("#initial-popup > [slot='trigger']"))
+            .ToHaveAttributeAsync("aria-expanded", shouldOpen ? "true" : "false");
+    }
+
+    [Fact]
+    public async Task FluentOverflowPopup_ReconnectedAfterClosing_UpdatesExpandedState()
+    {
+        var page = await WaitOpenPageAsync("/overflow/popup-scrolling", openDevTools: false, openHeadlessBrowser: true);
+        var host = page.Locator("#scroll-overflow-popup");
+        var trigger = host.Locator("[slot='trigger']");
+        var popup = host.Locator("[popover]");
+        await Assertions.Expect(trigger).ToHaveAttributeAsync("aria-label", new Regex("^[1-9]"));
+        await trigger.ClickAsync();
+        await Assertions.Expect(trigger).ToHaveAttributeAsync("aria-expanded", "true");
+
+        await host.EvaluateAsync("""
+            async host => {
+                const parent = host.parentNode;
+                const nextSibling = host.nextSibling;
+                host.remove();
+                await new Promise(resolve => setTimeout(resolve, 30));
+                parent.insertBefore(host, nextSibling);
+            }
+            """);
+
+        Assert.False(await popup.EvaluateAsync<bool>("popup => popup.matches(':popover-open')"));
+        await Assertions.Expect(trigger).ToHaveAttributeAsync("aria-expanded", "false");
+    }
+
+    [Theory]
     [InlineData(false, 5)]
     [InlineData(true, 4)]
     public async Task FluentOverflowPopup_ManyInstances_BatchesPageLayouts(bool vertical, int hiddenCount)

@@ -311,6 +311,9 @@ The popup relies on the native [Popover API](https://developer.mozilla.org/docs/
 the trigger is a `<button popovertarget>` and the popup a `[popover]` element. Opening and closing
 (click, **Enter**, **Space**, **Escape**, click outside) are handled by the browser, so no script is required for these interactions.
 
+Imperative `showPopup(id)` and `togglePopup(id)` calls measure overflow synchronously if the initial layout is still pending.
+The popup remains closed when no item overflows.
+
 ```html
 <fluent-overflow-popup id="actions" class="fluent-overflow-popup" role="group" trigger-label="{0} hidden items">
 	<button>New</button>
@@ -353,4 +356,5 @@ The `role="list"` attribute is kept on the `<ul>`: without it, WebKit (VoiceOver
 
 The `fluent-overflow-popup` class applies the default styles of the library bundle (popup positioned below the trigger with CSS anchor positioning).
 When the popup opens or closes, the trigger's `aria-expanded` attribute is updated.
+Reconnecting the element also synchronizes this attribute with the native popover state.
 The DOM is only updated when a value changes. The component emits the same `overflowchange` and `fluentoverflowchange` events as `fluent-overflow`.
