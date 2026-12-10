@@ -43,6 +43,7 @@ Add direct children. By default, every direct child participates in overflow cal
 | `overflowDirection` | `overflow-direction` | `'start' \| 'end'` | `'end'` | Side of the managed DOM order from which eligible items are hidden. The component positions its trigger at the corresponding logical CSS side in LTR and RTL layouts. |
 | `orientation` | `orientation` | `'horizontal' \| 'vertical'` | `'horizontal'` | Main axis used for layout and measurement. |
 | `maxOverflowItems` | `max-overflow-items` | `number` | Unlimited | Maximum number of entries rendered in menu content and returned in each event list. Positive fractional values are floored; non-positive, invalid, and non-finite values remove the limit. |
+| `preOverflowCount` (read-only) | `pre-overflow-count` | `number` | `0` | Number of items omitted from the DOM but counted as overflow. Positive values are floored; non-positive, invalid, and non-finite values resolve to `0`. |
 | `threshold` | `threshold` | `number` | `0` | Space in pixels reserved before overflow begins. Zero, negative, and non-finite values resolve to `0`. |
 | `selector` | `selector` | `string` | `''` | CSS selector that limits managed direct children. An empty selector manages every direct child. |
 | `visibleOnLoad` | `visible-on-load` | `boolean` | `true` | When set to `false`, hides the component with `visibility: hidden` until its first layout completes, preventing unmeasured items from flashing. |
@@ -240,6 +241,8 @@ remain unlimited.
 | `querySelector` | Yes | Filters candidate layout children with `Element.matches`; an empty selector manages all candidates. |
 | `threshold` | Yes | Reserves non-negative finite space before overflow. |
 | `maxRenderedItems` | Yes | Limits public `items` arrays; non-positive and non-finite values are unlimited. |
+| `preOverflowCount` | No | Defaults to `0`. Counts items omitted from the DOM as overflow and reserves trigger space even when all rendered items fit. |
+| `batchLayout` | No | Defaults to `false`. Groups layout reads and writes across opted-in controllers in page-wide batches. Enabled by `fluent-overflow-popup`; `fluent-overflow` retains per-instance scheduling. |
 | `visibleOnLoad` | No | Defaults to `true`. When `false`, the controller hides the host with `visibility: hidden` until the first layout completes, then restores its previous inline visibility. |
 | `pinnedItemIdAttribute` | No | Names a host attribute whose current value is the ID of an item that must remain visible. |
 | `orientation` | No | Uses the host's `orientation="vertical"` attribute when omitted; otherwise horizontal. |
@@ -251,6 +254,7 @@ remain unlimited.
 | `setOverflowActive` | No | Called while calculating and after layout so presentation can be enabled only when items overflow. |
 | `onLayoutChanged` | No | Called after every completed calculation with the event detail and hidden elements, even when event detail is unchanged. |
 | `onVisibilityChanged` | No | Called only when controller-owned visibility changes, and on disconnect when such visibility is restored. |
+| `shouldNotifyBlazor` | No | Callback that defaults to `true` when omitted. Controls `fluentoverflowchange` notifications without suppressing `overflowchange`. |
 
 The controller exposes `connect()`, `requestRefresh()`, `refresh()`,
 `disconnect()`, `getManagedItems()`, `getHiddenItems()`, and
@@ -302,20 +306,30 @@ Direct children can be added, removed, resized, or changed at runtime. `Mutation
 `fluent-overflow-popup` uses the same layout, Shadow DOM template, and `OverflowController` as `fluent-overflow`,
 but lists the hidden items in a popup that the user opens or closes by clicking the trigger, instead of a tooltip.
 
+## Interaction
+
 With `trigger-mode="mouseover"`, hovering over the trigger opens the popup. It stays open when
 the pointer leaves the trigger, allowing the user to cross the gap and interact with its content.
-Leaving the popup closes it. Escape, clicking outside, and clicking or activating the trigger
-with the keyboard remain available in both trigger modes.
+After the pointer leaves both the trigger and the popup, a 200 ms delay closes it unless the popup
+contains the keyboard focus. Escape, clicking outside, and clicking or activating the trigger
+with the keyboard remain available in both `click` and `mouseover` modes.
 
 The popup relies on the native [Popover API](https://developer.mozilla.org/docs/Web/API/Popover_API):
 the trigger is a `<button popovertarget>` and the popup a `[popover]` element. Opening and closing
-(click, **Enter**, **Space**, **Escape**, click outside) are handled by the browser, so no script is required for these interactions.
+(click, **Enter**, **Space**, **Escape**, click outside) are handled by the browser.
+The component's JavaScript is still required for overflow measurement, presentation updates, and announcements.
 
-Imperative `showPopup(id)` and `togglePopup(id)` calls measure overflow synchronously if the initial layout is still pending.
-The popup remains closed when no item overflows.
+With `trigger-mode="manual"`, the interactive Blazor wrapper cancels the trigger's default click
+and lets application code decide whether to open the popup. The custom element does not cancel
+native activation by itself: in static SSR, before Blazor becomes interactive, or in standalone HTML
+without an equivalent `preventDefault()`, the button still toggles the popup as in `click` mode.
+Escape and outside-click dismissal remain native behaviors.
+
+## Usage
 
 ```html
-<fluent-overflow-popup id="actions" class="fluent-overflow-popup" role="group" trigger-label="{0} hidden items">
+<fluent-overflow-popup id="actions" class="fluent-overflow-popup" role="group"
+                      trigger-label="{0} hidden items" status-label="{0} hidden items">
 	<button>New</button>
 	<button>Open</button>
 	<button>Save</button>
@@ -328,16 +342,63 @@ The popup remains closed when no item overflows.
 		<ul role="list" target="content" aria-labelledby="actions-more"></ul>
 	</div>
 </fluent-overflow-popup>
+<div overflow-status class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
 ```
+
+As with `fluent-overflow`, constrain the available width, or height in vertical mode, for items to overflow.
+Keep the empty live region immediately after the host so the component can announce changes.
+
+## Attributes
 
 | Attribute | Description |
 | --- | --- |
 | `orientation` | `horizontal` (default) or `vertical`. |
+| `trigger-mode` | `click` (default), `mouseover`, or `manual`. Manual click cancellation requires interactive Blazor or an equivalent application handler, as described above. |
 | `selector` | CSS selector that limits managed direct children. |
-| `visible-on-load` | When `false`, hides the component until its first layout completes. |
-| `pre-overflow-count` | Number of hidden items that are not rendered in the DOM. They are added to the hidden count. |
+| `visible-on-load` | Defaults to `true`. When `false`, hides the component until its first layout completes. |
+| `overflow-sync` | Defaults to `true`. Set to `false` to disable automatic `fluentoverflowchange` notifications to Blazor; layout, presentation, and `overflowchange` remain active. |
+| `pre-overflow-count` | Defaults to `0`. Number of hidden items that are not rendered in the DOM. They are added to the hidden count but not to the measured `items` payload. |
 | `trigger-label` | Accessible name of the trigger. `{0}` is replaced by the hidden count. |
 | `status-label` | Message announced when the hidden count changes. `{0}` is replaced by the hidden count. |
+
+## Imperative API
+
+After the library has initialized, the functions are available under
+`Microsoft.FluentUI.Blazor.Components.OverflowPopup`:
+
+```ts
+const popupApi = Microsoft.FluentUI.Blazor.Components.OverflowPopup;
+
+popupApi.showPopup('actions');
+const state = popupApi.getOverflowState('actions');
+popupApi.hidePopup('actions');
+```
+
+| Function | Description |
+| --- | --- |
+| `showPopup(id)` | Opens the popup when items overflow. Does nothing if it is already open. |
+| `hidePopup(id)` | Closes the popup. Does nothing if it is already closed. |
+| `togglePopup(id)` | Opens a closed popup when items overflow, or closes an open popup. |
+| `getOverflowState(id)` | Returns the latest completed measurement as `OverflowChangeDetail`. Measures synchronously if no initial measurement is available; otherwise returns the cached measured state. Throws if the ID does not identify a connected overflow popup. |
+
+Opening through `showPopup(id)` or `togglePopup(id)` measures overflow synchronously if the initial
+layout is still pending. The popup remains closed when no item overflows.
+The three opening/closing functions ignore missing IDs or elements of another type.
+
+## Events
+
+All three events below bubble through the composed tree:
+
+| Event | Detail and behavior |
+| --- | --- |
+| `overflowchange` | Carries `OverflowChangeDetail` (`{ items, overflowCount }`) when the serialized measured state changes, including the first measurement. Remains active with `overflow-sync="false"`. |
+| `fluentoverflowchange` | Carries the same state for automatic Blazor synchronization. Suppressed with `overflow-sync="false"`. Re-enabling synchronization sends the current state on the next layout, even if it has not changed. |
+| `fluentpopovertoggle` | Carries `{ oldState, newState }`, with states `open` or `closed`, when the native popover opens or closes. Independent of `overflow-sync`. |
+
+Unlike the legacy `fluentoverflowtoggle` event, `fluentpopovertoggle` does not carry
+`OverflowToggleDetail` or its `opened` and item-count fields.
+
+## Presentation and accessibility
 
 After each layout, the component:
 
@@ -349,7 +410,8 @@ After each layout, the component:
 - closes the popup when no item is hidden.
 
 The announcements are written in the `[overflow-status]` live region that immediately follows the element
-(e.g. `<div overflow-status role="status" aria-live="polite" aria-atomic="true"></div>`).
+(as shown in the usage example). Keep its initial content empty and leave its text updates to JavaScript.
+Hidden-count announcements require `status-label`.
 Unless `trigger-mode="mouseover"`, opening the popup also announces the items of the `[target="content"]` list.
 
 The `role="list"` attribute is kept on the `<ul>`: without it, WebKit (VoiceOver) does not expose a list styled with `list-style: none`.
@@ -357,4 +419,4 @@ The `role="list"` attribute is kept on the `<ul>`: without it, WebKit (VoiceOver
 The `fluent-overflow-popup` class applies the default styles of the library bundle (popup positioned below the trigger with CSS anchor positioning).
 When the popup opens or closes, the trigger's `aria-expanded` attribute is updated.
 Reconnecting the element also synchronizes this attribute with the native popover state.
-The DOM is only updated when a value changes. The component emits the same `overflowchange` and `fluentoverflowchange` events as `fluent-overflow`.
+Count, label, and generated item content are updated only when their values change.
