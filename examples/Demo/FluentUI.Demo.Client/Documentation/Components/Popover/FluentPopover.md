@@ -10,7 +10,9 @@ The **FluentPopover** component is used to displays content on top of other cont
 
 The **FluentPopover** is displayed below the target element by default, except when there is not enough space below the target element,
 in which case it will be displayed above the target element.
-Similarly, if there is insufficient space on the right, the **FluentPopover** will be displayed to the left of the target.
+Horizontally, the **FluentPopover** aligns with the target's start edge (left in LTR, right in RTL).
+If it does not fit, it uses the opposite edge when possible; otherwise, it is constrained to the viewport.
+The horizontal offset is included when checking whether each alignment fits.
 
 To display the **FluentPopover** component, you need to set the `Open` parameter to `true`.
 This parameter is bindable, so you can control the visibility of the **FluentPopover** from your code.
@@ -44,10 +46,6 @@ But keep in mind that nesting popovers can lead to a confusing user experience i
  - Don't use Popovers to display too much content, consider if that content should be on the main page.
 
 {{ FluentPopoverNested }}
-
-## Limitations
-
-⚠️ The **FluentPopover** component does not yet support the `RTL` (Right-To-Left) layout.
 
 ## API FluentDivider
 
