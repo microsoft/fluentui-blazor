@@ -1,83 +1,94 @@
 # Integration tests using Playwright for .NET
 
-⚠️ THESE TESTS ARE DISABLED FOR NOW
-
-⚠️  NEED TO BE ADAPTED TO THE XUNIT.V3
+These tests use xUnit v3 and Microsoft.Testing.Platform, like the other test
+projects in the solution. The GitHub integration-test steps remain disabled
+until `INTEGRATION_TEST` is configured in the workflow; this change does not
+enable them or remove existing test skips.
 
 ## Running the tests
 
-First, make sure you have the Playwright for .NET package installed. If you don't, follow the instructions in the next section.
-
-- Build the **InegrationTests** project to generate the test assembly in the Debug folder: `dotnet build`.
-- Next, install the **Playwright browsers**, running the `playwright.ps1` script.
+Run these commands from the repository root with .NET SDK 10 or later:
 
 ```powershell
-dotnet build
-# Note: Update net9.0 to match NetVersion in Directory.Build.props (net8.0, net9.0, or net10.0)
-./bin/Debug/net9.0/playwright.ps1 install
+dotnet build tests\Integration\Components.IntegrationTests.csproj
+.\tests\Integration\bin\Debug\net10.0\playwright.ps1 install chromium webkit
+dotnet test --project tests\Integration\Components.IntegrationTests.csproj --no-build
 ```
 
-> **Note**: `dotnet build` needs to be run from the `Integration` folder.
+Replace `net10.0` if `ExampleNetVersion` in `Directory.Build.props` changes.
+On Linux build agents, add `--with-deps` to the Playwright install command.
 
-More details on https://playwright.dev/dotnet/docs/intro
+Run selected tests or produce a TRX report:
 
-## Web Server for testing
+```powershell
+dotnet test --project tests\Integration\Components.IntegrationTests.csproj --no-build --filter-class "*FluentListboxTests"
+dotnet test --project tests\Integration\Components.IntegrationTests.csproj --no-build --report-trx --results-directory .\TestResults
+```
 
-The tests are running against a local web server.
-This server is automatically started and stopped by the tests (see `StartServerFixture.cs`).
+## Server, browsers and isolation
 
-The server is started to listen on `http://localhost:5050`.
+An assembly fixture starts one in-process Blazor server on an available loopback
+port. Startup is awaited before any test runs; no external server process or
+fixed port is required.
 
-To start the server automatically, you need to include the test in a specific collection of tests:
+The fixture lazily launches one **headless** browser per requested engine.
+Concurrent requests for the same engine reuse the same browser. Chromium is the
+default; the dialog tests also exercise WebKit.
+
+Every test owns its browser contexts. `WaitOpenPageAsync` opens a fresh context
+and waits for the layout's `interactive-ready` marker, which is rendered only
+after Blazor becomes interactive. Contexts are closed asynchronously when the
+test finishes, isolating pages, cookies and storage without restarting the
+shared browser. The assembly fixture closes the browsers and server at the end.
+Screenshots are stored under the test output directory's `Screenshots` folder.
+
+Tests receive the assembly fixture through constructor injection; do not put
+them all in one collection, which would serialize their execution:
+
 ```csharp
-[Collection(StartServerCollection.Name)]
-public class FluentButtonTests : FluentPlaywrightBaseTest
+public class FluentExampleTests : FluentPlaywrightBaseTest
 {
-    public FluentButtonTests(ITestOutputHelper output, StartServerFixture server)
+    public FluentExampleTests(ITestOutputHelper output, StartServerFixture server)
         : base(output, server)
     {
     }
 
     [Fact]
-    public async Task FluentButton_IncrementCounter()
+    public async Task FluentExample_Click_UpdatesCounter()
     {
-        // Arrange
-        var page = await WaitOpenPageAsync($"/button/default", openDevTools: false);
+        var page = await WaitOpenPageAsync("/button/default");
 
-        // Act
-        await page.ClickAsync("fluent-button");
+        await page.Locator("fluent-button").ClickAsync();
 
-        // Assert
-        await Assertions.Expect(page.GetByTestId("current-value"))
-                        .ToContainTextAsync("1");
+        await Assertions.Expect(page.GetByTestId("current-value")).ToHaveTextAsync("1");
     }
 }
 ```
 
-```razor
-@page "/button/default"
+## Parallelism
 
-<div>
-    Current count: <span data-testid="current-value">@Value</span>
-</div>
-<FluentButton Appearance="ButtonAppearance.Primary" OnClick="@Increment">Increment</FluentButton>
+`xunit.runner.json` enables parallel test classes with the conservative
+scheduler and half the available CPU threads (`0.5x`, at least one).
+Tests within a class remain sequential. This avoids starting all asynchronous
+browser tests at once on smaller CI agents.
 
-@code
-{
-    private int Value = 0;
-    private void Increment() => Value++;
-}
+Override the limit for an agent with different CPU or memory constraints:
+
+```powershell
+dotnet test --project tests\Integration\Components.IntegrationTests.csproj --no-build --max-threads 2
 ```
 
-> ⚠️ **Notes:**
->
-> If you interrupt a test abruptly (for example, by pressing the Stop button on the Test Explorer)
-> it is possible that the `StartServerFixture.DisposeAsync` procedure will not be called.
-> In this case, the **web server remains running**.
-> This can block the next compilation of the code.
-> ```
-> Could not copy "...\apphost.exe" to "bin\Debug\Microsoft.FluentUI.AspNetCore.Components.IntegrationTests.exe".
-> Exceeded retry count of 10. Failed.
-> The file is locked by: "Microsoft.FluentUI.AspNetCore.Components.IntegrationTests"
-> ```
-> You can kill it manually using the Task Manager (filtering on ‘IntegrationTests’).
+## Synchronization
+
+Use Playwright's retrying assertions for expected text, attributes, visibility
+and popover state, or `WaitForFunctionAsync` for computed geometry. Do not wait
+for a console message, use fixed sleeps to synchronize a test, or use
+`NetworkIdle` with the persistent Blazor connection.
+
+When dispatching synthetic listbox interactions directly from JavaScript, await
+the existing `ListBoxContainer.ensureReady` promise first. Blazor interactivity
+alone does not guarantee completion of a child component's asynchronous JS interop.
+
+The listbox example deliberately simulates a slow callback with a delay.
+Its `pending-change-count` output allows the test to await completion rather
+than sleeping for a guessed duration.

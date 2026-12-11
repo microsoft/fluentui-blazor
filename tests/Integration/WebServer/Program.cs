@@ -9,9 +9,12 @@ using Microsoft.Extensions.Hosting;
 namespace Microsoft.FluentUI.AspNetCore.Components.IntegrationTests.WebServer;
 public class Program
 {
-    public static void Main(string[] args)
+    public static WebApplication CreateApplication(string contentRoot)
     {
-        var builder = WebApplication.CreateBuilder(args);
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            ContentRootPath = contentRoot
+        });
 
         // Add services to the container.
         builder.Services.AddRazorComponents()
@@ -37,6 +40,6 @@ public class Program
         app.MapRazorComponents<App>()
            .AddInteractiveServerRenderMode();
 
-        app.Run();
+        return app;
     }
 }

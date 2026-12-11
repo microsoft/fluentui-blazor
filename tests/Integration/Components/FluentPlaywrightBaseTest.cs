@@ -5,16 +5,14 @@
 using Microsoft.FluentUI.AspNetCore.Components.IntegrationTests.WebServer;
 using Microsoft.Playwright;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.FluentUI.AspNetCore.Components.IntegrationTests.Components;
 
 #pragma warning disable CS0612 // Type or member is obsolete
 
-public abstract class FluentPlaywrightBaseTest : IAsyncDisposable, IDisposable
+public abstract class FluentPlaywrightBaseTest : IAsyncDisposable
 {
-    private IPlaywright? _playwright;
-    private IBrowser? _browser;
+    private readonly List<IBrowserContext> _contexts = [];
 
     /// <summary>
     /// Constructor for the FluentPlaywrightBaseTest
@@ -37,42 +35,28 @@ public abstract class FluentPlaywrightBaseTest : IAsyncDisposable, IDisposable
     /// </summary>
     protected virtual StartServerFixture Server { get; set; }
 
-    public async Task<IPage> WaitOpenPageAsync(string url, bool? openDevTools = null, bool? openHeadlessBrowser = null)
+    public async Task<IPage> WaitOpenPageAsync(
+        string url,
+        string browserName = "chromium",
+        BrowserNewContextOptions? contextOptions = null)
     {
-        _playwright = await Playwright.Playwright.CreateAsync();
-        _browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions()
-        {
-            // Devtools = openDevTools,
-            Headless = openHeadlessBrowser
-        });
+        var browser = await Server.GetBrowserAsync(browserName);
+        var context = await browser.NewContextAsync(contextOptions);
+        _contexts.Add(context);
 
-        var page = await _browser.NewPageAsync();
+        var page = await context.NewPageAsync();
         page.Console += (_, msg) => Trace.WriteLine(msg.Text);
 
         await page.GotoAsync($"{Server.BaseUrl}{url}");
-        await page.WaitForConsoleMessageAsync(new PageWaitForConsoleMessageOptions()
-        {
-            Predicate = msg => msg.Text.Contains("WebSocket connected"),
-            Timeout = 2000
-        });
-        await Task.Delay(100);  // Wait for page to render
+        await Assertions.Expect(page.GetByTestId("interactive-ready")).ToHaveCountAsync(1);
 
         return page;
     }
 
-    public void Dispose()
-    {
-        Task.Run(async () => await DisposeAsync());
-    }
-
     public async ValueTask DisposeAsync()
     {
-        if (_browser != null)
-        {
-            await _browser.CloseAsync();
-        }
-
-        _playwright?.Dispose();
+        await Task.WhenAll(_contexts.Select(context => context.CloseAsync()));
+        _contexts.Clear();
     }
 }
 

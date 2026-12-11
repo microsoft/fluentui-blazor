@@ -12,7 +12,6 @@
          - .github\workflows\build-core-lib.yml
          - examples\Tools\FluentUI.Demo.DocApiGen\Properties\launchSettings.json
          - examples\Tools\FluentUI.Demo.DocApiGen.IntegrationTests\FluentUIComponentsIntegrationTests.cs
-         - tests\Integration\WebServer\StartServerFixture.cs
     -->
     <ExampleNetVersion>net10.0</ExampleNetVersion>
 
