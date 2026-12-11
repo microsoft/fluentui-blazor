@@ -1,9 +1,14 @@
 # Integration tests using Playwright for .NET
 
 These tests use xUnit v3 and Microsoft.Testing.Platform, like the other test
-projects in the solution. The GitHub integration-test steps remain disabled
-until `INTEGRATION_TEST` is configured in the workflow; this change does not
-enable them or remove existing test skips.
+projects in the solution. The GitHub **Build and Test Core Lib** workflow builds
+and runs them in Release on Ubuntu, installing Chromium, WebKit and their system
+dependencies. Test results are published as an **Integration Tests** check; failed
+runs also upload TRX reports and any screenshots as **IntegrationTestFailureDetails**.
+Existing test skips remain unchanged.
+
+The workflow resolves the Release output directory through MSBuild, so it follows
+`ExampleNetVersion` without duplicating the target framework in its paths.
 
 ## Running the tests
 
