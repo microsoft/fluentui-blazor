@@ -37,22 +37,36 @@ export const formatLocaleNumber = (value: number, locale: string | undefined): s
 
 const formatLocaleCache = new Map<string, ReturnType<typeof formatLocale>>();
 
-const getD3FormatLocale = (culture: string, value: number): ReturnType<typeof formatLocale> | undefined => {
+const getLocaleGrouping = (culture: string): number[] => {
   try {
     const integerFormat = createNumberFormat(culture, { useGrouping: true });
-    const sampleParts = integerFormat.formatToParts(123456789.5);
-    const decimal = sampleParts.find(part => part.type === 'decimal')?.value ?? '.';
-    const thousands = sampleParts.find(part => part.type === 'group')?.value ?? ',';
-    const minus = sampleParts.find(part => part.type === 'minusSign')?.value;
-
-    const valueParts = integerFormat.formatToParts(Math.abs(value));
-    const integerPartWidths = valueParts
+    const sampleParts = integerFormat.formatToParts(123456789);
+    const widths = sampleParts
       .filter(part => part.type === 'integer')
       .map(part => part.value.length)
       .reverse();
 
-    const grouping = integerPartWidths.length > 1 ? integerPartWidths : [];
-    const cacheKey = `${culture}|${grouping.join('-')}|${decimal}|${thousands}`;
+    if (widths.length < 2) {
+      return [];
+    }
+
+    const primary = widths[0];
+    const secondary = widths.find(width => width !== primary);
+    return secondary === undefined ? [primary] : [primary, secondary];
+  } catch {
+    return [3];
+  }
+};
+
+const getD3FormatLocale = (culture: string): ReturnType<typeof formatLocale> | undefined => {
+  try {
+    const integerFormat = createNumberFormat(culture, { useGrouping: true });
+    const sampleParts = integerFormat.formatToParts(123456789);
+    const decimal = sampleParts.find(part => part.type === 'decimal')?.value ?? '.';
+    const thousands = sampleParts.find(part => part.type === 'group')?.value ?? ',';
+    const minus = sampleParts.find(part => part.type === 'minusSign')?.value;
+
+    const cacheKey = culture;
 
     if (formatLocaleCache.has(cacheKey)) {
       return formatLocaleCache.get(cacheKey);
@@ -61,7 +75,7 @@ const getD3FormatLocale = (culture: string, value: number): ReturnType<typeof fo
     const locale = formatLocale({
       decimal,
       thousands,
-      grouping,
+      grouping: [],
       numerals: Array.from({ length: 10 }, (_, digit) =>
         integerFormat.formatToParts(digit)
           .filter(part => part.type === 'integer')
@@ -90,6 +104,78 @@ export const formatCompactAxisNumber = (value: number, culture: string | undefin
   }).format(value);
 };
 
+const groupLocaleInteger = (
+  integer: string,
+  grouping: number[],
+  thousands: string,
+): string => {
+  if (grouping.length === 0 || integer.length <= grouping[0]) {
+    return integer;
+  }
+
+  const groups: string[] = [];
+  let remaining = integer;
+  let groupIndex = 0;
+
+  while (remaining.length > grouping[groupIndex]) {
+    const width = grouping[groupIndex];
+    groups.unshift(remaining.slice(-width));
+    remaining = remaining.slice(0, -width);
+    groupIndex = Math.min(groupIndex + 1, grouping.length - 1);
+  }
+
+  groups.unshift(remaining);
+  return groups.join(thousands);
+};
+
+const formatWithLocaleSpecifier = (
+  value: number,
+  specifier: string,
+  culture: string | undefined,
+): string | undefined => {
+  try {
+    const hasGrouping = specifier.includes(',');
+    const ungroupedSpecifier = specifier.replaceAll(',', '');
+    const locale = culture ? getD3FormatLocale(culture) : undefined;
+    const formatted = (locale?.format(ungroupedSpecifier) ?? format(ungroupedSpecifier))(value);
+
+    if (!hasGrouping || !culture) {
+      return formatted;
+    }
+
+    const integerFormat = createNumberFormat(culture, { useGrouping: true });
+    const thousands = integerFormat.formatToParts(123456789)
+      .find(part => part.type === 'group')?.value ?? ',';
+    const decimal = integerFormat.formatToParts(123456789.5)
+      .find(part => part.type === 'decimal')?.value ?? '.';
+
+    const sign = formatted.startsWith('-')
+      ? '-'
+      : formatted.startsWith('−')
+        ? '−'
+        : '';
+    const unsigned = sign ? formatted.slice(1) : formatted;
+    const unsignedDecimalIndex = unsigned.indexOf(decimal);
+    const unsignedIntegerEnd = unsignedDecimalIndex >= 0 ? unsignedDecimalIndex : unsigned.length;
+    const integer = unsigned.slice(0, unsignedIntegerEnd);
+
+    const numerals = Array.from({ length: 10 }, (_, digit) =>
+      integerFormat.formatToParts(digit)
+        .filter(part => part.type === 'integer')
+        .map(part => part.value)
+        .join(''),
+    );
+    if (!Array.from(integer).every(digit => numerals.includes(digit))) {
+      return formatted;
+    }
+
+    const grouped = groupLocaleInteger(integer, getLocaleGrouping(culture), thousands);
+    return sign + grouped + unsigned.slice(unsignedIntegerEnd);
+  } catch {
+    return undefined;
+  }
+};
+
 export type AxisNumberFallback = 'browser-locale' | 'd3-si';
 
 /** Formats a point label or tooltip value using locale-standard precision. */
@@ -99,15 +185,9 @@ export const formatPointNumber = (
   culture: string | undefined,
 ): string => {
   if (specifier) {
-    try {
-      const formatter = culture
-        ? getD3FormatLocale(culture, value)?.format(specifier)
-        : format(specifier);
-      if (formatter) {
-        return formatter(value);
-      }
-    } catch {
-      // Fall back to standard locale formatting below.
+    const formatted = formatWithLocaleSpecifier(value, specifier, culture);
+    if (formatted !== undefined) {
+      return formatted;
     }
   }
 
@@ -122,15 +202,9 @@ export const formatAxisNumber = (
   fallback: AxisNumberFallback = 'browser-locale',
 ): string => {
   if (specifier) {
-    try {
-      const formatter = culture
-        ? getD3FormatLocale(culture, value)?.format(specifier)
-        : format(specifier);
-      if (formatter) {
-        return formatter(value);
-      }
-    } catch {
-      // Fall back to locale formatting below.
+    const formatted = formatWithLocaleSpecifier(value, specifier, culture);
+    if (formatted !== undefined) {
+      return formatted;
     }
   }
 
