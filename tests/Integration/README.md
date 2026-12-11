@@ -30,6 +30,43 @@ dotnet test --project tests\Integration\Components.IntegrationTests.csproj --no-
 dotnet test --project tests\Integration\Components.IntegrationTests.csproj --no-build --report-trx --results-directory .\TestResults
 ```
 
+## Local TypeScript coverage
+
+From the repository root, run:
+
+```powershell
+.\tests\_StartTypeScriptCodeCoverage.ps1
+.\tests\_StartTypeScriptCodeCoverage.ps1 -NoOpen -FilterClass '*FluentListboxTests','*FluentDonutChartTests'
+```
+
+Requires .NET SDK 10+, Node.js 22.18+ and the Playwright browsers installed as
+described above. The script installs its isolated npm reporting dependencies on
+first use. It builds in Debug, enabling TypeScript source maps and embedded source
+content through MSBuild properties without changing the normal build settings.
+The reporting adapter and its npm dependencies live in
+`tests\Integration\TypeScriptCoverage`. PowerShell orchestrates the workflow;
+`report.mjs` uses Monocart's Node.js API to map V8 coverage back to TypeScript,
+merge the collected data and include untested files.
+
+Coverage is collected only for Chromium, before navigation and until test
+cleanup. WebKit tests still run normally, without V8 collection. The optional
+`FLUENTUI_TS_COVERAGE_DIRECTORY` environment variable enables collection; the script
+restores its previous value when finished. No individual test needs modification.
+
+Each run writes to a new `tests\TestResults\TypeScript\<run>` directory, preventing
+stale data from affecting the result. Its `Report` directory contains an
+interactive `index.html`, `coverage-report.json`, Cobertura XML and `lcov.info`.
+Source maps are resolved from the local build, so reporting works after the test
+server stops. Dependencies, generated `BuildConstants.ts`, declaration files and
+type-only modules are excluded. All other executable TypeScript files under
+`src\Core.Scripts`, `src\Core`, `src\Charts.Scripts` and `src\Charts` are included,
+with untested files at 0%. Filtered runs therefore show partial coverage of the
+entire source inventory, not just the loaded scripts.
+
+Available coverage is reported even when tests fail, but the script still fails.
+Missing coverage or source maps also fail explicitly. This workflow does not
+change the YAML, the .NET coverage report or its coverage threshold.
+
 ## Server, browsers and isolation
 
 An assembly fixture starts one in-process Blazor server on an available loopback

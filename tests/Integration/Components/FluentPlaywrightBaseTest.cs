@@ -13,6 +13,7 @@ namespace Microsoft.FluentUI.AspNetCore.Components.IntegrationTests.Components;
 public abstract class FluentPlaywrightBaseTest : IAsyncDisposable
 {
     private readonly List<IBrowserContext> _contexts = [];
+    private readonly List<JavaScriptCoverageCollector> _coverageCollectors = [];
 
     /// <summary>
     /// Constructor for the FluentPlaywrightBaseTest
@@ -49,6 +50,12 @@ public abstract class FluentPlaywrightBaseTest : IAsyncDisposable
         page.Console += (_, message) => log($"Browser [{message.Type}]: {message.Text}");
         page.PageError += (_, error) => log($"Browser [pageerror]: {error}");
 
+        var coverageDirectory = Environment.GetEnvironmentVariable("FLUENTUI_TS_COVERAGE_DIRECTORY");
+        if (browserName == "chromium" && !string.IsNullOrWhiteSpace(coverageDirectory))
+        {
+            _coverageCollectors.Add(await JavaScriptCoverageCollector.StartAsync(page, coverageDirectory));
+        }
+
         await page.GotoAsync($"{Server.BaseUrl}{url}");
         await Assertions.Expect(page.GetByTestId("interactive-ready")).ToHaveCountAsync(1);
 
@@ -57,8 +64,16 @@ public abstract class FluentPlaywrightBaseTest : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        await Task.WhenAll(_contexts.Select(context => context.CloseAsync()));
-        _contexts.Clear();
+        try
+        {
+            await Task.WhenAll(_coverageCollectors.Select(collector => collector.SaveAsync()));
+        }
+        finally
+        {
+            _coverageCollectors.Clear();
+            await Task.WhenAll(_contexts.Select(context => context.CloseAsync()));
+            _contexts.Clear();
+        }
     }
 }
 
