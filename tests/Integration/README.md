@@ -138,9 +138,10 @@ and popover state, or `WaitForFunctionAsync` for computed geometry. Do not wait
 for a console message, use fixed sleeps to synchronize a test, or use
 `NetworkIdle` with the persistent Blazor connection.
 
-When dispatching synthetic listbox interactions directly from JavaScript, await
-the existing `ListBoxContainer.ensureReady` promise first. Blazor interactivity
-alone does not guarantee completion of a child component's asynchronous JS interop.
+Before interacting with a listbox through Playwright or directly from JavaScript,
+await the existing `ListBoxContainer.ensureReady` promise for that listbox first.
+Blazor interactivity alone does not guarantee completion of a child component's
+asynchronous JS interop.
 
 The listbox example deliberately simulates a slow callback with a delay.
 Its `pending-change-count` output allows the test to await completion rather

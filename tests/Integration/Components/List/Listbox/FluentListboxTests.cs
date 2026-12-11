@@ -47,6 +47,7 @@ public class FluentListboxTests : FluentPlaywrightBaseTest
     public async Task FluentListbox_MultipleSelection_PreservesClickAndKeyboardChanges()
     {
         var page = await WaitOpenPageAsync("/list/listbox/selection");
+        await page.EvaluateAsync("() => Microsoft.FluentUI.Blazor.Components.ListBoxContainer.ensureReady('multiple-colors')");
         var options = page.Locator("#multiple-colors fluent-option");
 
         await options.First.ClickAsync();
@@ -68,6 +69,7 @@ public class FluentListboxTests : FluentPlaywrightBaseTest
     public async Task FluentListbox_KeyboardSelection_RaisesOneChange(string key)
     {
         var page = await WaitOpenPageAsync("/list/listbox/selection");
+        await page.EvaluateAsync("() => Microsoft.FluentUI.Blazor.Components.ListBoxContainer.ensureReady('colors')");
         var option = page.Locator("#colors fluent-option").First;
         await option.FocusAsync();
 
