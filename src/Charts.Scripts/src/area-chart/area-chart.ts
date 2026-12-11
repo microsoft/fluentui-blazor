@@ -23,6 +23,7 @@ import {
 import {
   escapeHtml,
   formatAxisNumber,
+  formatPointNumber,
   getColorFromToken,
   getNextColor,
   getRTL,
@@ -220,7 +221,7 @@ export class AreaChart extends CartesianChartBase {
       const data = series.data.map(point => {
         const x = getNormalizedXValue(point.x);
         const defaultXLabel =
-          x instanceof Date ? formatDateValue(this, x) : formatAxisNumber(x, this.xAxisTickFormat, this.culture);
+          x instanceof Date ? formatDateValue(this, x) : formatPointNumber(x, this.xAxisTickFormat, this.culture);
         return {
           ...point,
           x,
@@ -515,7 +516,7 @@ export class AreaChart extends CartesianChartBase {
           y: point.y,
           stackedY1,
           isSecondaryY: isSecondaryByIndex[si],
-          value: point.yAxisCalloutData || formatAxisNumber(point.y, this.yAxisTickFormat, this.culture),
+          value: point.yAxisCalloutData || formatPointNumber(point.y, this.yAxisTickFormat, this.culture),
           callOutAriaLabel: point.callOutAccessibilityData?.ariaLabel,
         };
       });
@@ -691,7 +692,7 @@ export class AreaChart extends CartesianChartBase {
 
       const svgRect = svg.getBoundingClientRect();
       const anchorY = svgRect.top - hostRect.top + margins.top + topY;
-      const value = point.yAxisCalloutData || formatAxisNumber(point.y, this.yAxisTickFormat, this.culture);
+      const value = point.yAxisCalloutData || formatPointNumber(point.y, this.yAxisTickFormat, this.culture);
 
       element.setAttribute('fill', '#fff');
       element.setAttribute('stroke', series.color);
@@ -876,7 +877,7 @@ export class AreaChart extends CartesianChartBase {
         pointCircle.setAttribute('role', 'img');
         const xAxisAriaLabel = point.xAxisCalloutAccessibilityData?.ariaLabel ?? point.xLabel;
         const yAxisAriaLabel =
-          point.yAxisCalloutData || formatAxisNumber(point.y, this.yAxisTickFormat, this.culture);
+          point.yAxisCalloutData || formatPointNumber(point.y, this.yAxisTickFormat, this.culture);
         const callOutAriaLabel = point.callOutAccessibilityData?.ariaLabel;
         pointCircle.setAttribute(
           'aria-label',

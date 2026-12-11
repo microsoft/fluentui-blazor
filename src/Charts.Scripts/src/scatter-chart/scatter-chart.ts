@@ -20,6 +20,7 @@ import {
 } from '../utils/cartesian-axis-shared.js';
 import {
   formatAxisNumber,
+  formatPointNumber,
   getColorFromToken,
   getNextColor,
   jsonConverter,
@@ -208,7 +209,7 @@ export class ScatterChart extends CartesianChartBase {
             x instanceof Date
               ? formatDateValue(this, x)
               : typeof x === 'number'
-              ? formatAxisNumber(x, this.xAxisTickFormat, this.culture)
+              ? formatPointNumber(x, this.xAxisTickFormat, this.culture)
               : x,
           yLabel: String(point.y),
         };

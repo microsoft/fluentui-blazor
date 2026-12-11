@@ -32,6 +32,7 @@ import {
 import {
   escapeHtml,
   formatAxisNumber,
+  formatPointNumber,
   getColorFromToken,
   getNextColor,
   jsonConverter,
@@ -461,7 +462,7 @@ export class VerticalStackedBarChart extends VerticalBarChartBase {
           value:
             entry.yAxisCalloutData ||
             (typeof entry.data === 'number'
-              ? formatAxisNumber(entry.data, this.yAxisTickFormat, this.culture)
+              ? formatPointNumber(entry.data, this.yAxisTickFormat, this.culture)
               : entry.data),
         })),
       ...(stack.lineData ?? [])
@@ -469,7 +470,7 @@ export class VerticalStackedBarChart extends VerticalBarChartBase {
         .map(entry => ({
           legend: entry.legend,
           color: lineColorMap.get(entry.legend) ?? getNextColor(0, 10),
-          value: entry.yAxisCalloutData || formatAxisNumber(entry.y, this.yAxisTickFormat, this.culture),
+          value: entry.yAxisCalloutData || formatPointNumber(entry.y, this.yAxisTickFormat, this.culture),
         })),
     ];
 
@@ -639,7 +640,7 @@ export class VerticalStackedBarChart extends VerticalBarChartBase {
           const value =
             segment.yAxisCalloutData ||
             (typeof segment.data === 'number'
-              ? formatAxisNumber(segment.data, this.yAxisTickFormat, this.culture)
+              ? formatPointNumber(segment.data, this.yAxisTickFormat, this.culture)
               : segment.data);
           this._showBarSegmentTooltipAtY(clientY, x, 0, actualWidth, top, bottom, margins, svg, {
             legend: segment.legend,
@@ -662,7 +663,7 @@ export class VerticalStackedBarChart extends VerticalBarChartBase {
             yValue:
               segment.yAxisCalloutData ||
               (typeof segment.data === 'number'
-                ? formatAxisNumber(segment.data, this.yAxisTickFormat, this.culture)
+                ? formatPointNumber(segment.data, this.yAxisTickFormat, this.culture)
                 : segment.data),
             color,
             entries: this.isCalloutForStack
@@ -672,7 +673,7 @@ export class VerticalStackedBarChart extends VerticalBarChartBase {
                   color,
                   segment.yAxisCalloutData ||
                     (typeof segment.data === 'number'
-                      ? formatAxisNumber(segment.data, this.yAxisTickFormat, this.culture)
+                      ? formatPointNumber(segment.data, this.yAxisTickFormat, this.culture)
                       : segment.data),
                 ),
           });
@@ -786,7 +787,7 @@ export class VerticalStackedBarChart extends VerticalBarChartBase {
         this._currentTooltipDataPoint =
           this.isCalloutForStack && nearestStack ? nearestStack : { ...nearest.entry, xAxisPoint: nearest.xAxisPoint };
         const value =
-          nearest.entry.yAxisCalloutData || formatAxisNumber(nearest.entry.y, this.yAxisTickFormat, this.culture);
+          nearest.entry.yAxisCalloutData || formatPointNumber(nearest.entry.y, this.yAxisTickFormat, this.culture);
         this._showLinePointTooltipAtY(
           event.clientY,
           nearest.xCenter,
@@ -864,7 +865,7 @@ export class VerticalStackedBarChart extends VerticalBarChartBase {
           this._currentTooltipDataPoint =
             this.isCalloutForStack && pointStack ? pointStack : { ...point.entry, xAxisPoint: point.xAxisPoint };
           const value =
-            point.entry.yAxisCalloutData || formatAxisNumber(point.entry.y, this.yAxisTickFormat, this.culture);
+            point.entry.yAxisCalloutData || formatPointNumber(point.entry.y, this.yAxisTickFormat, this.culture);
           this._showLinePointTooltipAtY(clientY, cx, cy, margins, svg, {
             legend,
             xValue: formatXAxisValue(this, point.xAxisPoint),
@@ -883,7 +884,7 @@ export class VerticalStackedBarChart extends VerticalBarChartBase {
           }
           const pointStack = stacks.find(stack => String(stack.xAxisPoint) === String(point.xAxisPoint));
           const value =
-            point.entry.yAxisCalloutData || formatAxisNumber(point.entry.y, this.yAxisTickFormat, this.culture);
+            point.entry.yAxisCalloutData || formatPointNumber(point.entry.y, this.yAxisTickFormat, this.culture);
           this._showLinePointTooltipAtY(event.clientY, cx, cy, margins, svg, {
             legend,
             xValue: formatXAxisValue(this, point.xAxisPoint),

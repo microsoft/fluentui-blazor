@@ -37,38 +37,42 @@ export const formatLocaleNumber = (value: number, locale: string | undefined): s
 
 const formatLocaleCache = new Map<string, ReturnType<typeof formatLocale>>();
 
-const getD3FormatLocale = (culture: string): ReturnType<typeof formatLocale> | undefined => {
-  if (formatLocaleCache.has(culture)) {
-    return formatLocaleCache.get(culture);
-  }
-
+const getD3FormatLocale = (culture: string, value: number): ReturnType<typeof formatLocale> | undefined => {
   try {
     const integerFormat = createNumberFormat(culture, { useGrouping: true });
-    const parts = integerFormat.formatToParts(123456789.5);
-    const decimal = parts.find(part => part.type === 'decimal')?.value ?? '.';
-    const thousands = parts.find(part => part.type === 'group')?.value ?? ',';
-    const minus = parts.find(part => part.type === 'minusSign')?.value;
+    const sampleParts = integerFormat.formatToParts(123456789.5);
+    const decimal = sampleParts.find(part => part.type === 'decimal')?.value ?? '.';
+    const thousands = sampleParts.find(part => part.type === 'group')?.value ?? ',';
+    const minus = sampleParts.find(part => part.type === 'minusSign')?.value;
 
-    const integerPartWidths = parts
+    const valueParts = integerFormat.formatToParts(Math.abs(value));
+    const integerPartWidths = valueParts
       .filter(part => part.type === 'integer')
       .map(part => part.value.length)
       .reverse();
 
-    const grouping = integerPartWidths.length > 1
-      ? integerPartWidths.every(width => width === integerPartWidths[0])
-        ? [integerPartWidths[0]]
-        : integerPartWidths
-      : [];
+    const grouping = integerPartWidths.length > 1 ? integerPartWidths : [];
+    const cacheKey = `${culture}|${grouping.join('-')}|${decimal}|${thousands}`;
+
+    if (formatLocaleCache.has(cacheKey)) {
+      return formatLocaleCache.get(cacheKey);
+    }
 
     const locale = formatLocale({
       decimal,
       thousands,
       grouping,
+      numerals: Array.from({ length: 10 }, (_, digit) =>
+        integerFormat.formatToParts(digit)
+          .filter(part => part.type === 'integer')
+          .map(part => part.value)
+          .join(''),
+      ),
       currency: ['$',''],
       minus,
     });
 
-    formatLocaleCache.set(culture, locale);
+    formatLocaleCache.set(cacheKey, locale);
     return locale;
   } catch {
     return undefined;
@@ -88,6 +92,28 @@ export const formatCompactAxisNumber = (value: number, culture: string | undefin
 
 export type AxisNumberFallback = 'browser-locale' | 'd3-si';
 
+/** Formats a point label or tooltip value using locale-standard precision. */
+export const formatPointNumber = (
+  value: number,
+  specifier: string | undefined,
+  culture: string | undefined,
+): string => {
+  if (specifier) {
+    try {
+      const formatter = culture
+        ? getD3FormatLocale(culture, value)?.format(specifier)
+        : format(specifier);
+      if (formatter) {
+        return formatter(value);
+      }
+    } catch {
+      // Fall back to standard locale formatting below.
+    }
+  }
+
+  return formatLocaleNumber(value, culture);
+};
+
 /** Formats an axis number using d3 syntax when supplied, with locale-aware fallbacks. */
 export const formatAxisNumber = (
   value: number,
@@ -98,7 +124,7 @@ export const formatAxisNumber = (
   if (specifier) {
     try {
       const formatter = culture
-        ? getD3FormatLocale(culture)?.format(specifier)
+        ? getD3FormatLocale(culture, value)?.format(specifier)
         : format(specifier);
       if (formatter) {
         return formatter(value);

@@ -23,6 +23,7 @@ import {
 import {
   escapeHtml,
   formatAxisNumber,
+  formatPointNumber,
   getColorFromToken,
   getNextColor,
   jsonConverter,
@@ -340,7 +341,7 @@ export class LineChart extends CartesianChartBase {
               : calloutX
             : x instanceof Date
             ? formatDateValue(this, x)
-            : formatAxisNumber(x, this.xAxisTickFormat, this.culture),
+            : formatPointNumber(x, this.xAxisTickFormat, this.culture),
           cx: 0,
           cy: 0,
         };
@@ -592,7 +593,7 @@ export class LineChart extends CartesianChartBase {
       const svgRect = svg.getBoundingClientRect();
       const anchorX = svgRect.left - hostRect.left + margins.left + point.cx;
       const anchorY = svgRect.top - hostRect.top + margins.top + point.cy;
-      const formattedYValue = point.yAxisCalloutData ?? formatAxisNumber(point.y, this.yAxisTickFormat, this.culture);
+      const formattedYValue = point.yAxisCalloutData ?? formatPointNumber(point.y, this.yAxisTickFormat, this.culture);
       this._currentTooltipDataPoint = { legend, x: point.x, y: point.y };
       this.tooltipProps = {
         isVisible: true,
@@ -762,7 +763,7 @@ export class LineChart extends CartesianChartBase {
         hitArea.setAttribute('role', 'img');
         hitArea.setAttribute(
           'aria-label',
-          `${point.xLabel}, ${series.legend}, ${formatAxisNumber(point.y, this.yAxisTickFormat, this.culture)}.`,
+          `${point.xLabel}, ${series.legend}, ${formatPointNumber(point.y, this.yAxisTickFormat, this.culture)}.`,
         );
         hitArea.setAttribute('data-x-key', String(point.x instanceof Date ? point.x.getTime() : point.x));
         hitArea.setAttribute('data-cy', String(point.cy));
@@ -899,7 +900,7 @@ export class LineChart extends CartesianChartBase {
             entries.push({
               legend: series.legend,
               color: series.color,
-              value: point.yAxisCalloutData ?? formatAxisNumber(point.y, this.yAxisTickFormat, this.culture),
+              value: point.yAxisCalloutData ?? formatPointNumber(point.y, this.yAxisTickFormat, this.culture),
               cy: point.cy,
             });
           } else {
