@@ -17,7 +17,7 @@ public class StartServerFixture : IAsyncLifetime, INotifyTestLifecycle
 {
     private const string PROJECT_FILENAME = "Components.IntegrationTests.csproj";
     private readonly ConcurrentDictionary<string, Lazy<Task<IBrowser>>> _browsers = new(StringComparer.Ordinal);
-    private readonly ConcurrentDictionary<string, ConcurrentQueue<string>> _browserLogs = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, (int ServerLogStartIndex, ConcurrentQueue<string> BrowserLogs)> _testLogs = new(StringComparer.Ordinal);
     private readonly TestLogProvider _serverLogs = new();
     private WebApplication? _application;
     private IPlaywright? _playwright;
@@ -51,19 +51,23 @@ public class StartServerFixture : IAsyncLifetime, INotifyTestLifecycle
     {
         var test = TestContext.Current.Test
             ?? throw new InvalidOperationException("Browser diagnostics require an active test.");
-        return _browserLogs[test.UniqueID].Enqueue;
+        return _testLogs[test.UniqueID].BrowserLogs.Enqueue;
     }
 
     /// <inheritdoc />
     public void OnTestStarting(IXunitTest test)
     {
-        _browserLogs[test.UniqueID] = [];
+        _testLogs[test.UniqueID] = (_serverLogs.MessageCount, []);
     }
 
     /// <inheritdoc />
     public void OnTestFinished(IXunitTest test)
     {
-        _browserLogs.TryRemove(test.UniqueID, out var messages);
+        if (!_testLogs.TryRemove(test.UniqueID, out var logs))
+        {
+            throw new InvalidOperationException("Test diagnostics have not been initialized.");
+        }
+
         if (TestContext.Current.TestState?.Result != TestResult.Failed)
         {
             return;
@@ -73,14 +77,11 @@ public class StartServerFixture : IAsyncLifetime, INotifyTestLifecycle
             ?? throw new InvalidOperationException("Failed test diagnostics require an output helper.");
 
         output.WriteLine("Server logs:");
-        _serverLogs.WriteTo(output);
-        if (messages is not null)
+        _serverLogs.WriteTo(output, logs.ServerLogStartIndex);
+        output.WriteLine("Browser logs:");
+        foreach (var message in logs.BrowserLogs)
         {
-            output.WriteLine("Browser logs:");
-            foreach (var message in messages)
-            {
-                output.WriteLine(message);
-            }
+            output.WriteLine(message);
         }
     }
 

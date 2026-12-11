@@ -34,7 +34,8 @@ dotnet test --project tests\Integration\Components.IntegrationTests.csproj --no-
 
 An assembly fixture starts one in-process Blazor server on an available loopback
 port. Startup is awaited before any test runs; no external server process or
-fixed port is required.
+fixed port is required. The host uses HTTP without HTTPS redirection or a
+development certificate.
 
 The server explicitly uses the Development environment so static web assets
 and Blazor interactivity work with every test runner, including VS Code Test
@@ -52,8 +53,10 @@ shared browser. The assembly fixture closes the browsers and server at the end.
 Screenshots are stored under the test output directory's `Screenshots` folder.
 
 Server and browser logs are buffered instead of printed during successful tests.
-When a test fails, its output includes the shared server logs, that test's browser
-console messages and uncaught JavaScript errors, alongside the assertion details.
+When a test fails, its output includes shared server logs recorded since that
+test started, that test's browser console messages and uncaught JavaScript
+errors, alongside the assertion details. Server logs can also include activity
+from tests running concurrently; earlier history is excluded.
 
 Tests receive the assembly fixture through constructor injection; do not put
 them all in one collection, which would serialize their execution:

@@ -21,19 +21,23 @@ public class FluentAutocompleteTests : FluentPlaywrightBaseTest
         // Arrange
         var page = await WaitOpenPageAsync("/list/autocomplete/onchange-after");
 
-        // Act
-        await page.ClickAsync("fluent-text-input");
-        await page.ClickAsync("fluent-option");
-
-        await Assertions.Expect(page.GetByTestId("current-value"))
-                        .ToContainTextAsync("1");
-
-        // Assert
-        await page.ScreenshotAsync(new()
+        try
         {
-            Path = $"{Server.ScreenshotsFolder}FluentAutocomplete_OnChangeAfter.png"
-        });
+            // Act
+            await page.ClickAsync("fluent-text-input");
+            await page.ClickAsync("fluent-option");
 
+            // Assert
+            await Assertions.Expect(page.GetByTestId("current-value"))
+                            .ToContainTextAsync("1");
+        }
+        finally
+        {
+            await page.ScreenshotAsync(new()
+            {
+                Path = $"{Server.ScreenshotsFolder}FluentAutocomplete_OnChangeAfter.png"
+            });
+        }
     }
 }
 

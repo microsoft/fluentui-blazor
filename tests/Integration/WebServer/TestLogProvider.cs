@@ -12,11 +12,13 @@ internal sealed class TestLogProvider : ILoggerProvider
 {
     private readonly ConcurrentQueue<string> _messages = [];
 
+    public int MessageCount => _messages.Count;
+
     public ILogger CreateLogger(string categoryName) => new BufferedLogger(categoryName, _messages);
 
-    public void WriteTo(ITestOutputHelper output)
+    public void WriteTo(ITestOutputHelper output, int startIndex)
     {
-        foreach (var message in _messages)
+        foreach (var message in _messages.Skip(startIndex))
         {
             output.WriteLine(message);
         }
