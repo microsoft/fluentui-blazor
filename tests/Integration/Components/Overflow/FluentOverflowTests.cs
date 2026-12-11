@@ -20,6 +20,58 @@ public class FluentOverflowTests : FluentPlaywrightBaseTest
     }
 
     [Theory]
+    [InlineData("ltr", "ltr", false)]
+    [InlineData("ltr", "rtl", false)]
+    [InlineData("rtl", "ltr", false)]
+    [InlineData("rtl", "rtl", false)]
+    [InlineData("ltr", "ltr", true)]
+    [InlineData("ltr", "rtl", true)]
+    [InlineData("rtl", "ltr", true)]
+    [InlineData("rtl", "rtl", true)]
+    public async Task FluentOverflowPopup_LocalDirection_PositionsPopupIndependentlyOfDocument(string documentDirection, string direction, bool vertical)
+    {
+        var page = await WaitOpenPageAsync("/overflow/popup-scrolling", openDevTools: false, openHeadlessBrowser: true);
+        await page.EvaluateAsync("""
+            ({ documentDirection, direction, vertical }) => {
+                document.documentElement.dir = documentDirection;
+                const host = document.getElementById('scroll-overflow-popup');
+                host.parentElement.dir = direction;
+                host.setAttribute('orientation', vertical ? 'vertical' : 'horizontal');
+                host.style.cssText = 'position:fixed;left:500px;top:200px;width:100px;height:30px';
+                for (const item of host.querySelectorAll(':scope > span')) {
+                    item.style.height = '40px';
+                }
+            }
+            """, new { documentDirection, direction, vertical });
+        var host = page.Locator("#scroll-overflow-popup");
+        var trigger = host.Locator("[slot='trigger']");
+        var popup = host.Locator("[popover]");
+        await Assertions.Expect(host.Locator("[target='count']")).ToHaveTextAsync("2");
+
+        await trigger.ClickAsync();
+
+        await Assertions.Expect(trigger).ToHaveAttributeAsync("aria-expanded", "true");
+        await Assertions.Expect(popup).ToHaveCSSAsync("direction", direction);
+        var triggerBounds = await trigger.BoundingBoxAsync();
+        var popupBounds = await popup.BoundingBoxAsync();
+        Assert.NotNull(triggerBounds);
+        Assert.NotNull(popupBounds);
+        if (vertical)
+        {
+            Assert.True(direction == "rtl"
+                ? popupBounds.X + popupBounds.Width <= triggerBounds.X
+                : popupBounds.X >= triggerBounds.X + triggerBounds.Width);
+            return;
+        }
+
+        var alignmentOffset = direction == "rtl"
+            ? popupBounds.X + popupBounds.Width - triggerBounds.X - triggerBounds.Width
+            : popupBounds.X - triggerBounds.X;
+        Assert.InRange(alignmentOffset, -1, 1);
+        Assert.True(popupBounds.Y >= triggerBounds.Y + triggerBounds.Height);
+    }
+
+    [Theory]
     [InlineData("showPopup", 140, true)]
     [InlineData("togglePopup", 140, true)]
     [InlineData("showPopup", 400, false)]

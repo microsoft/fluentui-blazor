@@ -40,7 +40,7 @@
 .fluent-overflow-popup > [slot="menu"][popover] {
     inset: auto;
     margin: 4px 0;
-    position-area: block-end span-inline-end;
+    position-area: self-block-end span-self-inline-end;
     position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
     box-sizing: border-box;
     max-block-size: 50vh;
@@ -58,7 +58,7 @@
 
 .fluent-overflow-popup[orientation="vertical"] > [slot="menu"][popover] {
     margin: 0 4px;
-    position-area: inline-end span-block-end;
+    position-area: self-inline-end span-self-block-end;
 }
 
 .fluent-overflow-popup > [slot="menu"] > ul {
