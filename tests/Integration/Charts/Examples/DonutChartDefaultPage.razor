@@ -1,0 +1,27 @@
+@page "/charts/donut/default"
+@using Microsoft.FluentUI.AspNetCore.Components.Charts
+
+<button @onclick="ShowTotal">Show total</button>
+
+<FluentDonutChart Id="donut-chart"
+                  ChartTitle="Simple donut chart"
+                  ChartData="@_chartData"
+                  ValueInsideDonut="@_valueInsideDonut"
+                  Width="400px"
+                  Height="300px" />
+
+@code
+{
+    private string _valueInsideDonut = "100";
+
+    private readonly IReadOnlyList<DonutDataPoint> _chartData =
+    [
+        new() { Legend = "First", Data = 30 },
+        new() { Legend = "Second", Data = 70 },
+    ];
+
+    private void ShowTotal()
+    {
+        _valueInsideDonut = "Total: 100";
+    }
+}

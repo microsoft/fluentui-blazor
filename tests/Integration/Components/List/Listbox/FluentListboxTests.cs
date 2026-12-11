@@ -5,11 +5,9 @@
 using Microsoft.FluentUI.AspNetCore.Components.IntegrationTests.WebServer;
 using Microsoft.Playwright;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.FluentUI.AspNetCore.Components.IntegrationTests.Components.List;
 
-[Collection(StartServerCollection.Name)]
 public class FluentListboxTests : FluentPlaywrightBaseTest
 {
     public FluentListboxTests(ITestOutputHelper output, StartServerFixture server)
@@ -22,8 +20,8 @@ public class FluentListboxTests : FluentPlaywrightBaseTest
     [InlineData("current-selected")]
     public async Task FluentListbox_RenderedSelection_DoesNotRaiseChange(string attribute)
     {
-        var page = await WaitOpenPageAsync("/list/listbox/selection", openHeadlessBrowser: true);
-        await page.WaitForFunctionAsync("() => document.querySelector('#colors fluent-option').tabIndex === 0");
+        var page = await WaitOpenPageAsync("/list/listbox/selection");
+        await page.EvaluateAsync("() => Microsoft.FluentUI.Blazor.Components.ListBoxContainer.ensureReady('colors')");
         await page.Locator("#colors fluent-option").Nth(1).ClickAsync();
 
         var changes = await page.EvaluateAsync<string[]>("""
@@ -48,7 +46,8 @@ public class FluentListboxTests : FluentPlaywrightBaseTest
     [Fact]
     public async Task FluentListbox_MultipleSelection_PreservesClickAndKeyboardChanges()
     {
-        var page = await WaitOpenPageAsync("/list/listbox/selection", openHeadlessBrowser: true);
+        var page = await WaitOpenPageAsync("/list/listbox/selection");
+        await page.EvaluateAsync("() => Microsoft.FluentUI.Blazor.Components.ListBoxContainer.ensureReady('multiple-colors')");
         var options = page.Locator("#multiple-colors fluent-option");
 
         await options.First.ClickAsync();
@@ -69,7 +68,8 @@ public class FluentListboxTests : FluentPlaywrightBaseTest
     [InlineData("Enter")]
     public async Task FluentListbox_KeyboardSelection_RaisesOneChange(string key)
     {
-        var page = await WaitOpenPageAsync("/list/listbox/selection", openHeadlessBrowser: true);
+        var page = await WaitOpenPageAsync("/list/listbox/selection");
+        await page.EvaluateAsync("() => Microsoft.FluentUI.Blazor.Components.ListBoxContainer.ensureReady('colors')");
         var option = page.Locator("#colors fluent-option").First;
         await option.FocusAsync();
 
@@ -82,8 +82,8 @@ public class FluentListboxTests : FluentPlaywrightBaseTest
     [Fact]
     public async Task FluentListbox_RapidClicks_SettlesOnLastSelection()
     {
-        var page = await WaitOpenPageAsync("/list/listbox/selection", openHeadlessBrowser: true);
-        await page.WaitForFunctionAsync("() => document.querySelector('#colors fluent-option').tabIndex === 0");
+        var page = await WaitOpenPageAsync("/list/listbox/selection");
+        await page.EvaluateAsync("() => Microsoft.FluentUI.Blazor.Components.ListBoxContainer.ensureReady('colors')");
 
         await page.EvaluateAsync("""
             () => {
@@ -96,7 +96,7 @@ public class FluentListboxTests : FluentPlaywrightBaseTest
 
         await Assertions.Expect(page.GetByTestId("change-count")).ToHaveTextAsync("30");
         await Assertions.Expect(page.GetByTestId("current-value")).ToHaveTextAsync("Green");
-        await page.WaitForTimeoutAsync(20000);
+        await Assertions.Expect(page.GetByTestId("pending-change-count")).ToHaveTextAsync("0");
         await Assertions.Expect(page.GetByTestId("change-count")).ToHaveTextAsync("30");
         await Assertions.Expect(page.GetByTestId("current-value")).ToHaveTextAsync("Green");
         Assert.Equal("Green", await page.Locator("#colors fluent-listbox").EvaluateAsync<string>(

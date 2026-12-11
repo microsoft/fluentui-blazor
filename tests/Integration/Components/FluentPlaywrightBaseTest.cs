@@ -5,16 +5,15 @@
 using Microsoft.FluentUI.AspNetCore.Components.IntegrationTests.WebServer;
 using Microsoft.Playwright;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.FluentUI.AspNetCore.Components.IntegrationTests.Components;
 
 #pragma warning disable CS0612 // Type or member is obsolete
 
-public abstract class FluentPlaywrightBaseTest : IAsyncDisposable, IDisposable
+public abstract class FluentPlaywrightBaseTest : IAsyncDisposable
 {
-    private IPlaywright? _playwright;
-    private IBrowser? _browser;
+    private readonly List<IBrowserContext> _contexts = [];
+    private readonly List<JavaScriptCoverageCollector> _coverageCollectors = [];
 
     /// <summary>
     /// Constructor for the FluentPlaywrightBaseTest
@@ -37,42 +36,44 @@ public abstract class FluentPlaywrightBaseTest : IAsyncDisposable, IDisposable
     /// </summary>
     protected virtual StartServerFixture Server { get; set; }
 
-    public async Task<IPage> WaitOpenPageAsync(string url, bool? openDevTools = null, bool? openHeadlessBrowser = null)
+    public async Task<IPage> WaitOpenPageAsync(
+        string url,
+        string browserName = "chromium",
+        BrowserNewContextOptions? contextOptions = null)
     {
-        _playwright = await Playwright.Playwright.CreateAsync();
-        _browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions()
-        {
-            // Devtools = openDevTools,
-            Headless = openHeadlessBrowser
-        });
+        var browser = await Server.GetBrowserAsync(browserName);
+        var context = await browser.NewContextAsync(contextOptions);
+        _contexts.Add(context);
 
-        var page = await _browser.NewPageAsync();
-        page.Console += (_, msg) => Trace.WriteLine(msg.Text);
+        var page = await context.NewPageAsync();
+        var log = Server.GetBrowserLogWriter();
+        page.Console += (_, message) => log($"Browser [{message.Type}]: {message.Text}");
+        page.PageError += (_, error) => log($"Browser [pageerror]: {error}");
+
+        var coverageDirectory = Environment.GetEnvironmentVariable("FLUENTUI_TS_COVERAGE_DIRECTORY");
+        if (browserName == "chromium" && !string.IsNullOrWhiteSpace(coverageDirectory))
+        {
+            _coverageCollectors.Add(await JavaScriptCoverageCollector.StartAsync(page, coverageDirectory));
+        }
 
         await page.GotoAsync($"{Server.BaseUrl}{url}");
-        await page.WaitForConsoleMessageAsync(new PageWaitForConsoleMessageOptions()
-        {
-            Predicate = msg => msg.Text.Contains("WebSocket connected"),
-            Timeout = 2000
-        });
-        await Task.Delay(100);  // Wait for page to render
+        await Assertions.Expect(page.GetByTestId("interactive-ready")).ToHaveCountAsync(1);
 
         return page;
     }
 
-    public void Dispose()
-    {
-        Task.Run(async () => await DisposeAsync());
-    }
-
     public async ValueTask DisposeAsync()
     {
-        if (_browser != null)
+        try
         {
-            await _browser.CloseAsync();
+            await Task.WhenAll(_coverageCollectors.Select(collector => collector.SaveAsync()));
         }
-
-        _playwright?.Dispose();
+        finally
+        {
+            _coverageCollectors.Clear();
+            await Task.WhenAll(_contexts.Select(context => context.CloseAsync()));
+            _contexts.Clear();
+        }
     }
 }
 

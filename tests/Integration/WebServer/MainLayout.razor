@@ -1,2 +1,21 @@
 ﻿@inherits LayoutComponentBase
 @Body
+
+@if (_interactive)
+{
+    <span data-testid="interactive-ready" hidden></span>
+}
+
+@code
+{
+    private bool _interactive;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _interactive = true;
+            StateHasChanged();
+        }
+    }
+}
