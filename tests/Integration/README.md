@@ -46,6 +46,10 @@ test finishes, isolating pages, cookies and storage without restarting the
 shared browser. The assembly fixture closes the browsers and server at the end.
 Screenshots are stored under the test output directory's `Screenshots` folder.
 
+Server and browser logs are buffered instead of printed during successful tests.
+When a test fails, its output includes the shared server logs, that test's browser
+console messages and uncaught JavaScript errors, alongside the assertion details.
+
 Tests receive the assembly fixture through constructor injection; do not put
 them all in one collection, which would serialize their execution:
 

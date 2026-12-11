@@ -6,16 +6,19 @@ using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Playwright;
 using Xunit;
+using Xunit.v3;
 
 namespace Microsoft.FluentUI.AspNetCore.Components.IntegrationTests.WebServer;
 
 /// <summary>
 /// Shares the web server and headless browsers for the lifetime of the test assembly.
 /// </summary>
-public class StartServerFixture : IAsyncLifetime
+public class StartServerFixture : IAsyncLifetime, INotifyTestLifecycle
 {
     private const string PROJECT_FILENAME = "Components.IntegrationTests.csproj";
     private readonly ConcurrentDictionary<string, Lazy<Task<IBrowser>>> _browsers = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, ConcurrentQueue<string>> _browserLogs = new(StringComparer.Ordinal);
+    private readonly TestLogProvider _serverLogs = new();
     private WebApplication? _application;
     private IPlaywright? _playwright;
 
@@ -35,10 +38,50 @@ public class StartServerFixture : IAsyncLifetime
     /// </summary>
     public async ValueTask InitializeAsync()
     {
-        _application = Program.CreateApplication(GetProjectFolder());
+        _application = Program.CreateApplication(GetProjectFolder(), _serverLogs);
         _application.Urls.Add("http://127.0.0.1:0");
         await _application.StartAsync();
         _playwright = await Playwright.Playwright.CreateAsync();
+    }
+
+    /// <summary>
+    /// Buffers browser diagnostics for the current test.
+    /// </summary>
+    public Action<string> GetBrowserLogWriter()
+    {
+        var test = TestContext.Current.Test
+            ?? throw new InvalidOperationException("Browser diagnostics require an active test.");
+        return _browserLogs[test.UniqueID].Enqueue;
+    }
+
+    /// <inheritdoc />
+    public void OnTestStarting(IXunitTest test)
+    {
+        _browserLogs[test.UniqueID] = [];
+    }
+
+    /// <inheritdoc />
+    public void OnTestFinished(IXunitTest test)
+    {
+        _browserLogs.TryRemove(test.UniqueID, out var messages);
+        if (TestContext.Current.TestState?.Result != TestResult.Failed)
+        {
+            return;
+        }
+
+        var output = TestContext.Current.TestOutputHelper
+            ?? throw new InvalidOperationException("Failed test diagnostics require an output helper.");
+
+        output.WriteLine("Server logs:");
+        _serverLogs.WriteTo(output);
+        if (messages is not null)
+        {
+            output.WriteLine("Browser logs:");
+            foreach (var message in messages)
+            {
+                output.WriteLine(message);
+            }
+        }
     }
 
     /// <summary>

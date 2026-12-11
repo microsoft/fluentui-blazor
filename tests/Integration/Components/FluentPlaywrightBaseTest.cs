@@ -45,7 +45,9 @@ public abstract class FluentPlaywrightBaseTest : IAsyncDisposable
         _contexts.Add(context);
 
         var page = await context.NewPageAsync();
-        page.Console += (_, msg) => Trace.WriteLine(msg.Text);
+        var log = Server.GetBrowserLogWriter();
+        page.Console += (_, message) => log($"Browser [{message.Type}]: {message.Text}");
+        page.PageError += (_, error) => log($"Browser [pageerror]: {error}");
 
         await page.GotoAsync($"{Server.BaseUrl}{url}");
         await Assertions.Expect(page.GetByTestId("interactive-ready")).ToHaveCountAsync(1);

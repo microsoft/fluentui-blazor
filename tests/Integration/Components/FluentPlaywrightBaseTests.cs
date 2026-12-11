@@ -48,6 +48,17 @@ public class FluentPlaywrightBaseTests(ITestOutputHelper output, StartServerFixt
         Assert.Same(browser, nextPage.Context.Browser);
     }
 
+    [Fact]
+    public async Task WaitOpenPageAsync_BrowserDiagnostics_DoesNotWriteSuccessfulTestOutput()
+    {
+        await using var test = new BrowserTest(output, server);
+        var page = await test.WaitOpenPageAsync("/button/default");
+
+        await page.EvaluateAsync("() => { console.log('buffered message'); console.error('buffered error'); }");
+
+        Assert.Empty(output.Output);
+    }
+
     private sealed class BrowserTest(ITestOutputHelper output, StartServerFixture server)
         : FluentPlaywrightBaseTest(output, server);
 }
