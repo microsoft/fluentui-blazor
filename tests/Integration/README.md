@@ -31,6 +31,10 @@ An assembly fixture starts one in-process Blazor server on an available loopback
 port. Startup is awaited before any test runs; no external server process or
 fixed port is required.
 
+The server explicitly uses the Development environment so static web assets
+and Blazor interactivity work with every test runner, including VS Code Test
+Explorer and `dotnet test --no-launch-profile`, without relying on a launch profile.
+
 The fixture lazily launches one **headless** browser per requested engine.
 Concurrent requests for the same engine reuse the same browser. Chromium is the
 default; the dialog tests also exercise WebKit.

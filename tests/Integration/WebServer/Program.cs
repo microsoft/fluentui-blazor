@@ -13,7 +13,8 @@ public class Program
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
-            ContentRootPath = contentRoot
+            ContentRootPath = contentRoot,
+            EnvironmentName = Environments.Development
         });
 
         // Add services to the container.
