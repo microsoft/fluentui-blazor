@@ -1,7 +1,6 @@
 import { attr } from '@microsoft/fast-element';
 import { extent, max } from 'd3-array';
 import { type Axis, axisBottom, axisLeft, axisRight } from 'd3-axis';
-import { format } from 'd3-format';
 import {
   type ScaleBand,
   scaleBand,
@@ -32,7 +31,7 @@ import {
 } from '../utils/cartesian-axis-shared.js';
 import {
   escapeHtml,
-  formatLocaleNumber,
+  formatAxisNumber,
   getColorFromToken,
   getNextColor,
   jsonConverter,
@@ -61,17 +60,6 @@ const defaultCategoricalBarWidth = 16;
 const truncateCategoryLabel = (value: string, maxLength = 18): string =>
   value.length > maxLength ? `${value.slice(0, maxLength)}...` : value;
 
-const formatNumberValue = (value: number, specifier: string | undefined, culture: string | undefined): string => {
-  if (specifier) {
-    try {
-      return format(specifier)(value);
-    } catch {
-      // Fall back to locale formatting below.
-    }
-  }
-  return formatLocaleNumber(value, culture);
-};
-
 const formatDateValue = (chart: VerticalStackedBarChart, value: Date): string => {
   if (chart.customDateTimeFormatter) {
     return chart.customDateTimeFormatter(value);
@@ -95,7 +83,7 @@ const formatXAxisValue = (chart: VerticalStackedBarChart, value: string | number
   value instanceof Date ? formatDateValue(chart, value) : String(value);
 
 const formatYAxisTickValue = (chart: VerticalStackedBarChart, value: number): string =>
-  chart.customYAxisTickFormatter?.(value) ?? formatNumberValue(value, chart.yAxisTickFormat, chart.culture);
+  chart.customYAxisTickFormatter?.(value) ?? formatAxisNumber(value, chart.yAxisTickFormat, chart.culture);
 
 const formatXAxisCalloutValue = (
   chart: VerticalStackedBarChart,
@@ -473,7 +461,7 @@ export class VerticalStackedBarChart extends VerticalBarChartBase {
           value:
             entry.yAxisCalloutData ||
             (typeof entry.data === 'number'
-              ? formatNumberValue(entry.data, this.yAxisTickFormat, this.culture)
+              ? formatAxisNumber(entry.data, this.yAxisTickFormat, this.culture)
               : entry.data),
         })),
       ...(stack.lineData ?? [])
@@ -481,7 +469,7 @@ export class VerticalStackedBarChart extends VerticalBarChartBase {
         .map(entry => ({
           legend: entry.legend,
           color: lineColorMap.get(entry.legend) ?? getNextColor(0, 10),
-          value: entry.yAxisCalloutData || formatNumberValue(entry.y, this.yAxisTickFormat, this.culture),
+          value: entry.yAxisCalloutData || formatAxisNumber(entry.y, this.yAxisTickFormat, this.culture),
         })),
     ];
 
@@ -651,7 +639,7 @@ export class VerticalStackedBarChart extends VerticalBarChartBase {
           const value =
             segment.yAxisCalloutData ||
             (typeof segment.data === 'number'
-              ? formatNumberValue(segment.data, this.yAxisTickFormat, this.culture)
+              ? formatAxisNumber(segment.data, this.yAxisTickFormat, this.culture)
               : segment.data);
           this._showBarSegmentTooltipAtY(clientY, x, 0, actualWidth, top, bottom, margins, svg, {
             legend: segment.legend,
@@ -674,7 +662,7 @@ export class VerticalStackedBarChart extends VerticalBarChartBase {
             yValue:
               segment.yAxisCalloutData ||
               (typeof segment.data === 'number'
-                ? formatNumberValue(segment.data, this.yAxisTickFormat, this.culture)
+                ? formatAxisNumber(segment.data, this.yAxisTickFormat, this.culture)
                 : segment.data),
             color,
             entries: this.isCalloutForStack
@@ -684,7 +672,7 @@ export class VerticalStackedBarChart extends VerticalBarChartBase {
                   color,
                   segment.yAxisCalloutData ||
                     (typeof segment.data === 'number'
-                      ? formatNumberValue(segment.data, this.yAxisTickFormat, this.culture)
+                      ? formatAxisNumber(segment.data, this.yAxisTickFormat, this.culture)
                       : segment.data),
                 ),
           });
@@ -798,7 +786,7 @@ export class VerticalStackedBarChart extends VerticalBarChartBase {
         this._currentTooltipDataPoint =
           this.isCalloutForStack && nearestStack ? nearestStack : { ...nearest.entry, xAxisPoint: nearest.xAxisPoint };
         const value =
-          nearest.entry.yAxisCalloutData || formatNumberValue(nearest.entry.y, this.yAxisTickFormat, this.culture);
+          nearest.entry.yAxisCalloutData || formatAxisNumber(nearest.entry.y, this.yAxisTickFormat, this.culture);
         this._showLinePointTooltipAtY(
           event.clientY,
           nearest.xCenter,
@@ -876,7 +864,7 @@ export class VerticalStackedBarChart extends VerticalBarChartBase {
           this._currentTooltipDataPoint =
             this.isCalloutForStack && pointStack ? pointStack : { ...point.entry, xAxisPoint: point.xAxisPoint };
           const value =
-            point.entry.yAxisCalloutData || formatNumberValue(point.entry.y, this.yAxisTickFormat, this.culture);
+            point.entry.yAxisCalloutData || formatAxisNumber(point.entry.y, this.yAxisTickFormat, this.culture);
           this._showLinePointTooltipAtY(clientY, cx, cy, margins, svg, {
             legend,
             xValue: formatXAxisValue(this, point.xAxisPoint),
@@ -895,7 +883,7 @@ export class VerticalStackedBarChart extends VerticalBarChartBase {
           }
           const pointStack = stacks.find(stack => String(stack.xAxisPoint) === String(point.xAxisPoint));
           const value =
-            point.entry.yAxisCalloutData || formatNumberValue(point.entry.y, this.yAxisTickFormat, this.culture);
+            point.entry.yAxisCalloutData || formatAxisNumber(point.entry.y, this.yAxisTickFormat, this.culture);
           this._showLinePointTooltipAtY(event.clientY, cx, cy, margins, svg, {
             legend,
             xValue: formatXAxisValue(this, point.xAxisPoint),

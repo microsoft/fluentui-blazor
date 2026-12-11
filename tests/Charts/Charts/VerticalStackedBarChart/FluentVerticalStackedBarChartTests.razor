@@ -1,4 +1,4 @@
-@using Microsoft.FluentUI.AspNetCore.Components.Charts
+﻿@using Microsoft.FluentUI.AspNetCore.Components.Charts
 @using Xunit;
 @inherits FluentUITestContext
 
@@ -30,6 +30,17 @@
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddFluentUIComponents();
+    }
+
+    [Fact]
+    public void FluentVerticalStackedBarChart_CultureAndYAxisTickFormat()
+    {
+        var culture = new System.Globalization.CultureInfo("pt-BR");
+        var cut = Render(@<FluentVerticalStackedBarChart ChartData="@DefaultData" Culture="@culture" YAxisTickFormat=",.0f" />);
+
+        var chart = cut.Find("fluent-vertical-stacked-bar-chart");
+        Assert.Equal("pt-BR", chart.GetAttribute("culture"));
+        Assert.Equal(",.0f", chart.GetAttribute("y-axis-tick-format"));
     }
 
     [Fact]

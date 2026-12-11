@@ -1,4 +1,4 @@
-@using Microsoft.FluentUI.AspNetCore.Components.Charts
+﻿@using Microsoft.FluentUI.AspNetCore.Components.Charts
 @using Xunit;
 @inherits FluentUITestContext
 
@@ -157,6 +157,15 @@
         // Assert
         var attribute = cut.Find("fluent-line-chart").GetAttribute("culture");
         Assert.Equal("en-GB", attribute);
+    }
+
+    [Fact]
+    public void FluentLineChart_YAxisTickFormat()
+    {
+        var cut = Render(@<FluentLineChart ChartData="@DefaultData" YAxisTickFormat=",.0f" />);
+
+        var attribute = cut.Find("fluent-line-chart").GetAttribute("y-axis-tick-format");
+        Assert.Equal(",.0f", attribute);
     }
 
     [Fact]

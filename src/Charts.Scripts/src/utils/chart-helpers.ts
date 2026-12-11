@@ -1,7 +1,7 @@
 import type { ValueConverter } from '@microsoft/fast-element';
 import { Direction } from '@microsoft/fast-web-utilities';
 import { getDirection } from '@fluentui/web-components';
-import { format, formatPrefix } from 'd3-format';
+import { format, formatLocale, formatPrefix } from 'd3-format';
 
 /**
  * Creates an `Intl.NumberFormat` instance for the given locale, falling back to
@@ -35,8 +35,73 @@ export const formatLocaleNumber = (value: number, locale: string | undefined): s
   }
 };
 
-/** Formats Y-axis ticks using the same SI-prefix behavior as React charts. */
-export const defaultYAxisTickFormatter = (value: number): string => {
+const formatLocaleCache = new Map<string, ReturnType<typeof formatLocale>>();
+
+const getD3FormatLocale = (culture: string): ReturnType<typeof formatLocale> | undefined => {
+  if (formatLocaleCache.has(culture)) {
+    return formatLocaleCache.get(culture);
+  }
+
+  try {
+    const integerFormat = createNumberFormat(culture, { useGrouping: true });
+    const parts = integerFormat.formatToParts(123456789.5);
+    const decimal = parts.find(part => part.type === 'decimal')?.value ?? '.';
+    const thousands = parts.find(part => part.type === 'group')?.value ?? ',';
+    const minus = parts.find(part => part.type === 'minusSign')?.value;
+
+    const locale = formatLocale({
+      decimal,
+      thousands,
+      grouping: [3],
+      currency: ['$',''],
+      minus,
+    });
+
+    formatLocaleCache.set(culture, locale);
+    return locale;
+  } catch {
+    return undefined;
+  }
+};
+
+/** Formats a number using a culture-aware compact Intl representation. */
+export const formatCompactAxisNumber = (value: number, culture: string | undefined): string => {
+  return createNumberFormat(culture || undefined, {
+    maximumFractionDigits: Math.abs(value) >= 1000 ? 1 : 2,
+    notation: Math.abs(value) >= 1000 ? 'compact' : 'standard',
+  }).format(value);
+};
+
+/** Formats an axis number using d3 syntax when supplied, with locale-aware fallbacks. */
+export const formatAxisNumber = (
+  value: number,
+  specifier: string | undefined,
+  culture: string | undefined,
+): string => {
+  if (specifier) {
+    try {
+      const formatter = culture
+        ? getD3FormatLocale(culture)?.format(specifier)
+        : format(specifier);
+      if (formatter) {
+        return formatter(value);
+      }
+    } catch {
+      // Fall back to locale formatting below.
+    }
+  }
+
+  return culture
+    ? formatCompactAxisNumber(value, culture)
+    : defaultYAxisTickFormatter(value);
+};
+
+/** Formats Y-axis ticks using locale-aware compact notation or the existing d3 SI behavior. */
+export const defaultYAxisTickFormatter = (value: number, culture?: string): string => {
+  if (culture) {
+    return formatCompactAxisNumber(value, culture);
+  }
+
   const formatter = Math.abs(value) < 1 ? format('.2~g') : formatPrefix('.2~', value);
   const formattedValue = formatter(value);
   return Math.abs(value) >= 1e9 ? formattedValue.replace('G', 'B') : formattedValue;
