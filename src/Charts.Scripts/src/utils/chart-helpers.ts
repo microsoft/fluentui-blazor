@@ -49,10 +49,21 @@ const getD3FormatLocale = (culture: string): ReturnType<typeof formatLocale> | u
     const thousands = parts.find(part => part.type === 'group')?.value ?? ',';
     const minus = parts.find(part => part.type === 'minusSign')?.value;
 
+    const integerPartWidths = parts
+      .filter(part => part.type === 'integer')
+      .map(part => part.value.length)
+      .reverse();
+
+    const grouping = integerPartWidths.length > 1
+      ? integerPartWidths.every(width => width === integerPartWidths[0])
+        ? [integerPartWidths[0]]
+        : integerPartWidths
+      : [];
+
     const locale = formatLocale({
       decimal,
       thousands,
-      grouping: [3],
+      grouping,
       currency: ['$',''],
       minus,
     });
@@ -66,17 +77,23 @@ const getD3FormatLocale = (culture: string): ReturnType<typeof formatLocale> | u
 
 /** Formats a number using a culture-aware compact Intl representation. */
 export const formatCompactAxisNumber = (value: number, culture: string | undefined): string => {
+  if (value !== 0 && Math.abs(value) < 1) {
+     return createNumberFormat(culture || undefined, { maximumSignificantDigits: 2 }).format(value);
+   }
   return createNumberFormat(culture || undefined, {
     maximumFractionDigits: Math.abs(value) >= 1000 ? 1 : 2,
     notation: Math.abs(value) >= 1000 ? 'compact' : 'standard',
   }).format(value);
 };
 
+export type AxisNumberFallback = 'browser-locale' | 'd3-si';
+
 /** Formats an axis number using d3 syntax when supplied, with locale-aware fallbacks. */
 export const formatAxisNumber = (
   value: number,
   specifier: string | undefined,
   culture: string | undefined,
+  fallback: AxisNumberFallback = 'browser-locale',
 ): string => {
   if (specifier) {
     try {
@@ -93,7 +110,9 @@ export const formatAxisNumber = (
 
   return culture
     ? formatCompactAxisNumber(value, culture)
-    : defaultYAxisTickFormatter(value);
+    : fallback === 'browser-locale'
+      ? formatCompactAxisNumber(value, undefined)
+      : defaultYAxisTickFormatter(value);
 };
 
 /** Formats Y-axis ticks using locale-aware compact notation or the existing d3 SI behavior. */
