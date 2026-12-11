@@ -1,4 +1,4 @@
-@using Microsoft.FluentUI.AspNetCore.Components.Charts
+﻿@using Microsoft.FluentUI.AspNetCore.Components.Charts
 @using Xunit;
 @inherits FluentUITestContext
 
@@ -205,6 +205,35 @@
         Assert.Contains("Profit", attribute);
         Assert.Contains("250", attribute);
         Assert.Contains("color4", attribute);
+    }
+
+    [Fact]
+    public void FluentLineChart_StringXValues_AreSerialized()
+    {
+        // Arrange
+        var series = new List<LineChartSeries>
+        {
+            new LineChartSeries
+            {
+                Legend = "Revenue",
+                Data =
+                [
+                    new LineChartDataPoint { X = "Jan", Y = 10 },
+                    new LineChartDataPoint { X = "Feb", Y = 20 },
+                    new LineChartDataPoint { X = "Mar", Y = 15 },
+                ],
+            },
+        };
+
+        // Act
+        var cut = Render(@<FluentLineChart ChartData="@series" />);
+
+        // Assert
+        var attribute = cut.Find("fluent-line-chart").GetAttribute("data");
+        Assert.NotNull(attribute);
+        Assert.Contains("Jan", attribute);
+        Assert.Contains("Feb", attribute);
+        Assert.Contains("Mar", attribute);
     }
 
     [Fact]
