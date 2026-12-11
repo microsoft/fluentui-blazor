@@ -20,6 +20,243 @@ public class FluentOverflowTests : FluentPlaywrightBaseTest
     }
 
     [Theory]
+    [InlineData("ltr", "ltr", false)]
+    [InlineData("ltr", "rtl", false)]
+    [InlineData("rtl", "ltr", false)]
+    [InlineData("rtl", "rtl", false)]
+    [InlineData("ltr", "ltr", true)]
+    [InlineData("ltr", "rtl", true)]
+    [InlineData("rtl", "ltr", true)]
+    [InlineData("rtl", "rtl", true)]
+    public async Task FluentOverflowPopup_LocalDirection_PositionsPopupIndependentlyOfDocument(string documentDirection, string direction, bool vertical)
+    {
+        var page = await WaitOpenPageAsync("/overflow/popup-scrolling", openDevTools: false, openHeadlessBrowser: true);
+        await page.EvaluateAsync("""
+            ({ documentDirection, direction, vertical }) => {
+                document.documentElement.dir = documentDirection;
+                const host = document.getElementById('scroll-overflow-popup');
+                host.parentElement.dir = direction;
+                host.setAttribute('orientation', vertical ? 'vertical' : 'horizontal');
+                host.style.cssText = 'position:fixed;left:500px;top:200px;width:100px;height:30px';
+                for (const item of host.querySelectorAll(':scope > span')) {
+                    item.style.height = '40px';
+                }
+            }
+            """, new { documentDirection, direction, vertical });
+        var host = page.Locator("#scroll-overflow-popup");
+        var trigger = host.Locator("[slot='trigger']");
+        var popup = host.Locator("[popover]");
+        await Assertions.Expect(host.Locator("[target='count']")).ToHaveTextAsync("2");
+
+        await trigger.ClickAsync();
+
+        await Assertions.Expect(trigger).ToHaveAttributeAsync("aria-expanded", "true");
+        await Assertions.Expect(popup).ToHaveCSSAsync("direction", direction);
+        var triggerBounds = await trigger.BoundingBoxAsync();
+        var popupBounds = await popup.BoundingBoxAsync();
+        Assert.NotNull(triggerBounds);
+        Assert.NotNull(popupBounds);
+        if (vertical)
+        {
+            Assert.True(direction == "rtl"
+                ? popupBounds.X + popupBounds.Width <= triggerBounds.X
+                : popupBounds.X >= triggerBounds.X + triggerBounds.Width);
+            return;
+        }
+
+        var alignmentOffset = direction == "rtl"
+            ? popupBounds.X + popupBounds.Width - triggerBounds.X - triggerBounds.Width
+            : popupBounds.X - triggerBounds.X;
+        Assert.InRange(alignmentOffset, -1, 1);
+        Assert.True(popupBounds.Y >= triggerBounds.Y + triggerBounds.Height);
+    }
+
+    [Theory]
+    [InlineData("showPopup", 140, true)]
+    [InlineData("togglePopup", 140, true)]
+    [InlineData("showPopup", 400, false)]
+    [InlineData("togglePopup", 400, false)]
+    public async Task FluentOverflowPopup_OpeningBeforeInitialLayout_RespectsOverflow(string method, int width, bool shouldOpen)
+    {
+        var page = await WaitOpenPageAsync("/overflow/scheduling", openDevTools: false, openHeadlessBrowser: true);
+
+        var opened = await page.EvaluateAsync<bool>("""
+            ({ method, width }) => {
+                const host = document.createElement('fluent-overflow-popup');
+                host.id = 'initial-popup';
+                host.className = 'fluent-overflow-popup';
+                host.style.width = `${width}px`;
+                host.innerHTML = `
+                    <span style="width:80px;flex:none">First</span>
+                    <span style="width:80px;flex:none">Second</span>
+                    <button slot="trigger" popovertarget="initial-popup-menu" aria-expanded="false">
+                        <span target="count"></span>
+                    </button>
+                    <div id="initial-popup-menu" slot="menu" popover><ul target="content"></ul></div>`;
+                document.body.append(host);
+                Microsoft.FluentUI.Blazor.Components.OverflowPopup[method](host.id);
+                return host.querySelector('[popover]').matches(':popover-open');
+            }
+            """, new { method, width });
+
+        Assert.Equal(shouldOpen, opened);
+        await Assertions.Expect(page.Locator("#initial-popup > [slot='trigger']"))
+            .ToHaveAttributeAsync("aria-expanded", shouldOpen ? "true" : "false");
+    }
+
+    [Fact]
+    public async Task FluentOverflowPopup_ReconnectedAfterClosing_UpdatesExpandedState()
+    {
+        var page = await WaitOpenPageAsync("/overflow/popup-scrolling", openDevTools: false, openHeadlessBrowser: true);
+        var host = page.Locator("#scroll-overflow-popup");
+        var trigger = host.Locator("[slot='trigger']");
+        var popup = host.Locator("[popover]");
+        await Assertions.Expect(trigger).ToHaveAttributeAsync("aria-label", new Regex("^[1-9]"));
+        await trigger.ClickAsync();
+        await Assertions.Expect(trigger).ToHaveAttributeAsync("aria-expanded", "true");
+
+        await host.EvaluateAsync("""
+            async host => {
+                const parent = host.parentNode;
+                const nextSibling = host.nextSibling;
+                host.remove();
+                await new Promise(resolve => setTimeout(resolve, 30));
+                parent.insertBefore(host, nextSibling);
+            }
+            """);
+
+        Assert.False(await popup.EvaluateAsync<bool>("popup => popup.matches(':popover-open')"));
+        await Assertions.Expect(trigger).ToHaveAttributeAsync("aria-expanded", "false");
+    }
+
+    [Theory]
+    [InlineData(false, 5)]
+    [InlineData(true, 4)]
+    public async Task FluentOverflowPopup_ManyInstances_BatchesPageLayouts(bool vertical, int hiddenCount)
+    {
+        var page = await WaitOpenPageAsync("/overflow/scheduling", openDevTools: false, openHeadlessBrowser: true);
+        var session = await page.Context.NewCDPSessionAsync(page);
+        await session.SendAsync("Performance.enable");
+        var initialLayouts = await GetLayoutCountAsync(session);
+
+        await page.EvaluateAsync("""
+            async vertical => {
+                const container = document.createElement('div');
+                container.id = 'popup-batch';
+                for (let index = 0; index < 100; index++) {
+                    const host = document.createElement('fluent-overflow-popup');
+                    host.className = 'fluent-overflow-popup';
+                    host.style.cssText = 'width:150px;height:150px;--fluent-overflow-gap:4px';
+                    host.setAttribute('orientation', vertical ? 'vertical' : 'horizontal');
+                    host.setAttribute('visible-on-load', 'false');
+                    host.innerHTML = `
+                        ${Array.from({ length: 6 }, (_, item) => `<span style="width:60px;height:40px">Item ${item}</span>`).join('')}
+                        <button slot="trigger" style="width:32px;height:32px;padding:0;border:0"><span target="count"></span></button>
+                        <div slot="menu" popover><ul target="content"></ul></div>`;
+                    container.append(host);
+                }
+                document.body.append(container);
+                await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            }
+            """, vertical);
+
+        var layoutCount = await GetLayoutCountAsync(session) - initialLayouts;
+        Trace.WriteLine($"Page layouts for 100 popups: {layoutCount}");
+        Assert.InRange(layoutCount, 1, 12);
+        var hosts = page.Locator("#popup-batch > fluent-overflow-popup");
+        await Assertions.Expect(hosts).ToHaveCountAsync(100);
+        await Assertions.Expect(hosts.Locator("[target='count']"))
+            .ToHaveTextAsync(Enumerable.Repeat(hiddenCount.ToString(CultureInfo.InvariantCulture), 100));
+        await Assertions.Expect(hosts.Locator(":scope > span[hidden]")).ToHaveCountAsync(hiddenCount * 100);
+        await Assertions.Expect(hosts.Locator("[overflow-entry]")).ToHaveCountAsync(hiddenCount * 100);
+        await Assertions.Expect(hosts.First).ToHaveCSSAsync("visibility", "visible");
+
+        await page.Locator("#popup-batch").EvaluateAsync("""
+            container => {
+                for (const host of container.children) {
+                    host.style.width = '700px';
+                    host.style.height = '700px';
+                }
+            }
+            """);
+
+        await Assertions.Expect(hosts.Locator(":scope > span[hidden]")).ToHaveCountAsync(0);
+        await Assertions.Expect(hosts.Locator("[target='count']")).ToHaveTextAsync(Enumerable.Repeat("0", 100));
+        await Assertions.Expect(hosts.Locator("[overflow-entry]")).ToHaveCountAsync(0);
+        await Assertions.Expect(hosts.First.Locator("[slot='trigger']")).ToBeHiddenAsync();
+    }
+
+    [Fact]
+    public async Task FluentOverflowPopup_DisconnectedBeforeLayout_PreservesOtherPendingInstances()
+    {
+        var page = await WaitOpenPageAsync("/overflow/scheduling", openDevTools: false, openHeadlessBrowser: true);
+        await page.EvaluateAsync("""
+            () => {
+                const createPopup = id => {
+                    const host = document.createElement('fluent-overflow-popup');
+                    host.id = id;
+                    host.className = 'fluent-overflow-popup';
+                    host.style.width = '120px';
+                    host.setAttribute('visible-on-load', 'false');
+                    host.innerHTML = `
+                        <span style="width:80px">First</span>
+                        <span style="width:80px">Second</span>
+                        <button slot="trigger"><span target="count"></span></button>`;
+                    document.body.append(host);
+                    return host;
+                };
+                const removed = createPopup('removed-popup');
+                const remaining = createPopup('remaining-popup');
+                removed.remove();
+                document.body.append(removed);
+                remaining.addEventListener('overflowchange', () => removed.remove(), { once: true });
+                remaining.setAttribute('pre-overflow-count', '1');
+            }
+            """);
+
+        await Assertions.Expect(page.Locator("#remaining-popup [target='count']")).ToHaveTextAsync("2");
+        await Assertions.Expect(page.Locator("#remaining-popup")).ToHaveCSSAsync("visibility", "visible");
+        await Assertions.Expect(page.Locator("#removed-popup")).ToHaveCountAsync(0);
+        await page.Locator("#remaining-popup").EvaluateAsync("host => host.style.width = '400px'");
+        await Assertions.Expect(page.Locator("#remaining-popup [target='count']")).ToHaveTextAsync("1");
+    }
+
+    private static async Task<double> GetLayoutCountAsync(ICDPSession session)
+    {
+        var result = await session.SendAsync("Performance.getMetrics");
+        Assert.NotNull(result);
+        return result.Value.GetProperty("metrics").EnumerateArray()
+            .Single(metric => metric.GetProperty("name").GetString() == "LayoutCount")
+            .GetProperty("value").GetDouble();
+    }
+
+    [Theory]
+    [InlineData(1280, 800)]
+    [InlineData(390, 844)]
+    public async Task FluentOverflowPopup_AnchorNavigation_KeepsHeaderVisible(int width, int height)
+    {
+        var page = await WaitOpenPageAsync("/overflow/popup-scrolling", openDevTools: false);
+        await page.SetViewportSizeAsync(width, height);
+        var header = page.Locator("[area='header']");
+        var initialHeaderBounds = await header.BoundingBoxAsync();
+        var trigger = page.Locator("#scroll-overflow-popup > [slot='trigger']");
+        await Assertions.Expect(trigger).ToHaveAttributeAsync("aria-label", new Regex("^[1-9]"));
+
+        await page.GetByTestId("popup-section-link").ClickAsync();
+
+        var headerBounds = await header.BoundingBoxAsync();
+        Assert.NotNull(initialHeaderBounds);
+        Assert.NotNull(headerBounds);
+        Assert.Equal(initialHeaderBounds.Y, headerBounds.Y);
+        Assert.True(await page.Locator("[area='content']").EvaluateAsync<bool>("element => element.scrollTop > 0"));
+        Assert.True(await page.EvaluateAsync<bool>("document.documentElement.scrollHeight <= document.documentElement.clientHeight"));
+
+        await trigger.ClickAsync();
+        await Assertions.Expect(page.Locator("[overflow-status]")).ToContainTextAsync("Second item");
+        Assert.True(await page.EvaluateAsync<bool>("document.documentElement.scrollHeight <= document.documentElement.clientHeight"));
+    }
+
+    [Theory]
     [InlineData(1280, 800)]
     [InlineData(390, 844)]
     public async Task FluentOverflow_Resize_UpdatesHiddenItemsAndPayload(int width, int height)

@@ -45,10 +45,6 @@ But keep in mind that nesting popovers can lead to a confusing user experience i
 
 {{ FluentPopoverNested }}
 
-## Limitations
-
-⚠️ The **FluentPopover** component does not yet support the `RTL` (Right-To-Left) layout.
-
 ## API FluentDivider
 
 {{ API Type=FluentPopover }}
