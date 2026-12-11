@@ -1,7 +1,6 @@
 import { attr } from '@microsoft/fast-element';
 import { bisector, extent } from 'd3-array';
 import { axisBottom, axisLeft, axisRight, type Axis, type AxisDomain } from 'd3-axis';
-import { format } from 'd3-format';
 import { scaleLinear, scaleTime, type ScaleLinear, type ScaleTime } from 'd3-scale';
 import { area as createArea, curveMonotoneX, line as createLine, stack as createStack } from 'd3-shape';
 import type { TooltipProps } from '../utils/chart-options.js';
@@ -22,9 +21,9 @@ import {
   toOptionalAxisNumber as toOptionalNumber,
 } from '../utils/cartesian-axis-shared.js';
 import {
-  defaultYAxisTickFormatter,
   escapeHtml,
-  formatLocaleNumber,
+  formatAxisNumber,
+  formatPointNumber,
   getColorFromToken,
   getNextColor,
   getRTL,
@@ -47,17 +46,6 @@ type NormalizedPoint = AreaChartDataPoint & { x: XValue; xLabel: string; cx: num
 type NormalizedSeries = { legend: string; color: string; data: NormalizedPoint[] };
 
 const defaultMargins = { top: 40, right: 20, bottom: 50, left: 60 };
-
-const formatNumberValue = (value: number, specifier: string | undefined, culture: string | undefined): string => {
-  if (specifier) {
-    try {
-      return format(specifier)(value);
-    } catch {
-      // Fall back to locale formatting below.
-    }
-  }
-  return formatLocaleNumber(value, culture);
-};
 
 const formatDateValue = (chart: AreaChart, value: Date): string => {
   if (chart.customDateTimeFormatter) {
@@ -233,7 +221,7 @@ export class AreaChart extends CartesianChartBase {
       const data = series.data.map(point => {
         const x = getNormalizedXValue(point.x);
         const defaultXLabel =
-          x instanceof Date ? formatDateValue(this, x) : formatNumberValue(x, this.xAxisTickFormat, this.culture);
+          x instanceof Date ? formatDateValue(this, x) : formatPointNumber(x, this.xAxisTickFormat, this.culture);
         return {
           ...point,
           x,
@@ -405,7 +393,7 @@ export class AreaChart extends CartesianChartBase {
         scaleType: this.xScaleType,
         roundedTicks: this.roundedTicks,
       }).scale;
-      xFormatter = value => formatNumberValue(Number(value), this.xAxisTickFormat, this.culture);
+      xFormatter = value => formatAxisNumber(Number(value), this.xAxisTickFormat, this.culture);
     }
 
     const yScale = scaleLinear()
@@ -528,7 +516,7 @@ export class AreaChart extends CartesianChartBase {
           y: point.y,
           stackedY1,
           isSecondaryY: isSecondaryByIndex[si],
-          value: point.yAxisCalloutData || formatNumberValue(point.y, this.yAxisTickFormat, this.culture),
+          value: point.yAxisCalloutData || formatPointNumber(point.y, this.yAxisTickFormat, this.culture),
           callOutAriaLabel: point.callOutAccessibilityData?.ariaLabel,
         };
       });
@@ -704,7 +692,7 @@ export class AreaChart extends CartesianChartBase {
 
       const svgRect = svg.getBoundingClientRect();
       const anchorY = svgRect.top - hostRect.top + margins.top + topY;
-      const value = point.yAxisCalloutData || formatNumberValue(point.y, this.yAxisTickFormat, this.culture);
+      const value = point.yAxisCalloutData || formatPointNumber(point.y, this.yAxisTickFormat, this.culture);
 
       element.setAttribute('fill', '#fff');
       element.setAttribute('stroke', series.color);
@@ -889,7 +877,7 @@ export class AreaChart extends CartesianChartBase {
         pointCircle.setAttribute('role', 'img');
         const xAxisAriaLabel = point.xAxisCalloutAccessibilityData?.ariaLabel ?? point.xLabel;
         const yAxisAriaLabel =
-          point.yAxisCalloutData || formatNumberValue(point.y, this.yAxisTickFormat, this.culture);
+          point.yAxisCalloutData || formatPointNumber(point.y, this.yAxisTickFormat, this.culture);
         const callOutAriaLabel = point.callOutAccessibilityData?.ariaLabel;
         pointCircle.setAttribute(
           'aria-label',
@@ -971,16 +959,8 @@ export class AreaChart extends CartesianChartBase {
       labelDominantBaseline: 'hanging',
     });
 
-    const yFormatter = (value: number): string => {
-      if (this.yAxisTickFormat) {
-        try {
-          return format(this.yAxisTickFormat)(value);
-        } catch {
-          // Fall through to default.
-        }
-      }
-      return defaultYAxisTickFormatter(value);
-    };
+    const yFormatter = (value: number): string =>
+      formatAxisNumber(value, this.yAxisTickFormat, this.culture);
 
     // Skip left axis when all series are secondary (no primary data to scale against).
     if (primaryStackedLayers.length > 0) {

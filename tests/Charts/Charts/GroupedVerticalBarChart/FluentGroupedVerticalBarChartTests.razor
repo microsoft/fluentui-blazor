@@ -33,6 +33,17 @@
     }
 
     [Fact]
+    public void FluentGroupedVerticalBarChart_CultureAndYAxisTickFormat()
+    {
+        var culture = new System.Globalization.CultureInfo("pt-BR");
+        var cut = Render(@<FluentGroupedVerticalBarChart ChartData="@DefaultData" Culture="@culture" YAxisTickFormat=",.0f" />);
+
+        var chart = cut.Find("fluent-grouped-vertical-bar-chart");
+        Assert.Equal("pt-BR", chart.GetAttribute("culture"));
+        Assert.Equal(",.0f", chart.GetAttribute("y-axis-tick-format"));
+    }
+
+    [Fact]
     public void FluentGroupedVerticalBarChart_Default()
     {
         // Arrange && Act
