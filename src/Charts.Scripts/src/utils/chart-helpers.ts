@@ -61,7 +61,7 @@ const getLocaleGrouping = (culture: string): number[] => {
 const getD3FormatLocale = (culture: string): ReturnType<typeof formatLocale> | undefined => {
   try {
     const integerFormat = createNumberFormat(culture, { useGrouping: true });
-    const sampleParts = integerFormat.formatToParts(123456789);
+    const sampleParts = integerFormat.formatToParts(123456789.5);
     const decimal = sampleParts.find(part => part.type === 'decimal')?.value ?? '.';
     const thousands = sampleParts.find(part => part.type === 'group')?.value ?? ',';
     const minus = sampleParts.find(part => part.type === 'minusSign')?.value;
@@ -128,6 +128,41 @@ const groupLocaleInteger = (
   return groups.join(thousands);
 };
 
+const findLocaleIntegerRange = (
+  formatted: string,
+  decimal: string,
+  numerals: string[],
+): { start: number; end: number } | undefined => {
+  const decimalIndex = formatted.indexOf(decimal);
+  const integerRegion = decimalIndex >= 0 ? formatted.slice(0, decimalIndex) : formatted;
+  let longestStart = -1;
+  let longestEnd = -1;
+
+  for (let index = 0; index < integerRegion.length;) {
+    const numeralIndex = numerals.findIndex(numeral => integerRegion.startsWith(numeral, index));
+    if (numeralIndex < 0) {
+      index += 1;
+      continue;
+    }
+
+    const start = index;
+    while (index < integerRegion.length) {
+      const numeral = numerals.find(item => integerRegion.startsWith(item, index));
+      if (!numeral) {
+        break;
+      }
+      index += numeral.length;
+    }
+
+    if (index - start > longestEnd - longestStart) {
+      longestStart = start;
+      longestEnd = index;
+    }
+  }
+
+  return longestStart >= 0 ? { start: longestStart, end: longestEnd } : undefined;
+};
+
 const formatWithLocaleSpecifier = (
   value: number,
   specifier: string,
@@ -135,7 +170,7 @@ const formatWithLocaleSpecifier = (
 ): string | undefined => {
   try {
     const hasGrouping = specifier.includes(',');
-    const ungroupedSpecifier = specifier.replaceAll(',', '');
+    const ungroupedSpecifier = culture ? specifier.replaceAll(',', '') : specifier;
     const locale = culture ? getD3FormatLocale(culture) : undefined;
     const formatted = (locale?.format(ungroupedSpecifier) ?? format(ungroupedSpecifier))(value);
 
@@ -149,28 +184,20 @@ const formatWithLocaleSpecifier = (
     const decimal = integerFormat.formatToParts(123456789.5)
       .find(part => part.type === 'decimal')?.value ?? '.';
 
-    const sign = formatted.startsWith('-')
-      ? '-'
-      : formatted.startsWith('−')
-        ? '−'
-        : '';
-    const unsigned = sign ? formatted.slice(1) : formatted;
-    const unsignedDecimalIndex = unsigned.indexOf(decimal);
-    const unsignedIntegerEnd = unsignedDecimalIndex >= 0 ? unsignedDecimalIndex : unsigned.length;
-    const integer = unsigned.slice(0, unsignedIntegerEnd);
-
     const numerals = Array.from({ length: 10 }, (_, digit) =>
       integerFormat.formatToParts(digit)
         .filter(part => part.type === 'integer')
         .map(part => part.value)
         .join(''),
     );
-    if (!Array.from(integer).every(digit => numerals.includes(digit))) {
+    const integerRange = findLocaleIntegerRange(formatted, decimal, numerals);
+    if (!integerRange) {
       return formatted;
     }
 
+    const integer = formatted.slice(integerRange.start, integerRange.end);
     const grouped = groupLocaleInteger(integer, getLocaleGrouping(culture), thousands);
-    return sign + grouped + unsigned.slice(unsignedIntegerEnd);
+    return formatted.slice(0, integerRange.start) + grouped + formatted.slice(integerRange.end);
   } catch {
     return undefined;
   }
