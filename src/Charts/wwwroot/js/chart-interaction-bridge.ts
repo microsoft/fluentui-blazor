@@ -1,4 +1,4 @@
-// chart-tooltip-bridge.ts
+// chart-interaction-bridge.ts
 // ES module that wires a Blazor-rendered tooltip portal into the chart web component's
 // shadow DOM by supplying a `tooltipRenderer` function on the custom element.
 //
@@ -17,7 +17,7 @@
 //  4. `destroyTooltipBridge` removes the renderer, disconnects the observer, and cleans up.
 
 interface Bridge {
-  element: HTMLElement & { tooltipRenderer?: TooltipRenderer };
+  element: HTMLElement & { tooltipRenderer?: TooltipRenderer; dataPointClickHandler?: (index: number) => void };
   dotNetRef: any;
   observer: MutationObserver;
   shadowObserver: MutationObserver;
@@ -29,6 +29,7 @@ type TooltipRenderer = (
 ) => string | Node;
 
 const _bridges = new Map<string, Bridge>();
+const _clickBridges = new Map<string, Bridge['element']>();
 
 /**
  * Initialises the tooltip bridge for a single chart instance.
@@ -192,10 +193,38 @@ export async function initTooltipBridge(chartId: string, portalId: string, dotNe
 }
 
 /**
- * Removes the tooltip bridge for a chart instance and disposes the DotNet reference.
- * Called from `FluentChartBase.DisposeAsync`.
- * @param chartId
+ * Initialises the data-point click bridge for a chart instance.
+ * Called by `FluentChartBase.OnAfterRenderAsync` when a click callback is enabled.
  */
+export async function initClickBridge(chartId: string, dotNetRef: any): Promise<void> {
+  const chartEl = document.getElementById(chartId) as Bridge['element'] | null;
+  if (!chartEl) {
+    return;
+  }
+
+  if (customElements.get(chartEl.tagName.toLowerCase()) === undefined) {
+    await customElements.whenDefined(chartEl.tagName.toLowerCase());
+  }
+
+  chartEl.dataPointClickHandler = (index: number) => {
+    dotNetRef
+      .invokeMethodAsync("HandleDataPointClickAsync", index)
+      .catch(() => {
+        /* component disposed — ignore */
+      });
+  };
+
+  _clickBridges.set(chartId, chartEl);
+}
+
+export function destroyClickBridge(chartId: string): void {
+  const chartEl = _clickBridges.get(chartId);
+  if (chartEl) {
+    chartEl.dataPointClickHandler = undefined;
+    _clickBridges.delete(chartId);
+  }
+}
+
 export function destroyTooltipBridge(chartId: string): void {
   const bridge = _bridges.get(chartId);
   if (bridge) {

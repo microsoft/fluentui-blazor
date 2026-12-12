@@ -646,42 +646,42 @@
     public void FluentNumber_IncrementValue()
     {
         // Arrange
-        var cut = Render(@<FluentNumberInput TValue="int" Label="number" Value="10" />);
-        var instance = cut.FindComponent<FluentNumberInput<int>>().Instance;
+        int value = 10;
+        var cut = Render(@<FluentNumberInput TValue="int" Label="number" @bind-Value="@value" />);
 
-        // Act - Click the ChevronUp icon
-        cut.Find("[button-step='up'] svg").Click();
+        // Act - The JavaScript step button raises a change event with the incremented value
+        cut.Find("fluent-text-input").Change("11");
 
         // Assert
-        Assert.Equal(11, instance.Value);
+        Assert.Equal(11, value);
     }
 
     [Fact]
     public void FluentNumber_IncrementValue_Double_RoundIfDecimal()
     {
-        // Arrange - Use 0.1 + 0.2 scenario that causes floating-point imprecision
-        var cut = Render(@<FluentNumberInput TValue="double" Label="number" Value="0.1" Step="0.2" />);
-        var instance = cut.FindComponent<FluentNumberInput<double>>().Instance;
+        // Arrange - 0.1 + 0.2 would be 0.30000000000000004 without the rounding done by the JavaScript
+        double value = 0.1;
+        var cut = Render(@<FluentNumberInput TValue="double" Label="number" @bind-Value="@value" Step="0.2" Culture="@GetInvariantCulture()" />);
 
-        // Act - Click the ChevronUp icon (0.1 + 0.2 would be 0.30000000000000004 without rounding)
-        cut.Find("[button-step='up'] svg").Click();
+        // Act - The JavaScript step button raises a change event with the rounded value
+        cut.Find("fluent-text-input").Change("0.3");
 
-        // Assert - RoundIfDecimal should produce a clean 0.3
-        Assert.Equal(0.3, instance.Value);
+        // Assert
+        Assert.Equal(0.3, value);
     }
 
     [Fact]
     public void FluentNumber_DecrementValue_Double_RoundIfDecimal()
     {
-        // Arrange - Use 0.3 - 0.1 scenario that causes floating-point imprecision
-        var cut = Render(@<FluentNumberInput TValue="double" Label="number" Value="0.3" Step="0.1" />);
-        var instance = cut.FindComponent<FluentNumberInput<double>>().Instance;
+        // Arrange - 0.3 - 0.1 would be 0.19999999999999998 without the rounding done by the JavaScript
+        double value = 0.3;
+        var cut = Render(@<FluentNumberInput TValue="double" Label="number" @bind-Value="@value" Step="0.1" Culture="@GetInvariantCulture()" />);
 
-        // Act - Click the ChevronDown icon (0.3 - 0.1 would be 0.19999999999999998 without rounding)
-        cut.Find("[button-step='down'] svg").Click();
+        // Act - The JavaScript step button raises a change event with the rounded value
+        cut.Find("fluent-text-input").Change("0.2");
 
-        // Assert - RoundIfDecimal should produce a clean 0.2
-        Assert.Equal(0.2, instance.Value);
+        // Assert
+        Assert.Equal(0.2, value);
     }
 
     [Fact]
@@ -691,7 +691,7 @@
         var cut = Render(@<FluentNumberInput TValue="int" Label="number" Value="10" Disabled="true" />);
         var instance = cut.FindComponent<FluentNumberInput<int>>().Instance;
 
-        // Act - Click the ChevronUp icon
+        // Act - Step buttons are handled by JavaScript, which ignores disabled inputs
         cut.Find("[button-step='up'] svg").Click();
 
         // Assert - Value should not change when disabled
@@ -705,7 +705,7 @@
         var cut = Render(@<FluentNumberInput TValue="int" Label="number" Value="10" ReadOnly="true" />);
         var instance = cut.FindComponent<FluentNumberInput<int>>().Instance;
 
-        // Act - Click the ChevronUp icon
+        // Act - Step buttons are handled by JavaScript, which ignores read-only inputs
         cut.Find("[button-step='up'] svg").Click();
 
         // Assert - Value should not change when read-only
@@ -716,29 +716,28 @@
     public void FluentNumber_IncrementValue_MaxReached()
     {
         // Arrange
-        var cut = Render(@<FluentNumberInput TValue="int" Label="number" Value="99" Max="100" />);
-        var instance = cut.FindComponent<FluentNumberInput<int>>().Instance;
+        int value = 99;
+        var cut = Render(@<FluentNumberInput TValue="int" Label="number" @bind-Value="@value" Max="100" />);
 
-        // Act - Click the ChevronUp icon twice
-        cut.Find("[button-step='up'] svg").Click();
-        cut.Find("[button-step='up'] svg").Click();
+        // Act - The step button raises a change event beyond Max
+        cut.Find("fluent-text-input").Change("101");
 
         // Assert - Value should be clamped to Max
-        Assert.Equal(100, instance.Value);
+        Assert.Equal(100, value);
     }
 
     [Fact]
     public void FluentNumber_DecrementValue()
     {
         // Arrange
-        var cut = Render(@<FluentNumberInput TValue="int" Label="number" Value="10" />);
-        var instance = cut.FindComponent<FluentNumberInput<int>>().Instance;
+        int value = 10;
+        var cut = Render(@<FluentNumberInput TValue="int" Label="number" @bind-Value="@value" />);
 
-        // Act - Click the ChevronDown icon
-        cut.Find("[button-step='down'] svg").Click();
+        // Act - The JavaScript step button raises a change event with the decremented value
+        cut.Find("fluent-text-input").Change("9");
 
         // Assert
-        Assert.Equal(9, instance.Value);
+        Assert.Equal(9, value);
     }
 
     [Fact]
@@ -748,7 +747,7 @@
         var cut = Render(@<FluentNumberInput TValue="int" Label="number" Value="10" Disabled="true" />);
         var instance = cut.FindComponent<FluentNumberInput<int>>().Instance;
 
-        // Act - Click the ChevronDown icon
+        // Act - Step buttons are handled by JavaScript, which ignores disabled inputs
         cut.Find("[button-step='down'] svg").Click();
 
         // Assert - Value should not change when disabled
@@ -762,7 +761,7 @@
         var cut = Render(@<FluentNumberInput TValue="int" Label="number" Value="10" ReadOnly="true" />);
         var instance = cut.FindComponent<FluentNumberInput<int>>().Instance;
 
-        // Act - Click the ChevronDown icon
+        // Act - Step buttons are handled by JavaScript, which ignores read-only inputs
         cut.Find("[button-step='down'] svg").Click();
 
         // Assert - Value should not change when read-only
@@ -773,15 +772,14 @@
     public void FluentNumber_DecrementValue_MinReached()
     {
         // Arrange
-        var cut = Render(@<FluentNumberInput TValue="int" Label="number" Value="1" Min="0" />);
-        var instance = cut.FindComponent<FluentNumberInput<int>>().Instance;
+        int value = 1;
+        var cut = Render(@<FluentNumberInput TValue="int" Label="number" @bind-Value="@value" Min="0" />);
 
-        // Act - Click the ChevronDown icon twice
-        cut.Find("[button-step='down'] svg").Click();
-        cut.Find("[button-step='down'] svg").Click();
+        // Act - The step button raises a change event below Min
+        cut.Find("fluent-text-input").Change("-1");
 
         // Assert - Value should be clamped to Min
-        Assert.Equal(0, instance.Value);
+        Assert.Equal(0, value);
     }
 
     [Fact]

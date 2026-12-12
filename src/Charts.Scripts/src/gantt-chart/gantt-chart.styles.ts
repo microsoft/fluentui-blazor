@@ -142,6 +142,10 @@ export const styles: ElementStyles = css`
     opacity: 1;
   }
 
+  .bar.clickable {
+    cursor: pointer;
+  }
+
   .bar.inactive {
     opacity: 0.1;
   }

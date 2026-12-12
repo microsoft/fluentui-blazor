@@ -15,10 +15,13 @@ namespace Microsoft.FluentUI.AspNetCore.Components.Charts;
 /// </summary>
 public abstract partial class FluentChartBase : FluentComponentBase, IAsyncDisposable
 {
-    private const string TOOLTIP_BRIDGE_JS = "./_content/Microsoft.FluentUI.AspNetCore.Components.Charts/js/chart-tooltip-bridge.js";
+    private const string CHART_INTERACTION_BRIDGE_JS = "./_content/Microsoft.FluentUI.AspNetCore.Components.Charts/js/chart-interaction-bridge.js";
 
     private IJSObjectReference? _jsModule;
+    private readonly SemaphoreSlim _bridgeGate = new(1, 1);
     private DotNetObjectReference<FluentChartBase>? _dotNetRef;
+    private bool _tooltipBridgeInitialized;
+    private bool _clickBridgeInitialized;
 
     /// <summary>The stable DOM id of the hidden tooltip portal div rendered by each chart.</summary>
     internal string _tooltipPortalId = string.Empty;
@@ -143,14 +146,101 @@ public abstract partial class FluentChartBase : FluentComponentBase, IAsyncDispo
     /// </summary>
     protected virtual bool HasTooltipTemplate => TooltipTemplate is not null;
 
+    /// <summary>
+    /// Returns <see langword="true"/> when this chart exposes a data-point click callback.
+    /// </summary>
+    protected virtual bool HasDataPointClickCallback => false;
+
     /// <inheritdoc />
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender && HasTooltipTemplate)
+        if (_jsModule is null && !HasTooltipTemplate && !HasDataPointClickCallback)
         {
-            _jsModule ??= await JSRuntime.InvokeAsync<IJSObjectReference>("import", TOOLTIP_BRIDGE_JS);
-            _dotNetRef ??= DotNetObjectReference.Create(this);
-            await _jsModule.InvokeVoidAsync("initTooltipBridge", Id, _tooltipPortalId, _dotNetRef);
+            return;
+        }
+
+        await _bridgeGate.WaitAsync();
+        try
+        {
+            if (_jsModule is null && (HasTooltipTemplate || HasDataPointClickCallback))
+            {
+                _jsModule = await JSRuntime.InvokeAsync<IJSObjectReference>("import", CHART_INTERACTION_BRIDGE_JS);
+                _dotNetRef ??= DotNetObjectReference.Create(this);
+            }
+
+            if (HasTooltipTemplate && !_tooltipBridgeInitialized)
+            {
+                await _jsModule!.InvokeVoidAsync("initTooltipBridge", Id, _tooltipPortalId, _dotNetRef);
+                _tooltipBridgeInitialized = true;
+            }
+            else if (!HasTooltipTemplate && _tooltipBridgeInitialized)
+            {
+                await DestroyTooltipBridgeAsync();
+            }
+
+            if (HasDataPointClickCallback && !_clickBridgeInitialized)
+            {
+                await _jsModule!.InvokeVoidAsync("initClickBridge", Id, _dotNetRef);
+                _clickBridgeInitialized = true;
+            }
+            else if (!HasDataPointClickCallback && _clickBridgeInitialized)
+            {
+                await DestroyClickBridgeAsync();
+            }
+        }
+        finally
+        {
+            _bridgeGate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Routes a data-point activation from JavaScript to the chart-specific callback.
+    /// </summary>
+    /// <param name="index">Index of the activated data point in the chart data collection.</param>
+    [JSInvokable]
+    public Task HandleDataPointClickAsync(int index) => InvokeDataPointClickAsync(index);
+
+    /// <summary>
+    /// Invokes the chart-specific data-point callback for the supplied index.
+    /// </summary>
+    protected virtual Task InvokeDataPointClickAsync(int index) => Task.CompletedTask;
+
+    private async Task DestroyTooltipBridgeAsync()
+    {
+        if (_jsModule is not null && _tooltipBridgeInitialized)
+        {
+            try
+            {
+                await _jsModule.InvokeVoidAsync("destroyTooltipBridge", Id);
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException || ex is OperationCanceledException)
+            {
+                // Client disconnected — safe to ignore.
+            }
+            finally
+            {
+                _tooltipBridgeInitialized = false;
+            }
+        }
+    }
+
+    private async Task DestroyClickBridgeAsync()
+    {
+        if (_jsModule is not null && _clickBridgeInitialized)
+        {
+            try
+            {
+                await _jsModule.InvokeVoidAsync("destroyClickBridge", Id);
+            }
+            catch (Exception ex) when (ex is JSDisconnectedException || ex is OperationCanceledException)
+            {
+                // Client disconnected — safe to ignore.
+            }
+            finally
+            {
+                _clickBridgeInitialized = false;
+            }
         }
     }
 
@@ -199,21 +289,31 @@ public abstract partial class FluentChartBase : FluentComponentBase, IAsyncDispo
     {
         try
         {
-            if (_jsModule is not null)
+            await _bridgeGate.WaitAsync();
+            try
             {
-                try
+                await DestroyTooltipBridgeAsync();
+                await DestroyClickBridgeAsync();
+
+                if (_jsModule is not null)
                 {
-                    await _jsModule.InvokeVoidAsync("destroyTooltipBridge", Id);
-                    await _jsModule.DisposeAsync();
+                    try
+                    {
+                        await _jsModule.DisposeAsync();
+                    }
+                    catch (Exception ex) when (ex is JSDisconnectedException || ex is OperationCanceledException)
+                    {
+                        // Client disconnected — safe to ignore.
+                    }
+                    finally
+                    {
+                        _jsModule = null;
+                    }
                 }
-                catch (Exception ex) when (ex is JSDisconnectedException || ex is OperationCanceledException)
-                {
-                    // Client disconnected — safe to ignore.
-                }
-                finally
-                {
-                    _jsModule = null;
-                }
+            }
+            finally
+            {
+                _bridgeGate.Release();
             }
 
             _dotNetRef?.Dispose();

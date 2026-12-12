@@ -1,4 +1,5 @@
-﻿@using Microsoft.FluentUI.AspNetCore.Components.Charts
+﻿@using Microsoft.AspNetCore.Components
+@using Microsoft.FluentUI.AspNetCore.Components.Charts
 @using Xunit;
 @inherits FluentUITestContext
 
@@ -329,6 +330,112 @@
     }
 
     [Fact]
+    public void DataPointClickOnly_InitializesClickBridge()
+    {
+        var module = JSInterop.SetupModule(
+            matcher => matcher.Arguments.Any(arg => arg?.ToString()?.EndsWith("chart-interaction-bridge.js") == true));
+        module.SetupVoid("initClickBridge", _ => true).SetVoidResult();
+
+        Render<FluentGanttChart>(
+            @<FluentGanttChart ChartData="@DefaultGanttData"
+                               OnDataPointClick="@HandleGanttDataPointClick" />);
+
+        module.VerifyInvoke("initClickBridge", 1);
+        Assert.DoesNotContain(module.Invocations, invocation => invocation.Identifier == "initTooltipBridge");
+    }
+
+    [Fact]
+    public void TooltipAndDataPointClick_InitializeBothBridges()
+    {
+        var module = JSInterop.SetupModule(
+            matcher => matcher.Arguments.Any(arg => arg?.ToString()?.EndsWith("chart-interaction-bridge.js") == true));
+        module.SetupVoid("initTooltipBridge", _ => true).SetVoidResult();
+        module.SetupVoid("initClickBridge", _ => true).SetVoidResult();
+
+        Render<FluentGanttChart>(
+            @<FluentGanttChart ChartData="@DefaultGanttData"
+                               OnDataPointClick="@HandleGanttDataPointClick">
+                <TooltipTemplate Context="ctx">
+                    <span>@ctx.Legend</span>
+                </TooltipTemplate>
+            </FluentGanttChart>
+        );
+
+        module.VerifyInvoke("initTooltipBridge", 1);
+        module.VerifyInvoke("initClickBridge", 1);
+    }
+
+    [Fact]
+    public void DataPointClickRemovedAndRestored_ReinitializesClickBridge()
+    {
+        var module = JSInterop.SetupModule(
+            matcher => matcher.Arguments.Any(arg => arg?.ToString()?.EndsWith("chart-interaction-bridge.js") == true));
+        module.SetupVoid("initClickBridge", _ => true).SetVoidResult();
+        module.SetupVoid("destroyClickBridge", _ => true).SetVoidResult();
+
+        var cut = Render<FluentGanttChart>(
+            @<FluentGanttChart ChartData="@DefaultGanttData"
+                               OnDataPointClick="@HandleGanttDataPointClick" />);
+
+        cut.Render(parameters =>
+            parameters.Add(p => p.OnDataPointClick, default(EventCallback<GanttChartDataPoint>)));
+
+        module.VerifyInvoke("destroyClickBridge", 1);
+
+        cut.Render(parameters =>
+            parameters.Add(p => p.OnDataPointClick, EventCallback.Factory.Create<GanttChartDataPoint>(this, HandleGanttDataPointClick)));
+
+        cut.Render(parameters =>
+            parameters.Add(p => p.OnDataPointClick, EventCallback.Factory.Create<GanttChartDataPoint>(this, HandleGanttDataPointClick)));
+
+        module.VerifyInvoke("initClickBridge", 2);
+    }
+
+    [Fact]
+    public async Task DisposeAsync_WithTooltipAndClickBridges_DestroysBothBridges()
+    {
+        var module = JSInterop.SetupModule(
+            matcher => matcher.Arguments.Any(arg => arg?.ToString()?.EndsWith("chart-interaction-bridge.js") == true));
+        module.SetupVoid("initTooltipBridge", _ => true).SetVoidResult();
+        module.SetupVoid("initClickBridge", _ => true).SetVoidResult();
+        module.SetupVoid("destroyTooltipBridge", _ => true).SetVoidResult();
+        module.SetupVoid("destroyClickBridge", _ => true).SetVoidResult();
+
+        var cut = Render<FluentGanttChart>(
+            @<FluentGanttChart ChartData="@DefaultGanttData"
+                               OnDataPointClick="@HandleGanttDataPointClick">
+                <TooltipTemplate Context="ctx">
+                    <span>@ctx.Legend</span>
+                </TooltipTemplate>
+            </FluentGanttChart>
+        );
+
+        await cut.Instance.DisposeAsync();
+
+        module.VerifyInvoke("destroyTooltipBridge", 1);
+        module.VerifyInvoke("destroyClickBridge", 1);
+    }
+
+    [Fact]
+    public async Task DisposeAsync_WithClickBridge_DestroysClickBridgeAndDisposesModule()
+    {
+        var module = JSInterop.SetupModule(
+            matcher => matcher.Arguments.Any(arg => arg?.ToString()?.EndsWith("chart-interaction-bridge.js") == true));
+        module.SetupVoid("initClickBridge", _ => true).SetVoidResult();
+        module.SetupVoid("destroyClickBridge", _ => true).SetVoidResult();
+
+        var cut = Render<FluentGanttChart>(
+            @<FluentGanttChart ChartData="@DefaultGanttData"
+                               OnDataPointClick="@HandleGanttDataPointClick" />);
+
+        await cut.Instance.DisposeAsync();
+
+        module.VerifyInvoke("destroyClickBridge", 1);
+    }
+
+    private Task HandleGanttDataPointClick(GanttChartDataPoint dataPoint) => Task.CompletedTask;
+
+    [Fact]
     public async Task DisposeAsync_CalledTwice_DoesNotThrow()
     {
         var cut = Render<FluentDonutChart>(@<FluentDonutChart ChartData="@DefaultDonutData" />);
@@ -344,7 +451,7 @@
     {
         // Arrange — register a JS module handler so OnAfterRenderAsync initialises the bridge
         var module = JSInterop.SetupModule(
-            matcher => matcher.Arguments.Any(arg => arg?.ToString()?.EndsWith("chart-tooltip-bridge.js") == true));
+            matcher => matcher.Arguments.Any(arg => arg?.ToString()?.EndsWith("chart-interaction-bridge.js") == true));
         module.SetupVoid("initTooltipBridge",     _ => true).SetVoidResult();
         module.SetupVoid("destroyTooltipBridge",  _ => true).SetVoidResult();
 
@@ -367,7 +474,7 @@
     {
         // Arrange — trigger the JSDisconnectedException catch path in DisposeAsync
         var module = JSInterop.SetupModule(
-            matcher => matcher.Arguments.Any(arg => arg?.ToString()?.EndsWith("chart-tooltip-bridge.js") == true));
+            matcher => matcher.Arguments.Any(arg => arg?.ToString()?.EndsWith("chart-interaction-bridge.js") == true));
         module.SetupVoid("initTooltipBridge", _ => true).SetVoidResult();
         module.SetupVoid("destroyTooltipBridge", _ => true).SetException(new JSDisconnectedException("Disconnected"));
 
@@ -389,7 +496,7 @@
     {
         // Arrange — trigger the OperationCanceledException catch path in DisposeAsync
         var module = JSInterop.SetupModule(
-            matcher => matcher.Arguments.Any(arg => arg?.ToString()?.EndsWith("chart-tooltip-bridge.js") == true));
+            matcher => matcher.Arguments.Any(arg => arg?.ToString()?.EndsWith("chart-interaction-bridge.js") == true));
         module.SetupVoid("initTooltipBridge", _ => true).SetVoidResult();
         module.SetupVoid("destroyTooltipBridge", _ => true).SetException(new OperationCanceledException("Cancelled"));
 

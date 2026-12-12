@@ -49,4 +49,23 @@ public partial class FluentGanttChart : FluentCartesianChartBase
     /// </summary>
     [Parameter]
     public int? BarHeight { get; set; }
+
+    /// <summary>
+    /// Gets or sets the callback invoked when a Gantt chart data point is activated by mouse or keyboard.
+    /// The callback receives the matching item from <see cref="ChartData"/>.
+    /// </summary>
+    [Parameter]
+    public EventCallback<GanttChartDataPoint> OnDataPointClick { get; set; }
+
+    /// <inheritdoc />
+    protected override bool HasDataPointClickCallback => OnDataPointClick.HasDelegate;
+
+    /// <inheritdoc />
+    protected override async Task InvokeDataPointClickAsync(int index)
+    {
+        if (index >= 0 && index < ChartData.Count)
+        {
+            await OnDataPointClick.InvokeAsync(ChartData[index]);
+        }
+    }
 }

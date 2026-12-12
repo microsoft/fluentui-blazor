@@ -153,6 +153,10 @@ export namespace Microsoft.FluentUI.Blazor.Components.TextMasked {
         inputElement.removeEventListener('keydown', inputElement.maskKeydownHandler);
         inputElement.maskKeydownHandler = undefined;
       }
+      if (inputElement.maskClickHandler) {
+        fluentText.removeEventListener('click', inputElement.maskClickHandler);
+        inputElement.maskClickHandler = undefined;
+      }
     }
 
     // Apply new mask
@@ -214,17 +218,16 @@ export namespace Microsoft.FluentUI.Blazor.Components.TextMasked {
 
       inputElement.addEventListener('change', inputElement.maskChangeHandler);
 
-      // ArrowUp/ArrowDown to increment/decrement by step
+      // ArrowUp/ArrowDown keys and up/down step buttons to increment/decrement by step
       if (step !== 0 && step !== null) {
-        inputElement.maskKeydownHandler = (event: KeyboardEvent) => {
-          if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') {
+        // Starts from the value currently displayed (even if not yet committed by a change event)
+        const stepValue = (direction: 1 | -1) => {
+          if (inputElement.disabled || inputElement.readOnly) {
             return;
           }
 
-          event.preventDefault();
-
           const currentValue = parseFloat(inputElement.mask?.unmaskedValue || '0') || 0;
-          const delta = event.key === 'ArrowUp' ? step : -step;
+          const delta = direction * step;
           let newValue = currentValue + delta;
 
           // Round to avoid floating-point precision errors (e.g. 0.3 - 0.1 = 0.19999999999999998)
@@ -247,7 +250,25 @@ export namespace Microsoft.FluentUI.Blazor.Components.TextMasked {
           syncAriaValueNow();
           inputElement.dispatchEvent(new Event('change', { bubbles: true }));
         };
+
+        inputElement.maskKeydownHandler = (event: KeyboardEvent) => {
+          if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') {
+            return;
+          }
+
+          event.preventDefault();
+          stepValue(event.key === 'ArrowUp' ? 1 : -1);
+        };
         inputElement.addEventListener('keydown', inputElement.maskKeydownHandler);
+
+        // The step buttons are rendered in the light DOM of the fluent-text-input
+        inputElement.maskClickHandler = (event: MouseEvent) => {
+          const direction = (event.target as Element).closest('[button-step]')?.getAttribute('button-step');
+          if (direction) {
+            stepValue(direction === 'up' ? 1 : -1);
+          }
+        };
+        fluentText.addEventListener('click', inputElement.maskClickHandler);
       }
     }
   }
@@ -299,6 +320,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.TextMasked {
     maskChangeHandler?: (event: Event) => void;
     maskChangeObserver?: MutationObserver;
     maskKeydownHandler?: (event: KeyboardEvent) => void;
+    maskClickHandler?: (event: MouseEvent) => void;
     maskAcceptHandler?: (event?: InputEvent) => void;
   }
 }
