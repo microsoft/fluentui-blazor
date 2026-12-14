@@ -20,7 +20,7 @@ The default button and popup also work with static server-side rendering (SSR), 
 > 1. The overflow popup now opens on click or tap by default. To restore mouse-over opening, set `TriggerMode="OverflowTriggerMode.MouseOver"`.
 > 2. `MoreTemplate` and `OverflowTemplate` must contain only the **content** of the button and popup, respectively, without adding a button or a tooltip/popover wrapper.
 >
-> For more details, see [Changes since version 5.2.0](#changes-since-version-520).
+> For more details, see [Changes introduced with 5.2.0](#changes-introduced-with-520).
 
 ## Simple usage
 
