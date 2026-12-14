@@ -28,7 +28,7 @@ public class FluentOverflowTests : FluentPlaywrightBaseTest
     [InlineData("rtl", "rtl", true)]
     public async Task FluentOverflowPopup_LocalDirection_PositionsPopupIndependentlyOfDocument(string documentDirection, string direction, bool vertical)
     {
-        var page = await WaitOpenPageAsync("/overflow/popup-scrolling", openDevTools: false, openHeadlessBrowser: true);
+        var page = await WaitOpenPageAsync("/overflow/popup-scrolling");
         await page.EvaluateAsync("""
             ({ documentDirection, direction, vertical }) => {
                 document.documentElement.dir = documentDirection;
@@ -76,7 +76,7 @@ public class FluentOverflowTests : FluentPlaywrightBaseTest
     [InlineData("togglePopup", 400, false)]
     public async Task FluentOverflowPopup_OpeningBeforeInitialLayout_RespectsOverflow(string method, int width, bool shouldOpen)
     {
-        var page = await WaitOpenPageAsync("/overflow/scheduling", openDevTools: false, openHeadlessBrowser: true);
+        var page = await WaitOpenPageAsync("/overflow/scheduling");
 
         var opened = await page.EvaluateAsync<bool>("""
             ({ method, width }) => {
@@ -105,7 +105,7 @@ public class FluentOverflowTests : FluentPlaywrightBaseTest
     [Fact]
     public async Task FluentOverflowPopup_ReconnectedAfterClosing_UpdatesExpandedState()
     {
-        var page = await WaitOpenPageAsync("/overflow/popup-scrolling", openDevTools: false, openHeadlessBrowser: true);
+        var page = await WaitOpenPageAsync("/overflow/popup-scrolling");
         var host = page.Locator("#scroll-overflow-popup");
         var trigger = host.Locator("[slot='trigger']");
         var popup = host.Locator("[popover]");
@@ -132,7 +132,7 @@ public class FluentOverflowTests : FluentPlaywrightBaseTest
     [InlineData(true, 4)]
     public async Task FluentOverflowPopup_ManyInstances_BatchesPageLayouts(bool vertical, int hiddenCount)
     {
-        var page = await WaitOpenPageAsync("/overflow/scheduling", openDevTools: false, openHeadlessBrowser: true);
+        var page = await WaitOpenPageAsync("/overflow/scheduling");
         var session = await page.Context.NewCDPSessionAsync(page);
         await session.SendAsync("Performance.enable");
         var initialLayouts = await GetLayoutCountAsync(session);
@@ -187,7 +187,7 @@ public class FluentOverflowTests : FluentPlaywrightBaseTest
     [Fact]
     public async Task FluentOverflowPopup_DisconnectedBeforeLayout_PreservesOtherPendingInstances()
     {
-        var page = await WaitOpenPageAsync("/overflow/scheduling", openDevTools: false, openHeadlessBrowser: true);
+        var page = await WaitOpenPageAsync("/overflow/scheduling");
         await page.EvaluateAsync("""
             () => {
                 const createPopup = id => {
@@ -233,7 +233,7 @@ public class FluentOverflowTests : FluentPlaywrightBaseTest
     [InlineData(390, 844)]
     public async Task FluentOverflowPopup_AnchorNavigation_KeepsHeaderVisible(int width, int height)
     {
-        var page = await WaitOpenPageAsync("/overflow/popup-scrolling", openDevTools: false);
+        var page = await WaitOpenPageAsync("/overflow/popup-scrolling");
         await page.SetViewportSizeAsync(width, height);
         var header = page.Locator("[area='header']");
         var initialHeaderBounds = await header.BoundingBoxAsync();
