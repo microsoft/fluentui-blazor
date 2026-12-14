@@ -1,4 +1,4 @@
-@namespace Microsoft.FluentUI.AspNetCore.Components
+﻿@namespace Microsoft.FluentUI.AspNetCore.Components
 @using Microsoft.FluentUI.AspNetCore.Components.ColorPicker
 @using Microsoft.FluentUI.AspNetCore.Components.Extensions
 @inherits FluentComponentBase
@@ -14,10 +14,18 @@
     {
         case ColorPickerView.SwatchPalette:
 
-            @foreach (var color in Palette is null ? DefaultColors.SwatchColors : Palette)
+            @for (var colorIndex = 0; colorIndex < (Palette is null ? DefaultColors.SwatchColors : Palette).Count; colorIndex++)
             {
+                var localColorIndex = colorIndex;
+                var color = (Palette is null ? DefaultColors.SwatchColors : Palette)[localColorIndex];
                 <div style="background-color: @color;"
+                     data-color-index="@localColorIndex"
+                     role="button"
+                     aria-label="@color"
+                     tabindex="@GetRovingTabIndex(color, localColorIndex, Palette is null ? DefaultColors.SwatchColors : Palette)"
                      selected="@IsSelectedColor(color)"
+                     @onkeydown="@(eventArgs => PaletteKeyDownAsync(eventArgs, localColorIndex))"
+                     @onkeydown:preventDefault="true"
                      @onclick="@(async () => await ColorSelectHandlerAsync(color))">
                     @if (IsSelectedColor(color))
                     {
@@ -40,13 +48,21 @@
                         for (var col = 0; col < count; col++)
                         {
                             var cx = WheelColor.CenterX + (col - (count - 1) / 2.0) * WheelColor.HexWidth;
-                            var hc = Palette is null ? DefaultColors.WheelColors[ci++] : Palette[ci++];
+                            var localColorIndex = ci;
+                            var hc = Palette is null ? DefaultColors.WheelColors[localColorIndex] : Palette[localColorIndex];
+                            ci++;
                             var isSelected = IsSelectedColor(hc);
                             <polygon points="@WheelColor.ToHexPoints(cx, cy, WheelColor.HexSize)"
                                      fill="@hc"
                                      stroke="@hc"
                                      stroke-width="1"
+                                     data-color-index="@localColorIndex"
+                                     role="button"
+                                     aria-label="@hc"
+                                     tabindex="@GetRovingTabIndex(hc, localColorIndex, Palette is null ? DefaultColors.WheelColors : Palette)"
                                      selected="@(isSelected ? true : null)"
+                                     @onkeydown="@(eventArgs => WheelKeyDownAsync(eventArgs, localColorIndex))"
+                                     @onkeydown:preventDefault="true"
                                      @onclick="@(async () => await ColorSelectHandlerAsync(hc))" />
                             @if (isSelected)
                             {
@@ -64,6 +80,13 @@
 
             <div part="square">
                 <div part="canvas"
+                     role="slider"
+                     tabindex="0"
+                     aria-label="Saturation and brightness"
+                     aria-valuemin="0"
+                     aria-valuemax="100"
+                     aria-valuenow="@((int)Math.Round(_hsv.Saturation * 100))"
+                     aria-valuetext="@($"Saturation {(int)Math.Round(_hsv.Saturation * 100)}%, brightness {(int)Math.Round(_hsv.Value * 100)}%")"
                      style="@_hsv.SquareStyle">
                     <div part="gradient-white"></div>
                     <div part="gradient-black"></div>
@@ -71,7 +94,14 @@
                          style="left: @_hsv.IndicatorLeft; top: @_hsv.IndicatorTop;"></div>
                 </div>
             </div>
-            <div part="hue-bar">
+            <div part="hue-bar"
+                 role="slider"
+                 tabindex="0"
+                 aria-label="Hue"
+                 aria-valuemin="0"
+                 aria-valuemax="360"
+                 aria-valuenow="@((int)Math.Round(_hsv.Hue))"
+                 aria-valuetext="@($"{(int)Math.Round(_hsv.Hue)} degrees")">
                 <div part="hue-indicator"
                      style="top: @_hsv.HueIndicatorTop;"></div>
             </div>

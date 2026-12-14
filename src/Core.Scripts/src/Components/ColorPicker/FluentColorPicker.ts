@@ -34,6 +34,21 @@ const states = new Map<string, HsvState>();
 export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
 
   /**
+   * Moves focus to a palette or wheel color by its data index.
+   * @param id The element ID of the color picker container.
+   * @param index The zero-based color index.
+   */
+  export function FocusColor(id: string, index: number): void {
+    const container = document.getElementById(id);
+    if (!container) {
+      return;
+    }
+
+    const target = container.querySelector(`[data-color-index="${index}"]`) as HTMLElement;
+    target?.focus();
+  }
+
+  /**
    * Initializes the HSV color picker component.
    * @param dotNetHelper The .NET object reference for callbacks.
    * @param id The element ID of the color picker container.

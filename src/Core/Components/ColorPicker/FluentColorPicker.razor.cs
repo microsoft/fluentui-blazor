@@ -3,6 +3,7 @@
 // ------------------------------------------------------------------------
 
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.FluentUI.AspNetCore.Components.ColorPicker;
 using Microsoft.FluentUI.AspNetCore.Components.Utilities;
 using Microsoft.JSInterop;
@@ -109,6 +110,7 @@ public partial class FluentColorPicker : FluentComponentBase
         if (!string.Equals(SelectedColor, color, StringComparison.OrdinalIgnoreCase))
         {
             SelectedColor = color;
+            _highlightedColor = color;
 
             if (SelectedColorChanged.HasDelegate)
             {
@@ -130,6 +132,156 @@ public partial class FluentColorPicker : FluentComponentBase
         }
 
         return string.Equals(SelectedColor, color, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private int GetRovingTabIndex(string color, int index, IReadOnlyList<string> colors)
+    {
+        if (IsSelectedColor(color))
+        {
+            return 0;
+        }
+
+        if (index == 0)
+        {
+            var hasSelectedColor = false;
+            foreach (var paletteColor in colors)
+            {
+                if (IsSelectedColor(paletteColor))
+                {
+                    hasSelectedColor = true;
+                    break;
+                }
+            }
+
+            if (!hasSelectedColor)
+            {
+                return 0;
+            }
+        }
+
+        return -1;
+    }
+
+    private async Task PaletteKeyDownAsync(KeyboardEventArgs eventArgs, int index)
+    {
+        var colors = Palette is null ? DefaultColors.SwatchColors : Palette;
+        var targetIndex = GetPaletteTargetIndex(eventArgs.Key, index);
+
+        if (targetIndex >= 0)
+        {
+            await SelectAndFocusColorAsync(colors[targetIndex], targetIndex);
+        }
+        else if (eventArgs.Key is "Enter" or " ")
+        {
+            await ColorSelectHandlerAsync(colors[index]);
+        }
+    }
+
+    private int GetPaletteTargetIndex(string key, int index)
+    {
+        if (Orientation == Orientation.Horizontal)
+        {
+            var row = index % 10;
+            var column = index / 10;
+            return key switch
+            {
+                "ArrowLeft" => column > 0 ? index - 10 : index,
+                "ArrowRight" => column < 18 ? index + 10 : index,
+                "ArrowUp" => row > 0 ? index - 1 : index,
+                "ArrowDown" => row < 9 ? index + 1 : index,
+                "Home" => index - row,
+                "End" => index + (9 - row),
+                _ => -1,
+            };
+        }
+
+        var paletteColumn = index % 10;
+        var paletteRow = index / 10;
+        return key switch
+        {
+            "ArrowLeft" => paletteColumn > 0 ? index - 1 : index,
+            "ArrowRight" => paletteColumn < 9 ? index + 1 : index,
+            "ArrowUp" => paletteRow > 0 ? index - 10 : index,
+            "ArrowDown" => paletteRow < 18 ? index + 10 : index,
+            "Home" => index - paletteColumn,
+            "End" => index + (9 - paletteColumn),
+            _ => -1,
+        };
+    }
+
+    private async Task WheelKeyDownAsync(KeyboardEventArgs eventArgs, int index)
+    {
+        var colors = Palette is null ? DefaultColors.WheelColors : Palette;
+        var targetIndex = GetWheelTargetIndex(eventArgs.Key, index);
+
+        if (targetIndex >= 0)
+        {
+            await SelectAndFocusColorAsync(colors[targetIndex], targetIndex);
+        }
+        else if (eventArgs.Key is "Enter" or " ")
+        {
+            await ColorSelectHandlerAsync(colors[index]);
+        }
+    }
+
+    private static int GetWheelTargetIndex(string key, int index)
+    {
+        var row = 0;
+        var rowStart = 0;
+        var rowIndex = index;
+
+        while (row < WheelColor.RowSizes.Length)
+        {
+            var rowSize = WheelColor.RowSizes[row];
+            if (rowIndex < rowSize)
+            {
+                break;
+            }
+
+            rowIndex -= rowSize;
+            rowStart += rowSize;
+            row++;
+        }
+
+        if (row >= WheelColor.RowSizes.Length)
+        {
+            return -1;
+        }
+
+        var rowSizeCurrent = WheelColor.RowSizes[row];
+        return key switch
+        {
+            "ArrowLeft" => rowIndex > 0 ? rowStart + rowIndex - 1 : rowStart,
+            "ArrowRight" => rowIndex < rowSizeCurrent - 1 ? rowStart + rowIndex + 1 : rowStart + rowSizeCurrent - 1,
+            "ArrowUp" => row > 0 ? GetNearestWheelIndex(row - 1, rowIndex, rowSizeCurrent) : rowStart + rowIndex,
+            "ArrowDown" => row < WheelColor.RowSizes.Length - 1 ? GetNearestWheelIndex(row + 1, rowIndex, rowSizeCurrent) : rowStart + rowIndex,
+            "Home" => rowStart,
+            "End" => rowStart + rowSizeCurrent - 1,
+            _ => -1,
+        };
+    }
+
+    private static int GetNearestWheelIndex(int targetRow, int sourceColumn, int sourceRowSize)
+    {
+        var sourceCenter = (sourceRowSize - 1) / 2.0;
+        var targetRowSize = WheelColor.RowSizes[targetRow];
+        var targetCenter = (targetRowSize - 1) / 2.0;
+        var targetColumn = (int)Math.Round(targetCenter + (sourceColumn - sourceCenter));
+        targetColumn = Math.Max(0, Math.Min(targetRowSize - 1, targetColumn));
+
+        var targetIndex = 0;
+        for (var row = 0; row < targetRow; row++)
+        {
+            targetIndex += WheelColor.RowSizes[row];
+        }
+
+        return targetIndex + targetColumn;
+    }
+
+    private async Task SelectAndFocusColorAsync(string color, int index)
+    {
+        await ColorSelectHandlerAsync(color);
+        await JSRuntime.InvokeVoidAsync("Microsoft.FluentUI.Blazor.Components.ColorPicker.FocusColor", Id, index);
     }
 
     /// <summary />

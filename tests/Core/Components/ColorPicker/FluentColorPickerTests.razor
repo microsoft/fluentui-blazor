@@ -1,4 +1,4 @@
-@using Microsoft.FluentUI.AspNetCore.Components.ColorPicker
+﻿@using Microsoft.FluentUI.AspNetCore.Components.ColorPicker
 @using Microsoft.FluentUI.AspNetCore.Components.Tests.Extensions
 @using Microsoft.FluentUI.AspNetCore.Components.Utilities
 @using Xunit;
@@ -20,6 +20,43 @@
 
         // Assert
         cut.Verify();
+    }
+
+    [Fact]
+    public void FluentColorPicker_SwatchPalette_RendersHexAccessibleNames()
+    {
+        // Arrange && Act
+        var cut = Render(@<FluentColorPicker SelectedColor="#FF0000" />);
+
+        // Assert
+        var picker = cut.Find(".fluent-color-picker");
+        Assert.Null(picker.GetAttribute("role"));
+
+        var swatches = cut.FindAll(".fluent-color-picker > div[data-color-index]");
+        Assert.Equal(190, swatches.Count);
+        Assert.All(swatches, swatch => Assert.Equal("button", swatch.GetAttribute("role")));
+        Assert.All(swatches, swatch =>
+        {
+            Assert.StartsWith("#", swatch.GetAttribute("aria-label"));
+        });
+        Assert.Equal(1, swatches.Count(swatch => swatch.GetAttribute("tabindex") == "0"));
+    }
+
+    [Fact]
+    public void FluentColorPicker_ColorWheel_RendersHexAccessibleNames()
+    {
+        // Arrange && Act
+        var cut = Render(@<FluentColorPicker View="ColorPickerView.ColorWheel" SelectedColor="#003366" />);
+
+        // Assert
+        var picker = cut.Find(".fluent-color-picker");
+        Assert.Null(picker.GetAttribute("role"));
+
+        var colors = cut.FindAll("svg polygon[data-color-index]");
+        Assert.Equal(127, colors.Count);
+        Assert.All(colors, color => Assert.Equal("button", color.GetAttribute("role")));
+        Assert.Single(colors, color => color.GetAttribute("tabindex") == "0");
+        Assert.All(colors, color => Assert.StartsWith("#", color.GetAttribute("aria-label")));
     }
 
     [Fact]
@@ -84,6 +121,16 @@
         Assert.NotNull(cut.Find("[part=gradient-black]"));
         Assert.NotNull(cut.Find("[part=hue-bar]"));
         Assert.NotNull(cut.Find("[part=hue-indicator]"));
+
+        var square = cut.Find("[part=canvas]");
+        Assert.Equal("slider", square.GetAttribute("role"));
+        Assert.Equal("0", square.GetAttribute("tabindex"));
+        Assert.Equal("Saturation and brightness", square.GetAttribute("aria-label"));
+
+        var hueBar = cut.Find("[part=hue-bar]");
+        Assert.Equal("slider", hueBar.GetAttribute("role"));
+        Assert.Equal("0", hueBar.GetAttribute("tabindex"));
+        Assert.Equal("Hue", hueBar.GetAttribute("aria-label"));
     }
 
     [Fact]
@@ -130,6 +177,40 @@
 
         // Assert - no exception, HSV elements rendered
         Assert.NotNull(cut.Find("[part=square]"));
+    }
+
+    [Fact]
+    public async Task FluentColorPicker_SwatchArrowKey_SelectsAndMovesFocus()
+    {
+        // Arrange
+        string? selected = null;
+        var cut = Render(@<FluentColorPicker SelectedColorChanged="@(c => selected = c)" />);
+
+        // Act
+        cut.FindAll(".fluent-color-picker > div[data-color-index]")[0]
+            .KeyDown(new KeyboardEventArgs { Key = "ArrowRight" });
+        await Task.Yield();
+
+        // Assert
+        Assert.Equal(DefaultColors.SwatchColors[10], selected);
+        Assert.Contains("Microsoft.FluentUI.Blazor.Components.ColorPicker.FocusColor", JSInterop.Invocations.Select(invocation => invocation.Identifier));
+    }
+
+    [Fact]
+    public async Task FluentColorPicker_WheelArrowKey_SelectsAndMovesFocus()
+    {
+        // Arrange
+        string? selected = null;
+        var cut = Render(@<FluentColorPicker View="ColorPickerView.ColorWheel" SelectedColorChanged="@(c => selected = c)" />);
+
+        // Act
+        cut.FindAll("svg polygon[data-color-index]")[0]
+            .KeyDown(new KeyboardEventArgs { Key = "ArrowRight" });
+        await Task.Yield();
+
+        // Assert
+        Assert.Equal(DefaultColors.WheelColors[1], selected);
+        Assert.Contains("Microsoft.FluentUI.Blazor.Components.ColorPicker.FocusColor", JSInterop.Invocations.Select(invocation => invocation.Identifier));
     }
 
     [Fact]

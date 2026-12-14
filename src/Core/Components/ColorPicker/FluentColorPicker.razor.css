@@ -36,6 +36,16 @@
     cursor: pointer;
 }
 
+.fluent-color-picker[view="swatch-palette"]>div:focus-visible {
+    outline: var(--strokeWidthThick) solid var(--colorStrokeFocus2);
+    outline-offset: calc(var(--strokeWidthThick) * -1);
+}
+
+.fluent-color-picker[view="color-wheel"] polygon:focus-visible {
+    stroke: var(--colorStrokeFocus2);
+    stroke-width: var(--strokeWidthThick);
+}
+
 /* Color Wheel view */
 .fluent-color-picker[view="color-wheel"] {
     align-content: center;
@@ -43,6 +53,7 @@
 
 .fluent-color-picker[view="color-wheel"] polygon {
     cursor: pointer;
+    outline: none;
     transition: stroke-width 0.1s;
 }
 
@@ -52,8 +63,8 @@
 }
 
 .fluent-color-picker[view="color-wheel"] polygon[selected] {
-    stroke: #ffffff;
-    stroke-width: 3;
+    stroke: var(--colorStrokeFocus2);
+    stroke-width: var(--strokeWidthThick);
 }
 
 .fluent-color-picker[view="color-wheel"] circle[part="indicator"] {
