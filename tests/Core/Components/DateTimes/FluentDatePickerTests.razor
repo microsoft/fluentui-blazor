@@ -548,6 +548,22 @@
     }
 
     [Fact]
+    public void FluentDatePicker_ReopenedByKeyboard_DoesNotRaisePickerMonthChangedAgain()
+    {
+        var months = new List<DateTime>();
+        var picker = Render(@<FluentDatePicker TValue="DateTime" Culture="@InvariantCulture"
+                                              Value="@(new DateTime(2026, 1, 15))"
+                                              PickerMonthChanged="@months.Add" />);
+
+        picker.Find("fluent-text-input").Click();
+        picker.Find(".next").Click();
+        picker.Find("fluent-text-input").Click();
+        picker.Find("svg").KeyDown(new KeyboardEventArgs { Code = "Enter" });
+
+        Assert.Equal(new DateTime(2026, 2, 1), Assert.Single(months));
+    }
+
+    [Fact]
     public async Task FluentDatePicker_PickerMonthChangedHandler_InvokesCallbackWhenConfigured()
     {
         using var context = new DateTimeProviderContext(new DateTime(2024, 7, 1));
