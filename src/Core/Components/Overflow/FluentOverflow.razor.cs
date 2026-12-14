@@ -12,6 +12,7 @@ using Microsoft.JSInterop;
 namespace Microsoft.FluentUI.AspNetCore.Components;
 
 /// <summary />
+[Obsolete("Use FluentOverflowPopup instead.")]
 public partial class FluentOverflow<TItem> : FluentComponentBase
 {
     private IReadOnlyList<TItem> _sourceItems = [];

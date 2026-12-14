@@ -1,0 +1,31 @@
+<div class="resizable-horizontal">
+    <FluentOverflowPopup TItem="string"
+                         Items="@Catalog"
+                         OverflowSync="false"
+                         OnMoreClick="@(async args => await args.Context.RefreshAsync())">
+        <ItemTemplate Context="item">
+            <FluentBadge>@item</FluentBadge>
+        </ItemTemplate>
+
+        <MoreTemplate>
+            <span aria-hidden="true">+<span target="count"></span></span>
+        </MoreTemplate>
+        
+        <OverflowTemplate>
+            <ul role="list"
+                aria-labelledby="@context.IdMoreButton">
+                @foreach (var item in context.ItemsOverflow)
+                {
+                    <li>@item.Text</li>
+                }
+            </ul>
+        </OverflowTemplate>
+    </FluentOverflowPopup>
+</div>
+
+@code
+{
+    static readonly string[] Catalog = new[] { "Blazor", "WPF", "Microsoft", "Framework",
+                                               "Electron", "WinForms", "MAUI", "Fluent", "Reality",
+                                               "Office", "Installation", "Azure", "DevOps" };
+}

@@ -18,6 +18,7 @@ import { Microsoft as FluentMenuFile } from './Components/Menu/FluentMenu';
 import { Microsoft as FluentColorPickerFile } from './Components/ColorPicker/FluentColorPicker';
 import { Microsoft as FluentKeyCodeFile } from './Components/KeyCode/FluentKeyCode';
 import { Microsoft as FluentOverflowFile } from './Components/Overflow/FluentOverflowInterop';
+import { Microsoft as FluentOverflowPopupFile } from './Components/Overflow/FluentOverflowPopup';
 
 export namespace Microsoft.FluentUI.Blazor.ExportedMethods {
 
@@ -56,6 +57,7 @@ export namespace Microsoft.FluentUI.Blazor.ExportedMethods {
     (window as any).Microsoft.FluentUI.Blazor.Components.ColorPicker = FluentColorPickerFile.FluentUI.Blazor.Components.ColorPicker;
     (window as any).Microsoft.FluentUI.Blazor.Components.KeyCode = FluentKeyCodeFile.FluentUI.Blazor.Components.KeyCode;
     (window as any).Microsoft.FluentUI.Blazor.Components.Overflow = FluentOverflowFile.FluentUI.Blazor.Components.Overflow;
+    (window as any).Microsoft.FluentUI.Blazor.Components.OverflowPopup = FluentOverflowPopupFile.FluentUI.Blazor.Components.OverflowPopup;
 
     // [^^^ Add your other exported methods before this line ^^^]
   }

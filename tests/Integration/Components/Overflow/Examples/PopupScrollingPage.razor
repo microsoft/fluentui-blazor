@@ -1,0 +1,20 @@
+@page "/overflow/popup-scrolling"
+
+<HeadContent>
+    <link rel="stylesheet" href="_content/Microsoft.FluentUI.AspNetCore.Components/Microsoft.FluentUI.AspNetCore.Components.bundle.scp.css" />
+</HeadContent>
+
+<FluentLayout Height="400px">
+    <FluentLayoutItem Area="LayoutArea.Header" Height="44px">
+        <a href="/overflow/popup-scrolling#popup-section" data-testid="popup-section-link">Go to section</a>
+    </FluentLayoutItem>
+    <FluentLayoutItem Area="LayoutArea.Content" Style="padding: 16px;">
+        <div style="height: 1200px;"></div>
+        <h2 id="popup-section">Overflow popup</h2>
+        <FluentOverflowPopup TItem="string" Id="scroll-overflow-popup" Style="width: 100px;">
+            <span style="width: 80px;">First item</span>
+            <span style="width: 80px;">Second item</span>
+        </FluentOverflowPopup>
+        <div style="height: 400px;"></div>
+    </FluentLayoutItem>
+</FluentLayout>

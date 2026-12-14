@@ -1,0 +1,29 @@
+<div class="resizable-horizontal">
+    <FluentOverflowPopup TItem="ResourceUrl"
+                         Items="@_urls"
+                         MaxRenderedItems="20">
+
+        <ItemTemplate Context="url">
+            <FluentBadge>@url.DisplayName</FluentBadge>
+        </ItemTemplate>
+
+        <OverflowTemplate Context="overflow">
+            <ul role="list" aria-labelledby="@overflow.IdMoreButton">
+                @foreach (var url in overflow.Items.Take(10))
+                {
+                    <li><FluentBadge>@url.DisplayName</FluentBadge></li>
+                }
+            </ul>
+        </OverflowTemplate>
+
+    </FluentOverflowPopup>
+</div>
+
+@code
+{
+    readonly ResourceUrl[] _urls = Enumerable.Range(1, 100)
+        .Select(index => new ResourceUrl($"Item {index}"))
+        .ToArray();
+
+    record ResourceUrl(string DisplayName);
+}

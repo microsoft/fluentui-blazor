@@ -59,11 +59,11 @@ Custom overflow content is not automatically deferred. Keep `FluentPopover` moun
 </FluentOverflow>
 
 <!-- V5 -->
-<FluentOverflow TItem="string">
+<FluentOverflowPopup TItem="string">
     <div behavior="fixed">Pinned</div>
     <div>Blazor</div>
     <div>Microsoft</div>
-</FluentOverflow>
+</FluentOverflowPopup>
 ```
 
 Existing component references also need a type argument: `FluentOverflow<string>?`. See the data-bound `Items` example on the Overflow page to opt into bounded rendering.
