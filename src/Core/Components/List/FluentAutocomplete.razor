@@ -27,7 +27,7 @@
                          aria-controls="@(IsMultiSelectOpened ? IdPopup : string.Empty)"
                          aria-label="@GetAutocompleteAriaLabel()"
                          Value="@ValueText"
-                         @onclick="@OnDropDownExpandedAsync"
+                         @onclick="@OnClickAsync"
                          @oninput="@InputHandlerAsync"
                          autofocus="@Autofocus"
                          Style="@ComponentWidth">
