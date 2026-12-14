@@ -366,7 +366,7 @@ export class LineChart extends CartesianChartBase {
             ? formatDateValue(this, x)
             : typeof x === 'string'
               ? x
-              : formatNumberValue(x, this.xAxisTickFormat, this.culture),
+              : formatPointNumber(x, this.xAxisTickFormat, this.culture),
           cx: 0,
           cy: 0,
         };
