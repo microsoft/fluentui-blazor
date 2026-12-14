@@ -125,7 +125,7 @@ const getNormalizedXValue = (value: number | Date | string): XValue => {
 };
 
 const getXKey = (value: XValue): string =>
-  value instanceof Date ? `date:${value.getTime()}` : `${typeof value}:${String(value)}`;
+  typeof value === 'string' ? `string:${value}` : `number:${Number(value)}`;
 
 const getTooltipXValue = (value: XValue): number | string =>
   value instanceof Date ? value.getTime() : value;
@@ -356,7 +356,7 @@ export class LineChart extends CartesianChartBase {
 
     const rawFlattened = seriesData.flatMap(series => series.data.map(point => point.x));
     const flattened = rawFlattened.map(value => getNormalizedXValue(value));
-    const isDateAxis = flattened.some(value => value instanceof Date);
+    const isDateAxis = flattened.some(value => value instanceof Date) && !flattened.some(value => typeof value === 'string');
     const isStringAxis = !isDateAxis && rawFlattened.some(value => typeof value === 'string');
 
     const normalizedSeries: NormalizedSeries[] = seriesData.map((series, index) => {
@@ -651,7 +651,7 @@ export class LineChart extends CartesianChartBase {
       const anchorX = svgRect.left - hostRect.left + margins.left + point.cx;
       const anchorY = svgRect.top - hostRect.top + margins.top + point.cy;
       const formattedYValue = point.yAxisCalloutData ?? formatNumberValue(point.y, this.yAxisTickFormat, this.culture);
-      this._currentTooltipDataPoint = { legend, x: getTooltipXValue(point.x), y: point.y };
+      this._currentTooltipDataPoint = { legend, x: point.x, y: point.y };
       this.tooltipProps = {
         isVisible: true,
         legend,
