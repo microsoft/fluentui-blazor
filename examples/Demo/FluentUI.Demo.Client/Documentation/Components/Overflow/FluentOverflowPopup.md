@@ -187,7 +187,7 @@ Set `OverflowSync` back to `true` to resume automatic synchronization, including
 - `OnMoreClick`, `OnPopupToggle`, and `OnOverflowRaised` callbacks require an interactive render mode.
   In `Manual` mode without an interactive render mode, the button toggles the popup as in `Click` mode.
 
-## Changes since version 5.2.0
+## Changes introduced with 5.2.0
 
 - The popup opens on click by default. Set `TriggerMode="OverflowTriggerMode.MouseOver"` if you want hover opening.
 
