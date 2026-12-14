@@ -1,7 +1,7 @@
 import { attr, observable } from '@microsoft/fast-element';
 import { colorNeutralForeground1 } from '@fluentui/web-components';
 import { extent } from 'd3-array';
-import { type Axis, axisBottom, type AxisDomain, axisLeft, axisRight } from 'd3-axis';
+import { type Axis, type AxisScale, axisBottom, type AxisDomain, axisLeft, axisRight } from 'd3-axis';
 import { format } from 'd3-format';
 import { type ScalePoint, type ScaleTime, scalePoint, scaleTime, scaleUtc } from 'd3-scale';
 import { line as createLine } from 'd3-shape';
@@ -366,7 +366,7 @@ export class LineChart extends CartesianChartBase {
             ? formatDateValue(this, x)
             : typeof x === 'string'
               ? x
-              : formatNumberValue(x, this.xAxisTickFormat, this.culture),
+              : formatPointNumber(x, this.xAxisTickFormat, this.culture),
           cx: 0,
           cy: 0,
         };
@@ -560,7 +560,9 @@ export class LineChart extends CartesianChartBase {
       });
     });
 
-    const xAxis = axisBottom(xScale).tickPadding(this._getXAxisTickPadding(6)).tickSize(this._getXAxisTickSize(6));
+    const xAxis = axisBottom(xScale as unknown as AxisScale<AxisDomain>)
+      .tickPadding(this._getXAxisTickPadding(6))
+      .tickSize(this._getXAxisTickSize(6));
     const xTickValues = this.tickValues?.length
       ? isDateAxis
         ? this.tickValues.map(value => parseDateOrNumber(value as string | number | Date) as Date)
@@ -640,7 +642,7 @@ export class LineChart extends CartesianChartBase {
       const svgRect = svg.getBoundingClientRect();
       const anchorX = svgRect.left - hostRect.left + margins.left + point.cx;
       const anchorY = svgRect.top - hostRect.top + margins.top + point.cy;
-      const formattedYValue = point.yAxisCalloutData ?? formatNumberValue(point.y, this.yAxisTickFormat, this.culture);
+      const formattedYValue = point.yAxisCalloutData ?? formatPointNumber(point.y, this.yAxisTickFormat, this.culture);
       this._currentTooltipDataPoint = { legend, x: point.x, y: point.y };
       this.tooltipProps = {
         isVisible: true,
