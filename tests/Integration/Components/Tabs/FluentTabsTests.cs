@@ -5,11 +5,9 @@
 using Microsoft.FluentUI.AspNetCore.Components.IntegrationTests.WebServer;
 using Microsoft.Playwright;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.FluentUI.AspNetCore.Components.IntegrationTests.Components.Tabs;
 
-[Collection(StartServerCollection.Name)]
 public class FluentTabsTests : FluentPlaywrightBaseTest
 {
     public FluentTabsTests(ITestOutputHelper output, StartServerFixture server)
@@ -30,7 +28,7 @@ public class FluentTabsTests : FluentPlaywrightBaseTest
         bool outerVertical, bool innerVertical, bool overflow, string outerDisplay, string innerDisplay)
     {
         var url = $"/tabs/nested?outerVertical={outerVertical}&innerVertical={innerVertical}&overflow={overflow}";
-        var page = await WaitOpenPageAsync(url, openHeadlessBrowser: true);
+        var page = await WaitOpenPageAsync(url);
 
         await Assertions.Expect(page.Locator("#outer-tabs")).ToHaveCSSAsync("display", outerDisplay);
         await Assertions.Expect(page.Locator("#inner-tabs")).ToHaveCSSAsync("display", innerDisplay);

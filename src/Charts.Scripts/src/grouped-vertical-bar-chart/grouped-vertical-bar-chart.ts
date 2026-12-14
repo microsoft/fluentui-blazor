@@ -1,7 +1,6 @@
 import { attr } from '@microsoft/fast-element';
 import { max } from 'd3-array';
 import { type Axis, axisBottom, axisLeft, axisRight } from 'd3-axis';
-import { format } from 'd3-format';
 import { type ScaleBand, scaleBand, type ScaleLinear, scaleLinear, type ScaleLogarithmic, scaleLog } from 'd3-scale';
 import { line as createLine } from 'd3-shape';
 import type { TooltipProps } from '../utils/chart-options.js';
@@ -21,8 +20,8 @@ import {
   toOptionalAxisNumber as toOptionalNumber,
 } from '../utils/cartesian-axis-shared.js';
 import {
-  createNumberFormat,
   escapeHtml,
+  formatAxisNumber,
   getColorFromToken,
   getNextColor,
   jsonConverter,
@@ -57,20 +56,6 @@ const calcTotalBandUnits = (numBands: number, innerPadding: number): number => {
 
 const calcRequiredWidth = (bandwidth: number, numBands: number, innerPadding: number): number =>
   bandwidth * calcTotalBandUnits(numBands, innerPadding);
-
-const formatNumberValue = (value: number, specifier: string | undefined, culture: string | undefined): string => {
-  if (specifier) {
-    try {
-      return format(specifier)(value);
-    } catch {
-      // Fall back to locale formatting below.
-    }
-  }
-  return createNumberFormat(culture || undefined, {
-    maximumFractionDigits: Math.abs(value) >= 1000 ? 1 : 2,
-    notation: Math.abs(value) >= 1000 ? 'compact' : 'standard',
-  }).format(value);
-};
 
 /** @public */
 export class GroupedVerticalBarChart extends VerticalBarChartBase {
@@ -399,7 +384,7 @@ export class GroupedVerticalBarChart extends VerticalBarChartBase {
             .map(entry => ({
               legend: legendByKey.get(entry.key) ?? entry.key,
               color: colorMap.get(entry.key) ?? getNextColor(0, 0),
-              value: entry.yAxisCalloutData ?? formatNumberValue(entry.data, this.yAxisTickFormat, this.culture),
+              value: entry.yAxisCalloutData ?? formatAxisNumber(entry.data, this.yAxisTickFormat, this.culture),
             }));
           if (this.isCalloutForStack) {
             entries.push(
@@ -408,7 +393,7 @@ export class GroupedVerticalBarChart extends VerticalBarChartBase {
                 .map(entry => ({
                   legend: entry.legend,
                   color: lineColorMap.get(entry.legend) ?? getNextColor(0, 10),
-                  value: entry.yAxisCalloutData ?? formatNumberValue(entry.y, this.yAxisTickFormat, this.culture),
+                  value: entry.yAxisCalloutData ?? formatAxisNumber(entry.y, this.yAxisTickFormat, this.culture),
                 })),
             );
           }
@@ -419,7 +404,7 @@ export class GroupedVerticalBarChart extends VerticalBarChartBase {
               typeof point.xAxisCalloutData === 'string' && point.xAxisCalloutData
                 ? point.xAxisCalloutData
                 : group.xAxisPoint,
-            yValue: point.yAxisCalloutData ?? formatNumberValue(point.data, this.yAxisTickFormat, this.culture),
+            yValue: point.yAxisCalloutData ?? formatAxisNumber(point.data, this.yAxisTickFormat, this.culture),
             color,
             xPos: anchorX,
             yPos: anchorY,
@@ -464,7 +449,7 @@ export class GroupedVerticalBarChart extends VerticalBarChartBase {
           label.setAttribute('x', String(groupX + slotX + offset + actualBarWidth / 2));
           label.setAttribute('y', String(point.data < 0 ? barBottom + 12 : barTop - 6));
           label.setAttribute('text-anchor', 'middle');
-          label.textContent = point.barLabel ?? formatNumberValue(point.data, this.yAxisTickFormat, this.culture);
+          label.textContent = point.barLabel ?? formatAxisNumber(point.data, this.yAxisTickFormat, this.culture);
           plotGroup.appendChild(label);
         }
       });
@@ -550,7 +535,7 @@ export class GroupedVerticalBarChart extends VerticalBarChartBase {
           const anchorX = svgRect.left - hostRect.left + margins.left + point.xCenter;
           const groupAverageY = svgRect.top - hostRect.top + margins.top + getGroupAverageValueY(point.group);
           const value =
-            point.entry.yAxisCalloutData ?? formatNumberValue(point.entry.y, this.yAxisTickFormat, this.culture);
+            point.entry.yAxisCalloutData ?? formatAxisNumber(point.entry.y, this.yAxisTickFormat, this.culture);
           const entries: TooltipEntry[] = this.isCalloutForStack
             ? [
                 ...point.group.series
@@ -558,14 +543,14 @@ export class GroupedVerticalBarChart extends VerticalBarChartBase {
                   .map(entry => ({
                     legend: legendByKey.get(entry.key) ?? entry.key,
                     color: colorMap.get(entry.key) ?? getNextColor(0, 0),
-                    value: entry.yAxisCalloutData ?? formatNumberValue(entry.data, this.yAxisTickFormat, this.culture),
+                    value: entry.yAxisCalloutData ?? formatAxisNumber(entry.data, this.yAxisTickFormat, this.culture),
                   })),
                 ...(point.group.lineData ?? [])
                   .filter(entry => this._shouldShowTooltip(entry.legend))
                   .map(entry => ({
                     legend: entry.legend,
                     color: lineColorMap.get(entry.legend) ?? getNextColor(0, 10),
-                    value: entry.yAxisCalloutData ?? formatNumberValue(entry.y, this.yAxisTickFormat, this.culture),
+                    value: entry.yAxisCalloutData ?? formatAxisNumber(entry.y, this.yAxisTickFormat, this.culture),
                   })),
               ]
             : [{ legend, color, value }];
@@ -622,7 +607,7 @@ export class GroupedVerticalBarChart extends VerticalBarChartBase {
       svg,
       scale: yScale,
       axis: yAxis as unknown as Axis<number>,
-      formatter: value => formatNumberValue(value, this.yAxisTickFormat, this.culture),
+      formatter: value => formatAxisNumber(value, this.yAxisTickFormat, this.culture),
       axisStartX: margins.left,
       axisTop: margins.top,
       innerHeight,
@@ -644,7 +629,7 @@ export class GroupedVerticalBarChart extends VerticalBarChartBase {
         svg,
         scale: yScaleSecondary,
         axis: yAxisSecondary as unknown as Axis<number>,
-        formatter: value => formatNumberValue(value, this.yAxisTickFormat, this.culture),
+        formatter: value => formatAxisNumber(value, this.yAxisTickFormat, this.culture),
         axisStartX: margins.left,
         axisTop: margins.top,
         innerHeight,

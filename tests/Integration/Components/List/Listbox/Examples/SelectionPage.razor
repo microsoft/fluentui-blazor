@@ -5,6 +5,7 @@
 
 <span data-testid="current-value">@Value</span>
 <span data-testid="change-count">@ChangeCount</span>
+<span data-testid="pending-change-count">@PendingChangeCount</span>
 
 <FluentListbox TOption="string" TValue="string" Id="multiple-colors" Label="Colors" Items="@Colors" Multiple="true"
                @bind-SelectedItems="@SelectedColors" @bind-SelectedItems:after="@OnSelectedColorsChanged" />
@@ -17,13 +18,22 @@
     private readonly string[] Colors = ["Red", "Green", "Blue"];
     private string? Value = "Green";
     private int ChangeCount;
+    private int PendingChangeCount;
     private IEnumerable<string> SelectedColors = [];
     private int MultipleChangeCount;
 
     private async Task OnValueChangedAsync()
     {
         ChangeCount++;
-        await Task.Delay(50);
+        PendingChangeCount++;
+        try
+        {
+            await Task.Delay(50);
+        }
+        finally
+        {
+            PendingChangeCount--;
+        }
     }
 
     private void OnSelectedColorsChanged()

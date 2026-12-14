@@ -23,9 +23,9 @@ import {
   toOptionalAxisNumber as toOptionalNumber,
 } from '../utils/cartesian-axis-shared.js';
 import {
-  defaultYAxisTickFormatter,
   escapeHtml,
-  formatLocaleNumber,
+  formatAxisNumber,
+  formatPointNumber,
   getColorFromToken,
   getNextColor,
   jsonConverter,
@@ -61,16 +61,6 @@ type EventAnnotationCardState = {
 const defaultMargins = { top: 40, right: 20, bottom: 50, left: 60 };
 const markerSize = 12;
 
-const formatNumberValue = (value: number, specifier: string | undefined, culture: string | undefined): string => {
-  if (specifier) {
-    try {
-      return format(specifier)(value);
-    } catch {
-      // Fall back to locale formatting below.
-    }
-  }
-  return formatLocaleNumber(value, culture);
-};
 
 const formatDateValue = (chart: LineChart, value: Date): string => {
   if (chart.customDateTimeFormatter) {
@@ -480,7 +470,7 @@ export class LineChart extends CartesianChartBase {
         scaleType: this.xScaleType,
         roundedTicks: this.roundedTicks,
       }).scale;
-      xFormatter = value => formatNumberValue(Number(value), this.xAxisTickFormat, this.culture);
+      xFormatter = value => formatAxisNumber(Number(value), this.xAxisTickFormat, this.culture);
     }
 
     const defs = createSvgElement<SVGDefsElement>('defs');
@@ -820,7 +810,7 @@ export class LineChart extends CartesianChartBase {
         hitArea.setAttribute('role', 'img');
         hitArea.setAttribute(
           'aria-label',
-          `${point.xLabel}, ${series.legend}, ${formatNumberValue(point.y, this.yAxisTickFormat, this.culture)}.`,
+          `${point.xLabel}, ${series.legend}, ${formatPointNumber(point.y, this.yAxisTickFormat, this.culture)}.`,
         );
         hitArea.setAttribute('data-x-key', String(point.x instanceof Date ? point.x.getTime() : point.x));
         hitArea.setAttribute('data-cy', String(point.cy));
@@ -964,7 +954,7 @@ export class LineChart extends CartesianChartBase {
             entries.push({
               legend: series.legend,
               color: series.color,
-              value: point.yAxisCalloutData ?? formatNumberValue(point.y, this.yAxisTickFormat, this.culture),
+              value: point.yAxisCalloutData ?? formatPointNumber(point.y, this.yAxisTickFormat, this.culture),
               cy: point.cy,
             });
           } else {
@@ -1059,9 +1049,7 @@ export class LineChart extends CartesianChartBase {
       scale: yScale as AxisScaleLike<number>,
       axis: yAxis as unknown as Axis<number>,
       formatter: value =>
-        this.yAxisTickFormat
-          ? formatNumberValue(value, this.yAxisTickFormat, this.culture)
-          : defaultYAxisTickFormatter(value),
+        formatAxisNumber(value, this.yAxisTickFormat, this.culture),
       axisStartX: margins.left,
       axisTop: margins.top,
       innerHeight,
@@ -1085,7 +1073,8 @@ export class LineChart extends CartesianChartBase {
         svg,
         scale: yScaleSecondary,
         axis: yAxisSecondary as unknown as Axis<number>,
-        formatter: value => defaultYAxisTickFormatter(Number(value)),
+        formatter: value =>
+          formatAxisNumber(Number(value), this.yAxisTickFormat, this.culture),
         axisStartX: margins.left,
         axisTop: margins.top,
         innerHeight,

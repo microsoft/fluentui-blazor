@@ -1,7 +1,6 @@
 import { attr } from '@microsoft/fast-element';
 import { extent, max } from 'd3-array';
 import { type Axis, axisBottom, type AxisDomain, axisLeft } from 'd3-axis';
-import { format } from 'd3-format';
 import { scaleBand, scalePoint, scaleTime, scaleUtc } from 'd3-scale';
 import type { AxisScaleType, TooltipProps } from '../utils/chart-options.js';
 import { CartesianChartBase } from '../utils/cartesian-chart-base.js';
@@ -20,8 +19,8 @@ import {
   toOptionalAxisNumber as toOptionalNumber,
 } from '../utils/cartesian-axis-shared.js';
 import {
-  defaultYAxisTickFormatter,
-  formatLocaleNumber,
+  formatAxisNumber,
+  formatPointNumber,
   getColorFromToken,
   getNextColor,
   jsonConverter,
@@ -72,17 +71,6 @@ const calculateMarkerRadius = (
   }
 
   return Math.max(radius, 4);
-};
-
-const formatNumberValue = (value: number, specifier: string | undefined, culture: string | undefined): string => {
-  if (specifier) {
-    try {
-      return format(specifier)(value);
-    } catch {
-      // Fall back to locale formatting below.
-    }
-  }
-  return formatLocaleNumber(value, culture);
 };
 
 const normalizeXValue = (value: XValue): XValue => {
@@ -221,7 +209,7 @@ export class ScatterChart extends CartesianChartBase {
             x instanceof Date
               ? formatDateValue(this, x)
               : typeof x === 'number'
-              ? formatNumberValue(x, this.xAxisTickFormat, this.culture)
+              ? formatPointNumber(x, this.xAxisTickFormat, this.culture)
               : x,
           yLabel: String(point.y),
         };
@@ -327,7 +315,7 @@ export class ScatterChart extends CartesianChartBase {
       if (this.xScaleType === 'log') {
         xScale.nice();
       }
-      xFormatter = value => formatNumberValue(Number(value), this.xAxisTickFormat, this.culture);
+      xFormatter = value => formatAxisNumber(Number(value), this.xAxisTickFormat, this.culture);
     }
     const preparedYAxis = isCategoricalY
       ? undefined
@@ -614,9 +602,7 @@ export class ScatterChart extends CartesianChartBase {
         axis: yAxis as unknown as Axis<number>,
         formatter: value =>
           this.customYAxisTickFormatter?.(Number(value)) ??
-          (this.yAxisTickFormat
-            ? formatNumberValue(Number(value), this.yAxisTickFormat, this.culture)
-            : defaultYAxisTickFormatter(Number(value))),
+          formatAxisNumber(Number(value), this.yAxisTickFormat, this.culture),
         axisStartX: margins.left,
         axisTop: margins.top,
         innerHeight,
