@@ -208,6 +208,17 @@
     }
 
     [Fact]
+    public void FluentLineChart_XAxisCategoryOrder_IsSerialized()
+    {
+        // Arrange && Act
+        var cut = Render(@<FluentLineChart ChartData="@DefaultData" XAxisCategoryOrder="ChartCategoryOrder.CategoryAscending" />);
+
+        // Assert
+        var attribute = cut.Find("fluent-line-chart").GetAttribute("x-axis-category-order");
+        Assert.Equal("category ascending", attribute);
+    }
+
+    [Fact]
     public void FluentLineChart_StringXValues_AreSerialized()
     {
         // Arrange
@@ -234,6 +245,35 @@
         Assert.Contains("Jan", attribute);
         Assert.Contains("Feb", attribute);
         Assert.Contains("Mar", attribute);
+    }
+
+    [Fact]
+    public void FluentLineChart_NumericLookingAndTextXValues_AreSerializedAsCategories()
+    {
+        // Arrange
+        var series = new List<LineChartSeries>
+        {
+            new LineChartSeries
+            {
+                Legend = "Count",
+                Data =
+                [
+                    new LineChartDataPoint { X = "1", Y = 10 },
+                    new LineChartDataPoint { X = "2", Y = 20 },
+                    new LineChartDataPoint { X = "Other", Y = 15 },
+                ],
+            },
+        };
+
+        // Act
+        var cut = Render(@<FluentLineChart ChartData="@series" />);
+
+        // Assert
+        var attribute = cut.Find("fluent-line-chart").GetAttribute("data");
+        Assert.NotNull(attribute);
+        Assert.Contains("\"x\":\"1\"", attribute);
+        Assert.Contains("\"x\":\"2\"", attribute);
+        Assert.Contains("\"x\":\"Other\"", attribute);
     }
 
     [Fact]

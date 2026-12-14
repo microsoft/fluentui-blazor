@@ -18,6 +18,7 @@ import {
   renderBottomAxisShared,
   renderPrimaryYAxisShared,
   renderSecondaryYAxisShared,
+  sortCategoryGroups,
   toAxisNumber as toNumber,
   toOptionalAxisNumber as toOptionalNumber,
 } from '../utils/cartesian-axis-shared.js';
@@ -125,6 +126,9 @@ const getNormalizedXValue = (value: number | Date | string): XValue => {
 
 const getXKey = (value: XValue): string =>
   value instanceof Date ? `date:${value.getTime()}` : `${typeof value}:${String(value)}`;
+
+const getTooltipXValue = (value: XValue): number | string =>
+  value instanceof Date ? value.getTime() : value;
 
 type EventLabel = { x: number; anchor: 'start' | 'end'; events: LineChartEventAnnotation[] };
 
@@ -350,14 +354,15 @@ export class LineChart extends CartesianChartBase {
       return;
     }
 
-    const flattened = seriesData.flatMap(series => series.data.map(point => getNormalizedXValue(point.x)));
+    const rawFlattened = seriesData.flatMap(series => series.data.map(point => point.x));
+    const flattened = rawFlattened.map(value => getNormalizedXValue(value));
     const isDateAxis = flattened.some(value => value instanceof Date);
-    const isStringAxis = !isDateAxis && flattened.some(value => typeof value === 'string');
+    const isStringAxis = !isDateAxis && rawFlattened.some(value => typeof value === 'string');
 
     const normalizedSeries: NormalizedSeries[] = seriesData.map((series, index) => {
       const color = series.color ? getColorFromToken(series.color) : getNextColor(index, 0);
       const data = series.data.map(point => {
-        const x = getNormalizedXValue(point.x);
+        const x = isStringAxis ? String(point.x) : getNormalizedXValue(point.x);
         const calloutX = point.xAxisCalloutData;
         return {
           ...point,
@@ -438,8 +443,24 @@ export class LineChart extends CartesianChartBase {
       xScale.nice();
       xFormatter = value => formatDateAxisValue(this, value as Date);
     } else if (isStringAxis) {
-      const categories = Array.from(new Set(flattened.filter((value): value is string => typeof value === 'string')));
-      xScale = scalePoint<string>().domain(categories).range(xRange).padding(0.5);
+      const categories = Array.from(new Set(rawFlattened.map(value => String(value))));
+      const groupsByCategory = new Map<string, NormalizedPoint[]>();
+      normalizedSeries.forEach(series => {
+        series.data.forEach(point => {
+          if (typeof point.x === 'string') {
+            const points = groupsByCategory.get(point.x) ?? [];
+            points.push(point);
+            groupsByCategory.set(point.x, points);
+          }
+        });
+      });
+      const categoryDomain = sortCategoryGroups(
+        categories.map(category => ({ key: category, points: groupsByCategory.get(category) ?? [] })),
+        this.xAxisCategoryOrder,
+        categories,
+        group => group.points.map(point => point.y),
+      ).map(group => group.key);
+      xScale = scalePoint<string>().domain(categoryDomain).range(xRange).padding(0.5);
       xFormatter = value => String(value);
     } else {
       const xValues = normalizedSeries
@@ -481,8 +502,8 @@ export class LineChart extends CartesianChartBase {
         defs.appendChild(pattern);
       }
       fillBar.data.forEach(range => {
-        const startX = xScale(getNormalizedXValue(range.startX) as never) ?? 0;
-        const endX = xScale(getNormalizedXValue(range.endX) as never) ?? 0;
+        const startX = xScale((isStringAxis ? String(range.startX) : getNormalizedXValue(range.startX)) as never) ?? 0;
+        const endX = xScale((isStringAxis ? String(range.endX) : getNormalizedXValue(range.endX)) as never) ?? 0;
         const rect = createSvgElement<SVGRectElement>('rect');
         rect.classList.add('color-fill-bar');
         rect.dataset.legend = fillBar.legend;
@@ -630,7 +651,7 @@ export class LineChart extends CartesianChartBase {
       const anchorX = svgRect.left - hostRect.left + margins.left + point.cx;
       const anchorY = svgRect.top - hostRect.top + margins.top + point.cy;
       const formattedYValue = point.yAxisCalloutData ?? formatNumberValue(point.y, this.yAxisTickFormat, this.culture);
-      this._currentTooltipDataPoint = { legend, x: point.x, y: point.y };
+      this._currentTooltipDataPoint = { legend, x: getTooltipXValue(point.x), y: point.y };
       this.tooltipProps = {
         isVisible: true,
         legend,
@@ -862,13 +883,18 @@ export class LineChart extends CartesianChartBase {
     if (this.isCalloutForStack) {
       const calloutPointsByX = new Map<
         string,
-        { xLabel: string; cx: number; points: Array<NormalizedPoint | undefined> }
+        { x: number | string; xLabel: string; cx: number; points: Array<NormalizedPoint | undefined> }
       >();
       normalizedSeries.forEach((series, seriesIndex) => {
         series.data.forEach(point => {
           const key = getXKey(point.x);
           if (!calloutPointsByX.has(key)) {
-            calloutPointsByX.set(key, { xLabel: point.xLabel, cx: point.cx, points: [] });
+            calloutPointsByX.set(key, {
+              x: getTooltipXValue(point.x),
+              xLabel: point.xLabel,
+              cx: point.cx,
+              points: [],
+            });
           }
           calloutPointsByX.get(key)!.points[seriesIndex] = point;
         });
@@ -916,7 +942,7 @@ export class LineChart extends CartesianChartBase {
 
       const showStackedCallout = (
         xKey: string,
-        calloutPoint: { xLabel: string; cx: number; points: Array<NormalizedPoint | undefined> },
+        calloutPoint: { x: number | string; xLabel: string; cx: number; points: Array<NormalizedPoint | undefined> },
       ): void => {
         const svgRect = svg.getBoundingClientRect();
         const entries: Array<TooltipEntry & { cy: number }> = [];
@@ -953,7 +979,7 @@ export class LineChart extends CartesianChartBase {
           const anchorY = svgRect.top - hostRect.top + margins.top + entries[0].cy;
           const tooltipEntries = entries.map(({ cy: _cy, ...entry }) => entry);
           const isFreshShow = !this.tooltipProps.isVisible || this.tooltipProps.xValue !== calloutPoint.xLabel;
-          this._currentTooltipDataPoint = { x: xKey, entries: tooltipEntries };
+          this._currentTooltipDataPoint = { x: calloutPoint.x, entries: tooltipEntries };
           this.tooltipProps = {
             isVisible: true,
             legend: tooltipEntries[0].legend,
@@ -1080,7 +1106,7 @@ export class LineChart extends CartesianChartBase {
         ? getColorFromToken(this.eventAnnotationProps.labelColor)
         : colorNeutralForeground1;
       const positionedEvents = events
-        .map(event => ({ ...event, x: xScale(getNormalizedXValue(event.date) as never) ?? 0 }))
+        .map(event => ({ ...event, x: xScale((isStringAxis ? String(event.date) : getNormalizedXValue(event.date)) as never) ?? 0 }))
         .sort((left, right) => left.x - right.x);
       const uniqueLinePositions = [...new Set(positionedEvents.map(event => event.x))];
       const eventLayer = createSvgElement<SVGGElement>('g');
@@ -1141,7 +1167,7 @@ export class LineChart extends CartesianChartBase {
       margins,
       innerWidth,
       innerHeight,
-      mapDataX: value => xScale(getNormalizedXValue(value as number | Date) as never) ?? 0,
+      mapDataX: value => xScale((isStringAxis ? String(value) : getNormalizedXValue(value as number | Date)) as never) ?? 0,
       mapDataY: (value, axis) => (axis === 'secondary' ? yScaleSecondary : yScale)(Number(value)),
     });
 
