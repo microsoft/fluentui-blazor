@@ -419,6 +419,7 @@ public partial class FluentColorPicker : FluentComponentBase
     public async Task HsvColorChangedAsync(string hexColor)
     {
         SelectedColor = hexColor;
+        _hsv = HsvColor.FromHex(hexColor);
 
         if (SelectedColorChanged.HasDelegate)
         {

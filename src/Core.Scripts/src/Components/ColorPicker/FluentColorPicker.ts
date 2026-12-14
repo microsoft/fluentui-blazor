@@ -21,6 +21,8 @@ interface HsvState {
   hueMouseDown: (e: MouseEvent) => void;
   squareTouchStart: (e: TouchEvent) => void;
   hueTouchStart: (e: TouchEvent) => void;
+  squareKeyDown: (e: KeyboardEvent) => void;
+  hueKeyDown: (e: KeyboardEvent) => void;
 
   // Listeners bound to `document` only during an active drag.
   documentMouseMove: (e: MouseEvent) => void;
@@ -93,6 +95,8 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
 
       state.squareIndicator.style.left = `${s * 100}%`;
       state.squareIndicator.style.top = `${(1 - v) * 100}%`;
+      state.square.setAttribute('aria-valuenow', `${Math.round(s * 100)}`);
+      state.square.setAttribute('aria-valuetext', `Saturation ${Math.round(s * 100)}%, brightness ${Math.round(v * 100)}%`);
 
       const hex = hsvToHex(state.hue, s, v);
       state.dotNetHelper.invokeMethodAsync('FluentColorPicker.ColorChangedAsync', hex);
@@ -111,6 +115,8 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
       state.hue = hue;
       state.square.style.backgroundColor = `hsl(${hue}, 100%, 50%)`;
       state.hueIndicator.style.top = `${t * 100}%`;
+      state.hueBar.setAttribute('aria-valuenow', `${Math.round(hue)}`);
+      state.hueBar.setAttribute('aria-valuetext', `${Math.round(hue)} degrees`);
 
       const hex = hsvToHex(hue, state.saturation, state.value);
       state.dotNetHelper.invokeMethodAsync('FluentColorPicker.ColorChangedAsync', hex);
@@ -203,6 +209,78 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
       onHueMove(e.touches[0].clientY);
     };
 
+    const squareKeyDown = (e: KeyboardEvent): void => {
+      const state = states.get(id);
+      if (!state) {
+        return;
+      }
+
+      let saturation = state.saturation;
+      let value = state.value;
+      switch (e.key) {
+        case 'ArrowLeft':
+          saturation = Math.max(0, saturation - 0.01);
+          break;
+        case 'ArrowRight':
+          saturation = Math.min(1, saturation + 0.01);
+          break;
+        case 'ArrowUp':
+          value = Math.min(1, value + 0.01);
+          break;
+        case 'ArrowDown':
+          value = Math.max(0, value - 0.01);
+          break;
+        default:
+          return;
+      }
+
+      e.preventDefault();
+      state.saturation = saturation;
+      state.value = value;
+      state.squareIndicator.style.left = `${saturation * 100}%`;
+      state.squareIndicator.style.top = `${(1 - value) * 100}%`;
+      state.square.setAttribute('aria-valuenow', `${Math.round(saturation * 100)}`);
+      state.square.setAttribute('aria-valuetext', `Saturation ${Math.round(saturation * 100)}%, brightness ${Math.round(value * 100)}%`);
+      const hex = hsvToHex(state.hue, saturation, value);
+      state.dotNetHelper.invokeMethodAsync('FluentColorPicker.ColorChangedAsync', hex);
+    };
+
+    const hueKeyDown = (e: KeyboardEvent): void => {
+      const state = states.get(id);
+      if (!state) {
+        return;
+      }
+
+      let hue = state.hue;
+      switch (e.key) {
+        case 'ArrowUp':
+        case 'ArrowLeft':
+          hue = Math.max(0, hue - 1);
+          break;
+        case 'ArrowDown':
+        case 'ArrowRight':
+          hue = Math.min(360, hue + 1);
+          break;
+        case 'Home':
+          hue = 0;
+          break;
+        case 'End':
+          hue = 360;
+          break;
+        default:
+          return;
+      }
+
+      e.preventDefault();
+      state.hue = hue;
+      state.square.style.backgroundColor = `hsl(${hue}, 100%, 50%)`;
+      state.hueIndicator.style.top = `${(hue / 360) * 100}%`;
+      state.hueBar.setAttribute('aria-valuenow', `${Math.round(hue)}`);
+      state.hueBar.setAttribute('aria-valuetext', `${Math.round(hue)} degrees`);
+      const hex = hsvToHex(hue, state.saturation, state.value);
+      state.dotNetHelper.invokeMethodAsync('FluentColorPicker.ColorChangedAsync', hex);
+    };
+
     const state: HsvState = {
       hue: initialHue,
       saturation: initialSaturation,
@@ -217,6 +295,8 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
       hueMouseDown,
       squareTouchStart,
       hueTouchStart,
+      squareKeyDown,
+      hueKeyDown,
       documentMouseMove,
       documentMouseUp,
       documentTouchMove,
@@ -232,6 +312,8 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
     hueBar.addEventListener('mousedown', hueMouseDown);
     square.addEventListener('touchstart', squareTouchStart, { passive: true });
     hueBar.addEventListener('touchstart', hueTouchStart, { passive: true });
+    square.addEventListener('keydown', squareKeyDown);
+    hueBar.addEventListener('keydown', hueKeyDown);
   }
 
   /**
@@ -249,6 +331,8 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
     state.hueBar.removeEventListener('mousedown', state.hueMouseDown);
     state.square.removeEventListener('touchstart', state.squareTouchStart);
     state.hueBar.removeEventListener('touchstart', state.hueTouchStart);
+    state.square.removeEventListener('keydown', state.squareKeyDown);
+    state.hueBar.removeEventListener('keydown', state.hueKeyDown);
 
     // Remove any leftover document-level listeners (in case Dispose is
     // called mid-drag).
