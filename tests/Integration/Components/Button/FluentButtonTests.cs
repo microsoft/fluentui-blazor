@@ -5,11 +5,9 @@
 using Microsoft.FluentUI.AspNetCore.Components.IntegrationTests.WebServer;
 using Microsoft.Playwright;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.FluentUI.AspNetCore.Components.IntegrationTests.Components.Button;
 
-[Collection(StartServerCollection.Name)]
 public class FluentButtonTests : FluentPlaywrightBaseTest
 {
     public FluentButtonTests(ITestOutputHelper output, StartServerFixture server)
@@ -21,7 +19,7 @@ public class FluentButtonTests : FluentPlaywrightBaseTest
     public async Task FluentButton_IncrementCounter()
     {
         // Arrange
-        var page = await WaitOpenPageAsync($"/button/default", openDevTools: false);
+        var page = await WaitOpenPageAsync("/button/default");
 
         // Act
         await page.ClickAsync("fluent-button");

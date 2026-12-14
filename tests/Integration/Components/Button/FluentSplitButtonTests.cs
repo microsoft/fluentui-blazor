@@ -5,19 +5,14 @@
 using Microsoft.FluentUI.AspNetCore.Components.IntegrationTests.WebServer;
 using Microsoft.Playwright;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.FluentUI.AspNetCore.Components.IntegrationTests.Components.Button;
 
 // Each interaction is tried with the trigger disabled and enabled, so that a menu staying closed is down to the
 // trigger being disabled rather than to the interaction not opening the menu at all.
-[Collection(StartServerCollection.Name)]
 public class FluentSplitButtonTests : FluentPlaywrightBaseTest
 {
     private const string Url = "/splitbutton/disabled";
-
-    // Long enough for a menu that is going to open to have opened.
-    private const int OpenDelayMilliseconds = 300;
 
     public FluentSplitButtonTests(ITestOutputHelper output, StartServerFixture server)
         : base(output, server)
@@ -28,7 +23,7 @@ public class FluentSplitButtonTests : FluentPlaywrightBaseTest
     public async Task FluentSplitButton_DisabledFocusable_IsDisabledForAssistiveTechnology()
     {
         // Arrange
-        var page = await WaitOpenPageAsync(Url, openHeadlessBrowser: true);
+        var page = await WaitOpenPageAsync(Url);
 
         // Assert: both halves stay in the tab order and state that they are disabled.
         foreach (var half in new[] { "#split > fluent-button", "#split > fluent-menu-button" })
@@ -56,7 +51,7 @@ public class FluentSplitButtonTests : FluentPlaywrightBaseTest
         await page.ClickAsync("#split > fluent-menu-button", new() { Force = true });
 
         // Assert
-        Assert.Equal(!disabled, await IsMenuOpenAsync(page, "split"));
+        await ExpectMenuOpenAsync(page, "split", !disabled);
         await Assertions.Expect(page.GetByTestId("primary-clicks")).ToHaveTextAsync(disabled ? "0" : "1");
     }
 
@@ -75,7 +70,7 @@ public class FluentSplitButtonTests : FluentPlaywrightBaseTest
         await page.Keyboard.PressAsync(key);
 
         // Assert: the key does not scroll the page either way.
-        Assert.Equal(!disabled, await IsMenuOpenAsync(page, "split"));
+        await ExpectMenuOpenAsync(page, "split", !disabled);
         Assert.Equal(0, await page.EvaluateAsync<double>("window.scrollY"));
     }
 
@@ -91,7 +86,7 @@ public class FluentSplitButtonTests : FluentPlaywrightBaseTest
         await page.HoverAsync("#hover-menu > fluent-menu-button");
 
         // Assert
-        Assert.Equal(!disabled, await IsMenuOpenAsync(page, "hover-menu"));
+        await ExpectMenuOpenAsync(page, "hover-menu", !disabled);
     }
 
     [Theory]
@@ -106,7 +101,7 @@ public class FluentSplitButtonTests : FluentPlaywrightBaseTest
         await page.ClickAsync("#context-menu > fluent-menu-button", new() { Button = Microsoft.Playwright.MouseButton.Right, Force = true });
 
         // Assert
-        Assert.Equal(!disabled, await IsMenuOpenAsync(page, "context-menu"));
+        await ExpectMenuOpenAsync(page, "context-menu", !disabled);
     }
 
     [Theory]
@@ -121,7 +116,7 @@ public class FluentSplitButtonTests : FluentPlaywrightBaseTest
         await page.ClickAsync("#external-trigger", new() { Force = true });
 
         // Assert
-        Assert.Equal(!disabled, await IsMenuOpenAsync(page, "external-menu"));
+        await ExpectMenuOpenAsync(page, "external-menu", !disabled);
     }
 
     [Fact]
@@ -131,14 +126,16 @@ public class FluentSplitButtonTests : FluentPlaywrightBaseTest
         var page = await OpenPageAsync(disabled: false);
         await page.ClickAsync("#disable-soon");
         await page.ClickAsync("#split > fluent-menu-button");
-        Assert.True(await IsMenuOpenAsync(page, "split"));
+        await ExpectMenuOpenAsync(page, "split", true);
         await Assertions.Expect(page.Locator("#split-item")).ToHaveAttributeAsync("disabled", "");
 
         // Act
         await page.ClickAsync("#split-item", new() { Force = true });
 
         // Assert
-        await Task.Delay(OpenDelayMilliseconds);
+        // A subsequent Blazor round trip ensures any item callback has been processed.
+        await page.Locator("#toggle-disabled").ClickAsync();
+        await Assertions.Expect(page.Locator("#split > fluent-menu-button")).Not.ToHaveAttributeAsync("disabled-focusable", "");
         await Assertions.Expect(page.GetByTestId("item-clicks")).ToHaveTextAsync("0");
     }
 
@@ -146,7 +143,7 @@ public class FluentSplitButtonTests : FluentPlaywrightBaseTest
     public async Task FluentMenu_ConnectedBeforeTheOverride_DoesNotOpenFromADisabledTrigger()
     {
         // Arrange: a menu in the page before the web components are defined, as prerendered markup is.
-        var page = await WaitOpenPageAsync(Url, openHeadlessBrowser: true);
+        var page = await WaitOpenPageAsync(Url);
         await page.AddInitScriptAsync("""
             document.addEventListener('DOMContentLoaded', () => {
                 window.staticMenuBeforeDefinition = !customElements.get('fluent-menu');
@@ -163,22 +160,18 @@ public class FluentSplitButtonTests : FluentPlaywrightBaseTest
 
         // Act: hovering, as a click is already stopped by the disabled-focusable button itself.
         await page.HoverAsync("#static-trigger");
-        var openedWhileDisabled = await IsMenuOpenAsync(page, "static-menu");
+        await ExpectMenuOpenAsync(page, "static-menu", false);
 
         await page.Mouse.MoveAsync(0, 0);
         await page.EvaluateAsync("document.getElementById('static-trigger').removeAttribute('disabled-focusable')");
         await page.HoverAsync("#static-trigger");
-        var openedOnceEnabled = await IsMenuOpenAsync(page, "static-menu");
-
-        // Assert
-        Assert.False(openedWhileDisabled);
-        Assert.True(openedOnceEnabled);
+        await ExpectMenuOpenAsync(page, "static-menu", true);
     }
 
     /// <summary>Opens the test page with its split button and menu triggers disabled-focusable, or enabled.</summary>
     private async Task<IPage> OpenPageAsync(bool disabled)
     {
-        var page = await WaitOpenPageAsync(Url, openHeadlessBrowser: true);
+        var page = await WaitOpenPageAsync(Url);
         var trigger = page.Locator("#split > fluent-menu-button");
 
         // The page starts disabled, and its interactive render replaces the prerendered markup.
@@ -209,12 +202,10 @@ public class FluentSplitButtonTests : FluentPlaywrightBaseTest
             .ToList();
     }
 
-    /// <summary>Gets whether the menu list of the menu with the specified id is shown.</summary>
-    private static async Task<bool> IsMenuOpenAsync(IPage page, string menuId)
+    /// <summary>Waits for the menu list to reach its expected native popover state.</summary>
+    private static async Task ExpectMenuOpenAsync(IPage page, string menuId, bool opened)
     {
-        await Task.Delay(OpenDelayMilliseconds);
-        return await page.EvaluateAsync<bool>(
-            "id => document.querySelector(`#${id} > fluent-menu-list`).matches(':popover-open')",
-            menuId);
+        await Assertions.Expect(page.Locator($"#{menuId} > fluent-menu-list:popover-open"))
+            .ToHaveCountAsync(opened ? 1 : 0);
     }
 }
