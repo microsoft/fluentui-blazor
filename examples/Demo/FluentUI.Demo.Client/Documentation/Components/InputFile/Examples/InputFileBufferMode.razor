@@ -52,7 +52,7 @@
         // New file
         if (!Files.ContainsKey(file.Index))
         {
-            var localFile = Path.GetTempFileName() + file.Name;
+            var localFile = Path.GetTempFileName();
             Files.Add(file.Index, localFile);
         }
 

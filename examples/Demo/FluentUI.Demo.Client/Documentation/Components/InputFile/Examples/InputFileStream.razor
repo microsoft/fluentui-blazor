@@ -40,7 +40,7 @@
         ProgressPercent = file.ProgressPercent;
         ProgressTitle = file.ProgressTitle;
 
-        var localFile = Path.GetTempFileName() + file.Name;
+        var localFile = Path.GetTempFileName();
         Files.Add(localFile);
 
         // Write to the FileStream
