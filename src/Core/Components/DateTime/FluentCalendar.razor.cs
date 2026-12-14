@@ -226,13 +226,6 @@ public partial class FluentCalendar<TValue> : FluentCalendarBase<TValue>
     /// <summary />
     internal void FocusSelectionOnNextRender()
     {
-        // Discard navigation from the previous opening before focusing the visible selection.
-        if (_pickerMonth.IsNotNull() || PickerView != CalendarViews.Days)
-        {
-            _pickerMonth = default;
-            PickerView = CalendarViews.Days;
-        }
-
         _focusSelectionPending = true;
     }
 

@@ -30,7 +30,7 @@ public class FluentDatePickerTests : FluentPlaywrightBaseTest
     }
 
     [Fact]
-    public async Task FluentDatePicker_OpenedByKeyboard_FocusesSelectedDate()
+    public async Task FluentDatePicker_OpenedByKeyboard_FocusesSelectedDateAndPreservesNavigatedMonth()
     {
         var page = await WaitOpenPageAsync("/issues/5592");
         var trigger = page.Locator("#standalone").GetByRole(AriaRole.Button, new() { Name = "Show date picker" });
@@ -43,9 +43,12 @@ public class FluentDatePickerTests : FluentPlaywrightBaseTest
         await calendar.Locator(".next").ClickAsync();
         await Assertions.Expect(selected).ToHaveCountAsync(0);
         await page.Keyboard.PressAsync("Escape");
-        await Assertions.Expect(calendar).ToBeHiddenAsync();
+        await Assertions.Expect(page.Locator("#standalone fluent-popover-b[anchor-id='date']")).ToHaveAttributeAsync("opened", "false");
 
         await trigger.PressAsync("Space");
-        await Assertions.Expect(selected).ToBeFocusedAsync();
+        await Assertions.Expect(calendar.Locator(".day[value='2026-02-01']")).ToBeVisibleAsync();
+        var today = calendar.Locator(".day[today]");
+        var expectedFocus = await today.IsVisibleAsync() ? today : calendar.Locator(".day[tabindex='0']").First;
+        await Assertions.Expect(expectedFocus).ToBeFocusedAsync();
     }
 }
