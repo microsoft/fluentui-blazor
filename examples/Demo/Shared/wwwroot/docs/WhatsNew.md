@@ -3,6 +3,7 @@
 ### General
 
 - Several updates related to package management and housekeeping
+- IMPORTANT: Implement fix for **CVE-2026-118741** (([#5750](https://github.com/microsoft/fluentui-blazor/pull/5750)))
 
 ### Components
 
