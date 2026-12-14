@@ -336,14 +336,12 @@ export namespace Microsoft.FluentUI.Blazor.Components.Popover {
       const viewportOffsetLeft = visualViewport?.offsetLeft ?? 0;
 
       const dialogHeight = this.dialog.offsetHeight + this.offsetVertical;
-      const dialogWidth = this.dialog.offsetWidth + this.offsetHorizontal;
+      const dialogWidth = this.dialog.offsetWidth;
 
       // Space available around the anchor within the currently visible (visual) viewport.
       // The visual viewport's own top-left corner is (0, 0) in getBoundingClientRect() coordinates.
       const spaceAbove = rect.top;
       const spaceBelow = viewportHeight - rect.bottom;
-      const spaceLeft = rect.left;
-      const spaceRight = viewportWidth - rect.right;
 
       // Position dialog above the target
       const positionDialogAbove = () => {
@@ -359,42 +357,6 @@ export namespace Microsoft.FluentUI.Blazor.Components.Popover {
         this.dialog.style.bottom = 'auto';
       }
 
-      // Position dialog aligned to the start edge of the target (left in LTR, right in RTL)
-      const positionDialogStart = () => {
-        let left = this.isRtl
-          ? rect.right - this.dialog.offsetWidth + this.offsetHorizontal
-          : rect.left + this.offsetHorizontal;
-
-        // Clamp horizontally so the dialog stays inside the viewport
-        if (left < 0) {
-          left = 0;
-        }
-        if (left + dialogWidth > viewportWidth) {
-          left = Math.max(0, viewportWidth - this.dialog.offsetWidth);
-        }
-
-        this.dialog.style.left = `${left + viewportOffsetLeft}px`;
-        this.dialog.style.right = 'auto';
-      }
-
-      // Position dialog aligned to the end edge of the target (right in LTR, left in RTL)
-      const positionDialogEnd = () => {
-        let left = this.isRtl
-          ? rect.left + this.offsetHorizontal
-          : rect.right - this.dialog.offsetWidth + this.offsetHorizontal;
-
-        // Clamp horizontally so the dialog stays inside the viewport
-        if (left < 0) {
-          left = 0;
-        }
-        if (left + dialogWidth > viewportWidth) {
-          left = Math.max(0, viewportWidth - this.dialog.offsetWidth);
-        }
-
-        this.dialog.style.left = `${left + viewportOffsetLeft}px`;
-        this.dialog.style.right = 'auto';
-      }
-
       if (spaceBelow >= dialogHeight) {
         positionDialogBelow();
       }
@@ -405,28 +367,19 @@ export namespace Microsoft.FluentUI.Blazor.Components.Popover {
         positionDialogBelow();
       }
 
-      if (this.isRtl) {
-        if (spaceLeft >= dialogWidth) {
-          positionDialogStart();
-        }
-        else if (spaceRight >= dialogWidth) {
-          positionDialogEnd();
-        }
-        else {
-          positionDialogStart();
-        }
-      }
-      else {
-        if (spaceLeft >= dialogWidth) {
-          positionDialogStart();
-        }
-        else if (spaceRight >= dialogWidth) {
-          positionDialogEnd();
-        }
-        else {
-          positionDialogStart();
-        }
-      }
+      const leftAligned = rect.left + this.offsetHorizontal;
+      const rightAligned = rect.right - dialogWidth + this.offsetHorizontal;
+      const start = this.isRtl ? rightAligned : leftAligned;
+      const end = this.isRtl ? leftAligned : rightAligned;
+
+      // Check the full candidate bounds, including the offset, before changing alignment.
+      const startFits = start >= 0 && start + dialogWidth <= viewportWidth;
+      const endFits = end >= 0 && end + dialogWidth <= viewportWidth;
+      const left = !startFits && endFits ? end : start;
+
+      // Keep start alignment when neither candidate fits, then clamp to the viewport.
+      this.dialog.style.left = `${Math.max(0, Math.min(left, viewportWidth - dialogWidth)) + viewportOffsetLeft}px`;
+      this.dialog.style.right = 'auto';
     };
   }
 
