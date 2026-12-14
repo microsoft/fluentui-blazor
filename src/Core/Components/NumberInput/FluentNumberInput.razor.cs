@@ -274,48 +274,6 @@ public partial class FluentNumberInput<TValue> : FluentInputImmediateBase<TValue
     }
 
     /// <summary>
-    /// Increments the current value by the defined <see cref="Step"/>.
-    /// If the new value exceeds <see cref="Max"/>, it will be set to <see cref="Max"/>.
-    /// </summary>
-    private void IncrementValue()
-    {
-        if (Disabled == true || ReadOnly || Step == null || IsEquals(Step, ZeroValue))
-        {
-            return;
-        }
-
-        var newValue = RoundIfDecimal(Add(CurrentValue ?? ZeroValue, Step));
-
-        if (IsGreaterThan(newValue, Max))
-        {
-            newValue = Max;
-        }
-
-        CurrentValue = newValue;
-    }
-
-    /// <summary>
-    /// Decrements the current value by the defined <see cref="Step"/>.
-    /// If the new value is less than <see cref="Min"/>, it will be set to <see cref="Min"/>.
-    /// </summary>
-    private void DecrementValue()
-    {
-        if (Disabled == true || ReadOnly || Step == null || IsEquals(Step, ZeroValue))
-        {
-            return;
-        }
-
-        var newValue = RoundIfDecimal(Subtract(CurrentValue ?? ZeroValue, Step));
-
-        if (IsLowerThan(newValue, Min))
-        {
-            newValue = Min;
-        }
-
-        CurrentValue = newValue;
-    }
-
-    /// <summary>
     /// Applies the number mask to the input element using JavaScript interop.
     /// </summary>
     /// <returns></returns>
@@ -351,22 +309,6 @@ public partial class FluentNumberInput<TValue> : FluentInputImmediateBase<TValue
             char.IsAsciiDigit(c)
             || decimalSep.Contains(c, StringComparison.Ordinal)
             || negativeSign.Contains(c, StringComparison.Ordinal))]);
-    }
-
-    /// <summary>
-    /// Rounds the value to the number of decimal digits defined by the current <see cref="Culture"/>.
-    /// This avoids floating-point precision errors (e.g. 0.3 - 0.1 = 0.19999999999999998).
-    /// </summary>
-    private TValue? RoundIfDecimal(TValue? value)
-    {
-        if (value is not null && IsDecimal)
-        {
-            var decimals = Culture.NumberFormat.NumberDecimalDigits;
-            var rounded = Math.Round(Convert.ToDouble(value, CultureInfo.InvariantCulture), decimals, MidpointRounding.AwayFromZero);
-            return (TValue)Convert.ChangeType(rounded, UnderlyingType, CultureInfo.InvariantCulture);
-        }
-
-        return value;
     }
 
     /// <summary>
@@ -409,14 +351,4 @@ public partial class FluentNumberInput<TValue> : FluentInputImmediateBase<TValue
     /// Returns true if <paramref name="a"/> is strictly greater than <paramref name="b"/>.
     /// </summary>
     private static bool IsGreaterThan(TValue? a, TValue? b) => Comparer<TValue>.Default.Compare(a, b) > 0;
-
-    /// <summary>
-    /// Adds two values of type <typeparamref name="TValue"/> by converting them to double for the addition and then back to <typeparamref name="TValue"/>.
-    /// </summary>
-    private TValue Add(TValue a, TValue b) => (TValue)Convert.ChangeType(Convert.ToDouble(a, CultureInfo.InvariantCulture) + Convert.ToDouble(b, CultureInfo.InvariantCulture), UnderlyingType, CultureInfo.InvariantCulture);
-
-    /// <summary>
-    /// Subtracts two values of type <typeparamref name="TValue"/> by converting them to double for the subtraction and then back to <typeparamref name="TValue"/>.
-    /// </summary>
-    private TValue Subtract(TValue a, TValue b) => (TValue)Convert.ChangeType(Convert.ToDouble(a, CultureInfo.InvariantCulture) - Convert.ToDouble(b, CultureInfo.InvariantCulture), UnderlyingType, CultureInfo.InvariantCulture);
 }

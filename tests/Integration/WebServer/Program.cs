@@ -5,13 +5,21 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace Microsoft.FluentUI.AspNetCore.Components.IntegrationTests.WebServer;
 public class Program
 {
-    public static void Main(string[] args)
+    public static WebApplication CreateApplication(string contentRoot, ILoggerProvider logProvider)
     {
-        var builder = WebApplication.CreateBuilder(args);
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+        {
+            ContentRootPath = contentRoot,
+            EnvironmentName = Environments.Development
+        });
+
+        builder.Logging.ClearProviders();
+        builder.Logging.AddProvider(logProvider);
 
         // Add services to the container.
         builder.Services.AddRazorComponents()
@@ -31,12 +39,11 @@ public class Program
             app.UseHsts();
         }
 
-        app.UseHttpsRedirection();
         app.UseAntiforgery();
         app.MapStaticAssets();
         app.MapRazorComponents<App>()
            .AddInteractiveServerRenderMode();
 
-        app.Run();
+        return app;
     }
 }

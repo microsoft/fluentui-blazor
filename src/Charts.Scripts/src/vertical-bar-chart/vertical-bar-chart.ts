@@ -1,7 +1,6 @@
 import { attr } from '@microsoft/fast-element';
 import { extent, max } from 'd3-array';
 import { type Axis, axisBottom, axisLeft, axisRight } from 'd3-axis';
-import { format } from 'd3-format';
 import {
   type ScaleBand,
   scaleBand,
@@ -30,8 +29,8 @@ import {
   toOptionalAxisNumber as toOptionalNumber,
 } from '../utils/cartesian-axis-shared.js';
 import {
-  createNumberFormat,
   escapeHtml,
+  formatAxisNumber,
   getColorFromToken,
   getNextColor,
   jsonConverter,
@@ -66,24 +65,6 @@ const calcTotalBandUnits = (numBands: number, innerPadding: number): number => {
 
 const calcRequiredCategoricalWidth = (bandwidth: number, numBands: number, innerPadding: number): number => {
   return bandwidth * calcTotalBandUnits(numBands, innerPadding);
-};
-
-const formatCompactNumber = (value: number, culture: string | undefined): string => {
-  return createNumberFormat(culture || undefined, {
-    maximumFractionDigits: Math.abs(value) >= 1000 ? 1 : 2,
-    notation: Math.abs(value) >= 1000 ? 'compact' : 'standard',
-  }).format(value);
-};
-
-const formatAxisNumber = (value: number, specifier: string | undefined, culture: string | undefined): string => {
-  if (specifier) {
-    try {
-      return format(specifier)(value);
-    } catch {
-      // Fall back to locale formatting below.
-    }
-  }
-  return formatCompactNumber(value, culture);
 };
 
 const formatDateValue = (chart: VerticalBarChart, value: Date): string => {

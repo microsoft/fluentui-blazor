@@ -7,11 +7,9 @@ using System.Text.RegularExpressions;
 using Microsoft.FluentUI.AspNetCore.Components.IntegrationTests.WebServer;
 using Microsoft.Playwright;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Microsoft.FluentUI.AspNetCore.Components.IntegrationTests.Components.Overflow;
 
-[Collection(StartServerCollection.Name)]
 public class FluentOverflowTests : FluentPlaywrightBaseTest
 {
     public FluentOverflowTests(ITestOutputHelper output, StartServerFixture server)
@@ -261,7 +259,7 @@ public class FluentOverflowTests : FluentPlaywrightBaseTest
     [InlineData(390, 844)]
     public async Task FluentOverflow_Resize_UpdatesHiddenItemsAndPayload(int width, int height)
     {
-        var page = await WaitOpenPageAsync("/overflow/scheduling", openDevTools: false);
+        var page = await WaitOpenPageAsync("/overflow/scheduling");
         await page.SetViewportSizeAsync(width, height);
 
         await page.GetByTestId("render-overflows").ClickAsync();
@@ -316,7 +314,7 @@ public class FluentOverflowTests : FluentPlaywrightBaseTest
     [Fact]
     public async Task FluentOverflow_ConstrainedFixedItem_UsesRenderedSize()
     {
-        var page = await WaitOpenPageAsync("/overflow/consumers", openDevTools: false);
+        var page = await WaitOpenPageAsync("/overflow/consumers");
         var host = page.Locator("#constrained-overflow");
         var fixedItem = host.Locator("#constrained-fixed-item");
 
@@ -330,7 +328,7 @@ public class FluentOverflowTests : FluentPlaywrightBaseTest
     [Fact]
     public async Task FluentOverflow_Tabs_PreservesKeyboardSelectionAndDisposal()
     {
-        var page = await WaitOpenPageAsync("/overflow/consumers", openDevTools: false);
+        var page = await WaitOpenPageAsync("/overflow/consumers");
         var tabList = page.Locator("#overflow-tabs-tablist");
         var more = page.Locator("#overflow-tabs-more");
         await Assertions.Expect(more).ToBeVisibleAsync();
@@ -360,7 +358,7 @@ public class FluentOverflowTests : FluentPlaywrightBaseTest
     [InlineData(true)]
     public async Task FluentOverflow_AppBar_UpdatesCompleteMenuAndRestoresItems(bool vertical)
     {
-        var page = await WaitOpenPageAsync("/overflow/consumers", openDevTools: false);
+        var page = await WaitOpenPageAsync("/overflow/consumers");
         if (vertical)
         {
             await page.GetByTestId("rotate-appbar").ClickAsync();
@@ -399,7 +397,7 @@ public class FluentOverflowTests : FluentPlaywrightBaseTest
     [Fact]
     public async Task FluentOverflow_SelectorAndBehaviors_PreserveFixedItemsAndCustomTrigger()
     {
-        var page = await WaitOpenPageAsync("/overflow/consumers", openDevTools: false);
+        var page = await WaitOpenPageAsync("/overflow/consumers");
         var host = page.Locator("#behavior-overflow");
         await page.WaitForFunctionAsync("() => document.querySelectorAll('#behavior-overflow > .managed[hidden]').length > 0");
         var hiddenCount = await host.Locator(".managed[hidden]").CountAsync();
@@ -414,7 +412,7 @@ public class FluentOverflowTests : FluentPlaywrightBaseTest
     [Fact]
     public async Task FluentOverflow_EllipsisBehavior_OverflowsRegularItemsBeforeShrinking()
     {
-        var page = await WaitOpenPageAsync("/overflow/consumers", openDevTools: false);
+        var page = await WaitOpenPageAsync("/overflow/consumers");
         var host = page.Locator("#priority-overflow");
         var ellipsisItems = host.Locator(".priority-ellipsis");
 
@@ -440,7 +438,7 @@ public class FluentOverflowTests : FluentPlaywrightBaseTest
     [InlineData(390, 844)]
     public async Task FluentOverflow_RenderLimit_ReservesTriggerAndExposesOmittedItems(int width, int height)
     {
-        var page = await WaitOpenPageAsync("/overflow/consumers", openDevTools: false);
+        var page = await WaitOpenPageAsync("/overflow/consumers");
         await page.SetViewportSizeAsync(width, height);
         var host = page.Locator("#bounded-overflow");
         await Assertions.Expect(host.Locator(".bounded-item")).ToHaveCountAsync(10);
