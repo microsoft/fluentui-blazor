@@ -248,6 +248,25 @@
     }
 
     [Fact]
+    public void FluentDataGrid_UnchangedRender_ReconcilesColumnResizing()
+    {
+        var module = JSInterop.SetupModule(matcher => matcher.Arguments.Any(arg => arg?.ToString()?.EndsWith("DataGrid/FluentDataGrid.razor.js") == true));
+        module.Mode = JSRuntimeMode.Loose;
+
+        var cut = Render<FluentDataGrid<Customer>>(
+            @<FluentDataGrid Items="@GetCustomers().AsQueryable()" ResizableColumns="true">
+                <PropertyColumn ColumnId="name" Property="@(customer => customer.Name)" />
+                <PropertyColumn ColumnId="created" Property="@(customer => customer.CreatedDate)" />
+            </FluentDataGrid>);
+
+        var reconcileCalls = module.Invocations["Microsoft.FluentUI.Blazor.DataGrid.ReconcileColumnResizing"].Count;
+        cut.Render();
+
+        Assert.Equal(reconcileCalls + 1, module.Invocations["Microsoft.FluentUI.Blazor.DataGrid.ReconcileColumnResizing"].Count);
+        Assert.True(module.Invocations["Microsoft.FluentUI.Blazor.DataGrid.EnableColumnResizing"].Count > 0);
+    }
+
+    [Fact]
     public async Task FluentDataGrid_ColumnInteractions_Disposed_StopsControllerOnce()
     {
         var module = JSInterop.SetupModule(matcher => matcher.Arguments.Any(arg => arg?.ToString()?.EndsWith("DataGrid/FluentDataGrid.razor.js") == true));
