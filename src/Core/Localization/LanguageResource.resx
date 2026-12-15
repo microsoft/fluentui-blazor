@@ -159,6 +159,15 @@
   <data name="ColorPickerInput_OpenPickerTitle" xml:space="preserve">
     <value>Open color picker</value>
   </data>
+  <data name="ColorPicker_PaletteLabel" xml:space="preserve">
+    <value>Color palette</value>
+  </data>
+  <data name="ColorPicker_SaturationBrightnessLabel" xml:space="preserve">
+    <value>Saturation and brightness</value>
+  </data>
+  <data name="ColorPicker_HueLabel" xml:space="preserve">
+    <value>Hue</value>
+  </data>
   <data name="Field_ErrorMessage" xml:space="preserve">
     <value>An error occurred</value>
   </data>

@@ -21,6 +21,8 @@ interface HsvState {
   hueMouseDown: (e: MouseEvent) => void;
   squareTouchStart: (e: TouchEvent) => void;
   hueTouchStart: (e: TouchEvent) => void;
+  squareKeyDown: (e: KeyboardEvent) => void;
+  hueKeyDown: (e: KeyboardEvent) => void;
 
   // Listeners bound to `document` only during an active drag.
   documentMouseMove: (e: MouseEvent) => void;
@@ -30,6 +32,73 @@ interface HsvState {
 }
 
 const states = new Map<string, HsvState>();
+
+// Keyboard navigation of the SwatchPalette and ColorWheel views (ARIA radio group pattern):
+// the arrow keys move the focus to the nearest color in that direction and select it,
+// Space / Enter select the focused color. Delegated to the document, as these views have no JS initialization.
+document.addEventListener('keydown', (e: KeyboardEvent) => {
+  const current = e.target as HTMLElement;
+  const group = current.closest?.('.fluent-color-picker');
+  if (!group || current.getAttribute('role') !== 'radio') {
+    return;
+  }
+
+  let target: HTMLElement | null = (e.key === ' ' || e.key === 'Enter') ? current : null;
+  const direction = arrowDirection(e.key);
+
+  if (direction) {
+    const from = current.getBoundingClientRect();
+    let bestScore = Infinity;
+
+    group.querySelectorAll<HTMLElement>('[role="radio"]').forEach(item => {
+      const to = item.getBoundingClientRect();
+      const dx = (to.left + to.width / 2) - (from.left + from.width / 2);
+      const dy = (to.top + to.height / 2) - (from.top + from.height / 2);
+
+      // Distance along the arrow direction (must be ahead), with a penalty for the lateral offset
+      // so the neighbor in the same row / column wins over a diagonal one (swatch grid and hexagons).
+      const ahead = dx * direction[0] + dy * direction[1];
+      const score = ahead + 2 * Math.abs(dx * direction[1] + dy * direction[0]);
+      if (ahead > 1 && score < bestScore) {
+        bestScore = score;
+        target = item;
+      }
+    });
+  }
+
+  if (target) {
+    e.preventDefault();
+    // Only the tab stop has a tabindex in the HTML: make the target focusable (not tabbable) before focusing it.
+    target.tabIndex = -1;
+    target.focus();
+    // Blazor handles the click (selection) and moves the tabindex="0" to the selected color.
+    target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  }
+});
+
+// Returns the [x, y] screen direction of an arrow key, or null for other keys.
+function arrowDirection(key: string): [number, number] | null {
+  switch (key) {
+    case 'ArrowLeft': return [-1, 0];
+    case 'ArrowRight': return [1, 0];
+    case 'ArrowUp': return [0, -1];
+    case 'ArrowDown': return [0, 1];
+    default: return null;
+  }
+}
+
+function clamp(value: number, max: number): number {
+  return Math.max(0, Math.min(max, value));
+}
+
+// Exposes the current HSV values to screen readers.
+function updateAria(state: HsvState): void {
+  const saturation = Math.round(state.saturation * 100);
+  const brightness = Math.round(state.value * 100);
+  state.square.setAttribute('aria-valuenow', `${saturation}`);
+  state.square.setAttribute('aria-valuetext', `${saturation}%, ${brightness}%`);
+  state.hueBar.setAttribute('aria-valuenow', `${Math.round(state.hue)}`);
+}
 
 export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
 
@@ -49,6 +118,10 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
     initialValue: number
   ): void {
 
+    // Initialize is called again when the selected color is changed by .NET:
+    // remove the previous listeners to avoid handling each event twice.
+    Dispose(id);
+
     const container = document.getElementById(id);
     if (!container) {
       return;
@@ -63,42 +136,46 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
       return;
     }
 
-    const onSquareMove = (clientX: number, clientY: number): void => {
+    const updateSquare = (saturation: number, value: number): void => {
       const state = states.get(id);
       if (!state) {
         return;
       }
 
-      const rect = state.square.getBoundingClientRect();
-      const s = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-      const v = Math.max(0, Math.min(1, 1 - (clientY - rect.top) / rect.height));
+      state.saturation = clamp(saturation, 1);
+      state.value = clamp(value, 1);
 
-      state.saturation = s;
-      state.value = v;
+      state.squareIndicator.style.left = `${state.saturation * 100}%`;
+      state.squareIndicator.style.top = `${(1 - state.value) * 100}%`;
+      updateAria(state);
 
-      state.squareIndicator.style.left = `${s * 100}%`;
-      state.squareIndicator.style.top = `${(1 - v) * 100}%`;
-
-      const hex = hsvToHex(state.hue, s, v);
+      const hex = hsvToHex(state.hue, state.saturation, state.value);
       state.dotNetHelper.invokeMethodAsync('FluentColorPicker.ColorChangedAsync', hex);
     };
 
-    const onHueMove = (clientY: number): void => {
+    const updateHue = (hue: number): void => {
       const state = states.get(id);
       if (!state) {
         return;
       }
 
-      const rect = state.hueBar.getBoundingClientRect();
-      const t = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
-      const hue = t * 360;
+      state.hue = clamp(hue, 360);
+      state.square.style.backgroundColor = `hsl(${state.hue}, 100%, 50%)`;
+      state.hueIndicator.style.top = `${state.hue / 360 * 100}%`;
+      updateAria(state);
 
-      state.hue = hue;
-      state.square.style.backgroundColor = `hsl(${hue}, 100%, 50%)`;
-      state.hueIndicator.style.top = `${t * 100}%`;
-
-      const hex = hsvToHex(hue, state.saturation, state.value);
+      const hex = hsvToHex(state.hue, state.saturation, state.value);
       state.dotNetHelper.invokeMethodAsync('FluentColorPicker.ColorChangedAsync', hex);
+    };
+
+    const onSquareMove = (clientX: number, clientY: number): void => {
+      const rect = square.getBoundingClientRect();
+      updateSquare((clientX - rect.left) / rect.width, 1 - (clientY - rect.top) / rect.height);
+    };
+
+    const onHueMove = (clientY: number): void => {
+      const rect = hueBar.getBoundingClientRect();
+      updateHue((clientY - rect.top) / rect.height * 360);
     };
 
     // ---- Document-level handlers (attached only during an active drag) ----
@@ -188,6 +265,27 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
       onHueMove(e.touches[0].clientY);
     };
 
+    // Arrow keys: 1% (saturation / brightness) or 1° (hue) per step, 10x with Shift.
+    const squareKeyDown = (e: KeyboardEvent): void => {
+      const state = states.get(id);
+      const direction = arrowDirection(e.key);
+      if (state && direction) {
+        e.preventDefault();
+        const step = e.shiftKey ? 0.1 : 0.01;
+        updateSquare(state.saturation + direction[0] * step, state.value - direction[1] * step);
+      }
+    };
+
+    // The hue increases downwards, so the indicator follows the arrow (Up / Left: decrease, Down / Right: increase).
+    const hueKeyDown = (e: KeyboardEvent): void => {
+      const state = states.get(id);
+      const direction = arrowDirection(e.key);
+      if (state && direction) {
+        e.preventDefault();
+        updateHue(state.hue + (direction[0] + direction[1]) * (e.shiftKey ? 10 : 1));
+      }
+    };
+
     const state: HsvState = {
       hue: initialHue,
       saturation: initialSaturation,
@@ -202,6 +300,8 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
       hueMouseDown,
       squareTouchStart,
       hueTouchStart,
+      squareKeyDown,
+      hueKeyDown,
       documentMouseMove,
       documentMouseUp,
       documentTouchMove,
@@ -209,6 +309,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
     };
 
     states.set(id, state);
+    updateAria(state);
 
     // Attach element-level listeners only. Document-level listeners are
     // attached on demand in startDragging() and removed in stopDragging(),
@@ -217,6 +318,8 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
     hueBar.addEventListener('mousedown', hueMouseDown);
     square.addEventListener('touchstart', squareTouchStart, { passive: true });
     hueBar.addEventListener('touchstart', hueTouchStart, { passive: true });
+    square.addEventListener('keydown', squareKeyDown);
+    hueBar.addEventListener('keydown', hueKeyDown);
   }
 
   /**
@@ -234,6 +337,8 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
     state.hueBar.removeEventListener('mousedown', state.hueMouseDown);
     state.square.removeEventListener('touchstart', state.squareTouchStart);
     state.hueBar.removeEventListener('touchstart', state.hueTouchStart);
+    state.square.removeEventListener('keydown', state.squareKeyDown);
+    state.hueBar.removeEventListener('keydown', state.hueKeyDown);
 
     // Remove any leftover document-level listeners (in case Dispose is
     // called mid-drag).

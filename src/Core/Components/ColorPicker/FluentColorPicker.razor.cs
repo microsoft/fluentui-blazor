@@ -14,6 +14,8 @@ namespace Microsoft.FluentUI.AspNetCore.Components;
 /// </summary>
 public partial class FluentColorPicker : FluentComponentBase
 {
+    private static readonly ColorPickerLabels DefaultColorLabels = new();
+
     private bool _isHsvInitialized;
     private HsvColor _hsv = HsvColor.Default;
     private DotNetObjectReference<FluentColorPicker>? _dotNetHelper;
@@ -104,6 +106,15 @@ public partial class FluentColorPicker : FluentComponentBase
     [Parameter]
     public bool FindClosestColor { get; set; } = true;
 
+    /// <summary>
+    /// Gets or sets the function returning the accessible name of a color (announced by screen readers)
+    /// in the Swatch or ColorWheel view. It receives the hex color (e.g. "#B61C1C").
+    /// If not set, an English name is computed by <see cref="ColorPickerLabels.GetLabel(string)"/> (e.g. "dark red").
+    /// To localize the names, set the words of a <see cref="ColorPickerLabels"/> instance and use its <c>GetLabel</c> method.
+    /// </summary>
+    [Parameter]
+    public Func<string, string>? ColorLabel { get; set; }
+
     private async Task ColorSelectHandlerAsync(string color)
     {
         if (!string.Equals(SelectedColor, color, StringComparison.OrdinalIgnoreCase))
@@ -130,6 +141,23 @@ public partial class FluentColorPicker : FluentComponentBase
         }
 
         return string.Equals(SelectedColor, color, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Gets the only color reachable with the Tab key (roving tabindex):
+    /// the selected color, or the first color when none is selected.
+    /// </summary>
+    private string GetTabStopColor(IReadOnlyList<string> colors)
+    {
+        return colors.FirstOrDefault(IsSelectedColor) ?? colors[0];
+    }
+
+    /// <summary>
+    /// Gets the accessible name of the specified color.
+    /// </summary>
+    private string GetColorLabel(string color)
+    {
+        return ColorLabel is null ? DefaultColorLabels.GetLabel(color) : ColorLabel(color);
     }
 
     /// <summary />
