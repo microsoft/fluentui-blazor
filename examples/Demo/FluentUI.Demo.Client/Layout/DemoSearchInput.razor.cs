@@ -64,7 +64,7 @@ public partial class DemoSearchInput
 
     public async Task OnKeyDownAsync(FluentKeyCodeEventArgs args)
     {
-        if (SearchInputKeyCodes.Contains(args.Key))
+        if (string.Equals(args.Value, "/", StringComparison.Ordinal))
         {
             await JSRuntime.InvokeVoidAsync("Microsoft.FluentUI.Blazor.Components.Autocomplete.setFocus", SearchInputId);
         }
