@@ -1,4 +1,3 @@
-// eslint-disable-next-line
 // @ts-nocheck
 import { tests } from '@tensile-perf/web-components';
 import { webLightTheme } from '@fluentui/tokens';
