@@ -159,6 +159,14 @@ extends:
             version: 10.0.x
             includePreviewVersions: false
 
+        # Source generators require Roslyn 5.12 or later.
+        - task: UseDotNet@2
+          displayName: 'Install .NET 11.0 SDK'
+          inputs:
+            packageType: sdk
+            version: 11.0.x
+            includePreviewVersions: false
+
         # Set version number (exclude some folders)
         - task: PowerShell@2
           displayName: 'Versioning $(Build.BuildNumber)'
