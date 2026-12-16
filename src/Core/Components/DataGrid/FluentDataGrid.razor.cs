@@ -1005,16 +1005,23 @@ public partial class FluentDataGrid<TGridItem> : FluentComponentBase, IHandleEve
 
     private async Task UpdateColumnInteractionsAsync()
     {
-        if (_checkColumnResizing && _gridReference is not null && JSModule.Imported)
+        if (_gridReference is not null && JSModule.Imported)
         {
-            _checkColumnResizing = false;
-            if (ResizableColumns)
+            if (_checkColumnResizing)
             {
-                await JSModule.ObjectReference.InvokeVoidAsync("Microsoft.FluentUI.Blazor.DataGrid.EnableColumnResizing", _gridReference, ResizeColumnOnAllRows);
+                _checkColumnResizing = false;
+                if (ResizableColumns)
+                {
+                    await JSModule.ObjectReference.InvokeVoidAsync("Microsoft.FluentUI.Blazor.DataGrid.EnableColumnResizing", _gridReference, ResizeColumnOnAllRows);
+                }
+                else
+                {
+                    await JSModule.ObjectReference.InvokeVoidAsync("Microsoft.FluentUI.Blazor.DataGrid.DisableColumnResizing", _gridReference);
+                }
             }
-            else
+            else if (ResizableColumns)
             {
-                await JSModule.ObjectReference.InvokeVoidAsync("Microsoft.FluentUI.Blazor.DataGrid.DisableColumnResizing", _gridReference);
+                await JSModule.ObjectReference.InvokeVoidAsync("Microsoft.FluentUI.Blazor.DataGrid.ReconcileColumnResizing", _gridReference, ResizeColumnOnAllRows);
             }
         }
 
