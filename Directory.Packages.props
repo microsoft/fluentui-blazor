@@ -2,14 +2,14 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <RuntimeVersion8>8.0.0</RuntimeVersion8>
-    <AspNetCoreVersion8>8.0.33</AspNetCoreVersion8>
-    <EfCoreVersion8>8.0.33</EfCoreVersion8>
-    <RuntimeVersion9>9.0.22</RuntimeVersion9>
-    <AspNetCoreVersion9>9.0.22</AspNetCoreVersion9>
-    <EfCoreVersion9>9.0.22</EfCoreVersion9>
-    <RuntimeVersion10>10.0.14</RuntimeVersion10>
-    <AspNetCoreVersion10>10.0.14</AspNetCoreVersion10>
-    <EfCoreVersion10>10.0.14</EfCoreVersion10>
+    <AspNetCoreVersion8>8.0.34</AspNetCoreVersion8>
+    <EfCoreVersion8>8.0.34</EfCoreVersion8>
+    <RuntimeVersion9>9.0.23</RuntimeVersion9>
+    <AspNetCoreVersion9>9.0.23</AspNetCoreVersion9>
+    <EfCoreVersion9>9.0.23</EfCoreVersion9>
+    <RuntimeVersion10>10.0.16</RuntimeVersion10>
+    <AspNetCoreVersion10>10.0.16</AspNetCoreVersion10>
+    <EfCoreVersion10>10.0.16</EfCoreVersion10>
   </PropertyGroup>
   <ItemGroup>
     <!-- For Sample Apps -->
@@ -18,9 +18,9 @@
     <PackageVersion Include="Microsoft.FluentUI.AspNetCore.Components.Emoji" Version="4.14.5" />
     <!-- Test dependencies -->
     <PackageVersion Include="bunit" Version="1.40.0" />
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageVersion Include="coverlet.msbuild" Version="10.1.1" />
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
     <PackageVersion Include="AngleSharp.CSS" Version="1.0.0-beta.157" />
@@ -28,8 +28,8 @@
     <PackageVersion Include="Markdig.Signed" Version="1.6.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
-    <PackageVersion Include="Microsoft.OData.Client" Version="8.4.4" />
-    <PackageVersion Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.12.1" />
+    <PackageVersion Include="Microsoft.OData.Client" Version="8.5.0" />
+    <PackageVersion Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.13.4" />
     <PackageVersion Include="Microsoft.VisualStudioEng.MicroBuild.Core" Version="1.0.0" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)'=='netstandard2.0'">
