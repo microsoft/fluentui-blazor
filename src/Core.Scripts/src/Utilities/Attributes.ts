@@ -1,3 +1,4 @@
+
 export namespace Microsoft.FluentUI.Blazor.Utilities.Attributes {
 
   /**
@@ -12,26 +13,27 @@ export namespace Microsoft.FluentUI.Blazor.Utilities.Attributes {
     elementOrId: HTMLElement | string,
     shadowSelector: string,
     attributeName: string,
-    attributeValue: string) {
+    attributeValue: string | null) {
 
-    // Get the element reference
-    let element: HTMLElement | null;
-    if (typeof elementOrId === 'string') {
-      element = document.getElementById(elementOrId);
-    } else {
-      element = elementOrId;
+    const shadowElement = getShadowElement(elementOrId, shadowSelector);
+    if (shadowElement) {
+      setOrRemoveAttribute(shadowElement, attributeName, attributeValue);
     }
+  }
 
-    if (!element) {
+  /** Copies multiple attributes to a shadow DOM element with a single JavaScript call. */
+  export function copyToShadowMultiple(
+    elementOrId: HTMLElement | string,
+    shadowSelector: string,
+    attributes: Record<string, string | null>) {
+
+    const shadowElement = getShadowElement(elementOrId, shadowSelector);
+    if (!shadowElement) {
       return;
     }
 
-    // Find the shadow element with the specified selector
-    const shadowElement = element.shadowRoot?.querySelector(shadowSelector);
-
-    if (shadowElement) {
-      // Add the attribute to the found shadow element
-      shadowElement.setAttribute(attributeName, attributeValue);
+    for (const [attributeName, attributeValue] of Object.entries(attributes)) {
+      setOrRemoveAttribute(shadowElement, attributeName, attributeValue);
     }
   }
 
@@ -100,6 +102,54 @@ export namespace Microsoft.FluentUI.Blazor.Utilities.Attributes {
     }
 
     return reportValidityMethod.call(element);
+  }
+
+ 
+  /**
+   * Synchronizes an HTML attribute with a property whenever one of the supplied events occurs.
+   * @param elementOrId The element or its ID.
+   * @param attributeName The HTML attribute to synchronize.
+   * @param propertyName The JavaScript property whose value is copied to the attribute.
+   * @param eventNames The events that trigger synchronization.
+   * @returns True if synchronization was initialized, false if it was already initialized or the element was not found.
+   */
+  export function syncAttributeFromProperty(
+    elementOrId: HTMLElement | string,
+    attributeName: string,
+    propertyName: string,
+    eventNames: string[] = []): boolean {
+
+    if (eventNames.length === 0) {
+      return false;
+    }
+
+    const element = typeof elementOrId === 'string'
+      ? document.getElementById(elementOrId)
+      : elementOrId;
+
+    if (element == null || element == undefined) {
+      return false;
+    }
+
+    const fuib = getInternalData(element);
+    const syncKey = `sync-${attributeName}-${propertyName}-${eventNames.join(',')}`;
+    if (fuib[syncKey]) {
+      return false;
+    }
+
+    const sync = () => {
+      const value = (element as any)[propertyName];
+      setOrRemoveAttribute(element, attributeName, value === null || value === undefined || value === '' ? null : String(value));
+    };
+
+    for (const eventName of eventNames) {
+      element.addEventListener(eventName, sync);
+    }
+
+    fuib[syncKey] = true;
+    sync();
+
+    return true;
   }
 
   /**
@@ -214,5 +264,21 @@ export namespace Microsoft.FluentUI.Blazor.Utilities.Attributes {
       (element as any)['__fuib'] = {};
     }
     return (element as any)['__fuib'];
+  }
+
+  function getShadowElement(elementOrId: HTMLElement | string, shadowSelector: string): Element | null {
+    const element = typeof elementOrId === 'string'
+      ? document.getElementById(elementOrId)
+      : elementOrId;
+
+    return element?.shadowRoot?.querySelector(shadowSelector) ?? null;
+  }
+
+  function setOrRemoveAttribute(target: Element, attributeName: string, attributeValue: string | null): void {
+    if (attributeValue === null) {
+      target.removeAttribute(attributeName);
+    } else {
+      target.setAttribute(attributeName, attributeValue);
+    }
   }
 }

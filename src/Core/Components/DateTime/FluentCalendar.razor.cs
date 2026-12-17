@@ -28,6 +28,7 @@ public partial class FluentCalendar<TValue> : FluentCalendarBase<TValue>
 
     private CalendarViews _pickerView = CalendarViews.Days;
     private bool _refreshAccessibilityPending;
+    private bool _focusSelectionPending;
     private AnimationRunning _animationRunning = AnimationRunning.None;
     private TValue? _pickerMonth;
     private readonly RangeOfDates _rangeSelector = new();
@@ -175,27 +176,28 @@ public partial class FluentCalendar<TValue> : FluentCalendarBase<TValue>
     /// <summary />
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
+        if (firstRender && !await JSModule.TryImportJavaScriptModuleAsync(JAVASCRIPT_FILE))
         {
-            // Import the JavaScript module
-            if (!await JSModule.TryImportJavaScriptModuleAsync(JAVASCRIPT_FILE))
-            {
-                return;
-            }
-
-            await RefreshAccessibilityKeyboardAsync(firstRender);
+            return;
         }
-        else if (_refreshAccessibilityPending)
+
+        if (firstRender || _refreshAccessibilityPending)
         {
-            await RefreshAccessibilityKeyboardAsync(firstRender);
             _refreshAccessibilityPending = false;
+            await RefreshAccessibilityKeyboardAsync(skipDefaultFocus: firstRender || _focusSelectionPending);
+        }
+
+        if (_focusSelectionPending)
+        {
+            _focusSelectionPending = false;
+            await JSModule.ObjectReference.InvokeVoidAsync("Microsoft.FluentUI.Blazor.Calendar.SetFirstFocusable", _calendarReference);
         }
 
         await base.OnAfterRenderAsync(firstRender);
     }
 
     /// <summary />
-    private async Task RefreshAccessibilityKeyboardAsync(bool firstRender)
+    private async Task RefreshAccessibilityKeyboardAsync(bool skipDefaultFocus)
     {
         var defaultSelector = _pickerView switch
         {
@@ -205,7 +207,7 @@ public partial class FluentCalendar<TValue> : FluentCalendarBase<TValue>
             _ => null,
         };
 
-        await JSModule.ObjectReference.InvokeVoidAsync("Microsoft.FluentUI.Blazor.Calendar.SetAccessibilityKeyboard", _calendarReference, firstRender ? null : defaultSelector);
+        await JSModule.ObjectReference.InvokeVoidAsync("Microsoft.FluentUI.Blazor.Calendar.SetAccessibilityKeyboard", _calendarReference, skipDefaultFocus ? null : defaultSelector);
     }
 
     /// <summary>
@@ -222,9 +224,9 @@ public partial class FluentCalendar<TValue> : FluentCalendarBase<TValue>
         => OnSelectedDateHandlerAsync(value.ConvertToTValue<TValue>());
 
     /// <summary />
-    internal async Task SetFirstFocusableAsync()
+    internal void FocusSelectionOnNextRender()
     {
-        await JSModule.ObjectReference.InvokeVoidAsync("Microsoft.FluentUI.Blazor.Calendar.SetFirstFocusable", _calendarReference);
+        _focusSelectionPending = true;
     }
 
     /// <inheritdoc />

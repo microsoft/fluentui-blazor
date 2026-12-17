@@ -20,12 +20,19 @@
 Shift+click (Shift+Enter from the keyboard) or from the column header, which lists the sort actions.
 
 ```razor
-<FluentDataGrid Items="@people" SortMode="DataGridSortMode.Multiple" OnSortChanged="@HandleSortChanged">
-    <PropertyColumn Property="@(p => p.City)" Sortable="true" IsDefaultSortColumn="true" />
-    <PropertyColumn Property="@(p => p.Name)" Sortable="true" />
+<FluentDataGrid Items="@people" SortMode="DataGridSortMode.Multiple" DefaultSort="@defaultSort" OnSortChanged="@HandleSortChanged">
+    <PropertyColumn ColumnId="name" Property="@(p => p.Name)" Sortable="true" />
+    <PropertyColumn ColumnId="city" Property="@(p => p.City)" Sortable="true" />
 </FluentDataGrid>
 
 @code {
+    // In priority order, whatever order the columns are displayed in
+    private readonly DataGridSortDefinition[] defaultSort =
+    [
+        new("city"),
+        new("name", DataGridSortDirection.Descending),
+    ];
+
     private void HandleSortChanged(DataGridSortEventArgs<Person> args)
     {
         // Every sorted column, in priority order
@@ -37,6 +44,10 @@ Shift+click (Shift+Enter from the keyboard) or from the column header, which lis
 }
 ```
 
+`DefaultSort` sets the sort the grid starts with, in both sort modes, and the first data request already carries it. Each
+`DataGridSortDefinition` names a column by its `ColumnId`, or by its `Title` when it has no `ColumnId`. Do not use the
+`IsDefaultSortColumn` and `InitialSortDirection` column parameters: they are obsolete, and ignored when `DefaultSort` is set.
+
 The sort is a list of `DataGridSortColumn<TGridItem>` everywhere it is exposed: `FluentDataGrid.SortColumns`,
 `DataGridSortEventArgs.SortColumns` and `GridItemsProviderRequest.SortColumns`. There are no single-column
 `SortByColumn` / `SortByAscending` properties; use `SortColumns.FirstOrDefault()` for the primary sort
@@ -44,7 +55,7 @@ The sort is a list of `DataGridSortColumn<TGridItem>` everywhere it is exposed: 
 
 Methods: `SortByColumnAsync` (sort by one column), `AddSortByColumnAsync` (add a level, or change the direction of a
 column already sorted on), `RemoveSortByColumnAsync` (drop one level), `SetSortAsync` (replace the whole sort),
-`ClearSortAsync` (leave the grid unsorted) and `ResetSortAsync` (back to the columns' `IsDefaultSortColumn` sort).
+`ClearSortAsync` (leave the grid unsorted) and `ResetSortAsync` (back to the `DefaultSort`).
 
 `ShowMultiSortActions="false"` hides the sort actions from the column headers, leaving only the Shift shortcuts and
 these methods - which touch users cannot reach, so only use it alongside your own sorting UI.

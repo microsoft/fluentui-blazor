@@ -1,7 +1,7 @@
 import type { ValueConverter } from '@microsoft/fast-element';
 import { Direction } from '@microsoft/fast-web-utilities';
 import { getDirection } from '@fluentui/web-components';
-import { format, formatPrefix } from 'd3-format';
+import { format, formatLocale, formatPrefix } from 'd3-format';
 
 /**
  * Creates an `Intl.NumberFormat` instance for the given locale, falling back to
@@ -35,8 +35,219 @@ export const formatLocaleNumber = (value: number, locale: string | undefined): s
   }
 };
 
-/** Formats Y-axis ticks using the same SI-prefix behavior as React charts. */
-export const defaultYAxisTickFormatter = (value: number): string => {
+const formatLocaleCache = new Map<string, ReturnType<typeof formatLocale>>();
+
+const getLocaleGrouping = (culture: string): number[] => {
+  try {
+    const integerFormat = createNumberFormat(culture, { useGrouping: true });
+    const sampleParts = integerFormat.formatToParts(123456789);
+    const widths = sampleParts
+      .filter(part => part.type === 'integer')
+      .map(part => part.value.length)
+      .reverse();
+
+    if (widths.length < 2) {
+      return [];
+    }
+
+    const primary = widths[0];
+    const secondary = widths.find(width => width !== primary);
+    return secondary === undefined ? [primary] : [primary, secondary];
+  } catch {
+    return [3];
+  }
+};
+
+const getD3FormatLocale = (culture: string): ReturnType<typeof formatLocale> | undefined => {
+  try {
+    const integerFormat = createNumberFormat(culture, { useGrouping: true });
+    const sampleParts = integerFormat.formatToParts(123456789.5);
+    const decimal = sampleParts.find(part => part.type === 'decimal')?.value ?? '.';
+    const thousands = sampleParts.find(part => part.type === 'group')?.value ?? ',';
+    const minus = sampleParts.find(part => part.type === 'minusSign')?.value;
+
+    const cacheKey = culture;
+
+    if (formatLocaleCache.has(cacheKey)) {
+      return formatLocaleCache.get(cacheKey);
+    }
+
+    const locale = formatLocale({
+      decimal,
+      thousands,
+      grouping: [],
+      numerals: Array.from({ length: 10 }, (_, digit) =>
+        integerFormat.formatToParts(digit)
+          .filter(part => part.type === 'integer')
+          .map(part => part.value)
+          .join(''),
+      ),
+      currency: ['$',''],
+      minus,
+    });
+
+    formatLocaleCache.set(cacheKey, locale);
+    return locale;
+  } catch {
+    return undefined;
+  }
+};
+
+/** Formats a number using a culture-aware compact Intl representation. */
+export const formatCompactAxisNumber = (value: number, culture: string | undefined): string => {
+  if (value !== 0 && Math.abs(value) < 1) {
+     return createNumberFormat(culture || undefined, { maximumSignificantDigits: 2 }).format(value);
+   }
+  return createNumberFormat(culture || undefined, {
+    maximumFractionDigits: Math.abs(value) >= 1000 ? 1 : 2,
+    notation: Math.abs(value) >= 1000 ? 'compact' : 'standard',
+  }).format(value);
+};
+
+const groupLocaleInteger = (
+  integer: string,
+  grouping: number[],
+  thousands: string,
+): string => {
+  if (grouping.length === 0 || integer.length <= grouping[0]) {
+    return integer;
+  }
+
+  const groups: string[] = [];
+  let remaining = integer;
+  let groupIndex = 0;
+
+  while (remaining.length > grouping[groupIndex]) {
+    const width = grouping[groupIndex];
+    groups.unshift(remaining.slice(-width));
+    remaining = remaining.slice(0, -width);
+    groupIndex = Math.min(groupIndex + 1, grouping.length - 1);
+  }
+
+  groups.unshift(remaining);
+  return groups.join(thousands);
+};
+
+const findLocaleIntegerRange = (
+  formatted: string,
+  decimal: string,
+  numerals: string[],
+): { start: number; end: number } | undefined => {
+  const decimalIndex = formatted.indexOf(decimal);
+  const integerRegion = decimalIndex >= 0 ? formatted.slice(0, decimalIndex) : formatted;
+  let longestStart = -1;
+  let longestEnd = -1;
+
+  for (let index = 0; index < integerRegion.length;) {
+    const numeralIndex = numerals.findIndex(numeral => integerRegion.startsWith(numeral, index));
+    if (numeralIndex < 0) {
+      index += 1;
+      continue;
+    }
+
+    const start = index;
+    while (index < integerRegion.length) {
+      const numeral = numerals.find(item => integerRegion.startsWith(item, index));
+      if (!numeral) {
+        break;
+      }
+      index += numeral.length;
+    }
+
+    if (index - start > longestEnd - longestStart) {
+      longestStart = start;
+      longestEnd = index;
+    }
+  }
+
+  return longestStart >= 0 ? { start: longestStart, end: longestEnd } : undefined;
+};
+
+const formatWithLocaleSpecifier = (
+  value: number,
+  specifier: string,
+  culture: string | undefined,
+): string | undefined => {
+  try {
+    const hasGrouping = specifier.includes(',');
+    const ungroupedSpecifier = culture ? specifier.replaceAll(',', '') : specifier;
+    const locale = culture ? getD3FormatLocale(culture) : undefined;
+    const formatted = (locale?.format(ungroupedSpecifier) ?? format(ungroupedSpecifier))(value);
+
+    if (!hasGrouping || !culture) {
+      return formatted;
+    }
+
+    const integerFormat = createNumberFormat(culture, { useGrouping: true });
+    const thousands = integerFormat.formatToParts(123456789)
+      .find(part => part.type === 'group')?.value ?? ',';
+    const decimal = integerFormat.formatToParts(123456789.5)
+      .find(part => part.type === 'decimal')?.value ?? '.';
+
+    const numerals = Array.from({ length: 10 }, (_, digit) =>
+      integerFormat.formatToParts(digit)
+        .filter(part => part.type === 'integer')
+        .map(part => part.value)
+        .join(''),
+    );
+    const integerRange = findLocaleIntegerRange(formatted, decimal, numerals);
+    if (!integerRange) {
+      return formatted;
+    }
+
+    const integer = formatted.slice(integerRange.start, integerRange.end);
+    const grouped = groupLocaleInteger(integer, getLocaleGrouping(culture), thousands);
+    return formatted.slice(0, integerRange.start) + grouped + formatted.slice(integerRange.end);
+  } catch {
+    return undefined;
+  }
+};
+
+export type AxisNumberFallback = 'browser-locale' | 'd3-si';
+
+/** Formats a point label or tooltip value using locale-standard precision. */
+export const formatPointNumber = (
+  value: number,
+  specifier: string | undefined,
+  culture: string | undefined,
+): string => {
+  if (specifier) {
+    const formatted = formatWithLocaleSpecifier(value, specifier, culture);
+    if (formatted !== undefined) {
+      return formatted;
+    }
+  }
+
+  return formatLocaleNumber(value, culture);
+};
+
+/** Formats an axis number using d3 syntax when supplied, with locale-aware fallbacks. */
+export const formatAxisNumber = (
+  value: number,
+  specifier: string | undefined,
+  culture: string | undefined,
+  fallback: AxisNumberFallback = 'browser-locale',
+): string => {
+  if (specifier) {
+    const formatted = formatWithLocaleSpecifier(value, specifier, culture);
+    if (formatted !== undefined) {
+      return formatted;
+    }
+  }
+
+  return culture
+    ? formatCompactAxisNumber(value, culture)
+    : fallback === 'browser-locale'
+      ? formatCompactAxisNumber(value, undefined)
+      : defaultYAxisTickFormatter(value);
+};
+
+/** Formats Y-axis ticks using locale-aware compact notation or the existing d3 SI behavior. */
+export const defaultYAxisTickFormatter = (value: number, culture?: string): string => {
+  if (culture) {
+    return formatCompactAxisNumber(value, culture);
+  }
+
   const formatter = Math.abs(value) < 1 ? format('.2~g') : formatPrefix('.2~', value);
   const formattedValue = formatter(value);
   return Math.abs(value) >= 1e9 ? formattedValue.replace('G', 'B') : formattedValue;

@@ -7,12 +7,12 @@
     <RuntimeVersion9>9.0.23</RuntimeVersion9>
     <AspNetCoreVersion9>9.0.23</AspNetCoreVersion9>
     <EfCoreVersion9>9.0.23</EfCoreVersion9>
-    <RuntimeVersion10>10.0.15</RuntimeVersion10>
-    <AspNetCoreVersion10>10.0.15</AspNetCoreVersion10>
-    <EfCoreVersion10>10.0.15</EfCoreVersion10>
-    <RuntimeVersion11>11.0.0</RuntimeVersion11>
-    <AspNetCoreVersion11>11.0.0</AspNetCoreVersion11>
-    <EfCoreVersion11>11.0.0</EfCoreVersion11>
+    <RuntimeVersion10>10.0.16</RuntimeVersion10>
+    <AspNetCoreVersion10>10.0.16</AspNetCoreVersion10>
+    <EfCoreVersion10>10.0.16</EfCoreVersion10>
+    <RuntimeVersion11>11.0.1</RuntimeVersion11>
+    <AspNetCoreVersion11>11.0.1</AspNetCoreVersion11>
+    <EfCoreVersion11>11.0.1</EfCoreVersion11>
   </PropertyGroup>
   <!-- Independent from TargetFrameWorks-->
   <ItemGroup>
@@ -26,16 +26,16 @@
     <PackageVersion Include="ModelContextProtocol" Version="2.4.0" />
     <!-- Test dependencies -->
     <PackageVersion Include="bunit" Version="2.15.2" />
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
-    <PackageVersion Include="coverlet.msbuild" Version="10.1.0" />
-    <PackageVersion Include="Microsoft.Playwright" Version="1.65.0" />
+    <PackageVersion Include="coverlet.msbuild" Version="10.1.1" />
+    <PackageVersion Include="Microsoft.Playwright" Version="1.65.2" />
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="9.0.23" />
     <PackageVersion Include="Microsoft.Testing.Platform" Version="2.5.3" />
     <PackageVersion Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" />
-    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.11.0" />
+    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.11.1" />
     <!-- Shared dependencies -->
     <PackageVersion Include="Markdig.Signed" Version="1.6.0" />
     <PackageVersion Include="Meziantou.Analyzer" Version="3.0.321" />
@@ -47,7 +47,7 @@
     <PackageVersion Include="Microsoft.TypeScript.MSBuild" Version="7.0.1" />
     <PackageVersion Include="Microsoft.CodeAnalysis.ResxSourceGenerator" Version="5.0.0-1.25277.114" />
     <!-- For templates generation -->
-    <PackageVersion Include="System.CommandLine" Version="2.0.15" />
+    <PackageVersion Include="System.CommandLine" Version="2.0.16" />
     <PackageVersion Include="Microsoft.Extensions.FileSystemGlobbing" Version="$(RuntimeVersion10)" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)'=='net8.0'">

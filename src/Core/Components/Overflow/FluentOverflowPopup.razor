@@ -1,0 +1,74 @@
+@namespace Microsoft.FluentUI.AspNetCore.Components
+@using Microsoft.FluentUI.AspNetCore.Components.Extensions
+@inherits FluentComponentBase
+@typeparam TItem
+
+<fluent-overflow-popup id="@Id"
+                       class="@ClassValue"
+                       style="@StyleValue"
+                       role="group"
+                       orientation="@(Orientation.ToAttributeValue())"
+                       trigger-mode="@(TriggerMode.ToAttributeValue())"
+                       overflow-sync="@(OverflowSync ? "true" : "false")"
+                       selector="@(Items is null ? Selector : null)"
+                       visible-on-load="@(VisibleOnLoad ? "true" : "false")"
+                       pre-overflow-count="@(Items is null ? null : PreOverflowCount)"
+                       trigger-label="@HiddenItemsLabel"
+                       status-label="@StatusLabel"
+                       @onoverflowchange="@OverflowChangedHandler"
+                       @onpopovertoggle="@PopupToggleHandler"
+                       @attributes="@AdditionalAttributes">
+    @if (Items is null)
+    {
+        @ChildContent
+    }
+    else
+    {
+        @foreach (var item in _sourceItems.Take(RenderedItemCount))
+        {
+            @ItemTemplate?.Invoke(item)
+        }
+    }
+    @* In Manual mode, Blazor cancels the native toggle: the popup is opened by code (see FluentOverflowPopup.ts).
+       The popovertarget is kept so that a click on the button does not light-dismiss the opened popup. *@
+    <button id="@IdMoreButton"
+            type="button"
+            slot="trigger"
+            style="@MoreButtonStyleValue"
+            popovertarget="@IdPopup"
+            aria-expanded="false"
+            @onclick="@MoreClickHandler"
+            @onclick:preventDefault="@(TriggerMode == OverflowTriggerMode.Manual)">
+        @if (MoreTemplate is null)
+        {
+            @* JavaScript updates the count span directly, so it also works in static SSR without an interactive Blazor re-render. *@
+            <FluentBadge Appearance="BadgeAppearance.Filled"
+                         Style="min-width: 32px; max-width: 32px;">+<span target="count"></span></FluentBadge>
+        }
+        else
+        {
+            @MoreTemplate(OverflowContext)
+        }
+    </button>
+    <div id="@IdPopup"
+         slot="menu"
+         popover="auto"
+         style="@PopupStyleValue">
+        @if (OverflowTemplate is null)
+        {
+            @* The explicit role is required by WebKit (VoiceOver), which ignores lists styled with `list-style: none`. *@
+            <ul role="list" target="content" aria-labelledby="@IdMoreButton">
+                @foreach (var item in _sourceItems.Skip(RenderedItemCount))
+                {
+                    <li>@GetItemText(item)</li>
+                }
+            </ul>
+        }
+        else
+        {
+            @OverflowTemplate(OverflowContext)
+        }
+    </div>
+</fluent-overflow-popup>
+@* The web component writes the announcements (also in static SSR): Blazor must not render any content in this live region. *@
+<div overflow-status class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>

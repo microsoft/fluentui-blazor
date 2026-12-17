@@ -84,6 +84,29 @@ first column sorted on, but cannot be added as a further sort level until they i
 `thenSortFunction` next to the `sortFunction`; supply it whenever the column has a `sortFunction` and should be able to
 take part in a multi-column sort. The existing `(columnKey, sortFunction)` constructor is unchanged.
 
+### Default sort
+
+The `IsDefaultSortColumn` and `InitialSortDirection` parameters of the columns are obsolete and will be removed in a
+future release. Use the `DefaultSort` parameter of the grid instead, which names the columns to sort by in priority order
+(see [Default sort](/DataGrid#default-sort)). When it is set, the parameters of the columns are ignored.
+
+```razor
+@* Before *@
+<FluentDataGrid Items="@people">
+    <PropertyColumn Property="@(p => p.Name)" Sortable="true"
+                    IsDefaultSortColumn="true" InitialSortDirection="DataGridSortDirection.Descending" />
+</FluentDataGrid>
+
+@* After *@
+<FluentDataGrid Items="@people" DefaultSort="@defaultSort">
+    <PropertyColumn ColumnId="name" Property="@(p => p.Name)" Sortable="true" />
+</FluentDataGrid>
+
+@code {
+    private readonly DataGridSortDefinition[] defaultSort = [new("name", DataGridSortDirection.Descending)];
+}
+```
+
 ### Type changes
 - `GenerateHeader`: `GenerateHeaderOption?` → `DataGridGeneratedHeaderType?`
 - `ErrorContent`: `RenderFragment<Exception>?` → `RenderFragment<Exception?>?`

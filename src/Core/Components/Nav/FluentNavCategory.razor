@@ -3,9 +3,12 @@
 @inherits FluentNavBase
 
 <CascadingValue Name="Category" Value="this">
+	<li>
 	<button id="@Id"
 			tabindex="-1"
+
 			aria-expanded="@Expanded.ToString().ToLower()"
+			aria-controls="@($"{Id}-group")"
 			class="@ClassValue"
 			style="@StyleValue"
 			title="@(Tooltip ?? Title)"
@@ -23,11 +26,13 @@
 			<FluentIcon Value="@(new CoreIcons.Regular.Size20.ChevronDown())" />
 		</span>
 	</button>
-	<div id="@($"{Id}-group")"
+	<ul id="@($"{Id}-group")"
+		 aria-label="@Title"
 		 class="@( "fluent-navsubitemgroup" + (Expanded ? " expanded" : "") + (_hasBeenManuallyCollapsed ? " user-interacted" : "") )"
 		 style="@GetSubitemGroupStyle()"
 		 expanded="@Expanded"
 		 aria-hidden="@(!Expanded)">
 		@ChildContent
-	</div>
+	</ul>
+	</li>
 </CascadingValue>

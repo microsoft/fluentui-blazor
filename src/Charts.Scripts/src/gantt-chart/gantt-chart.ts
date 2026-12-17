@@ -405,7 +405,7 @@ export class GanttChart extends CartesianChartBase {
           rect.setAttribute('stroke-width', `${this.strokeWidth}`);
           rect.setAttribute('stroke', color);
         }
-        const isActionable = point.onClick !== undefined;
+        const isActionable = this.dataPointClickHandler !== undefined || point.onClick !== undefined;
         rect.setAttribute('role', isActionable ? 'button' : 'img');
         rect.classList.toggle('clickable', isActionable);
         rect.setAttribute('tabindex', this._renderedBars.length === 0 ? '0' : '-1');

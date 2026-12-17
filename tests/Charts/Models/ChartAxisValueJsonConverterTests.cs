@@ -95,6 +95,19 @@ public class ChartAxisValueJsonConverterTests
     }
 
     [Fact]
+    public void Serialize_StringChartAxisValue_WritesJsonString()
+    {
+        // Arrange
+        ChartAxisValue value = "1";
+
+        // Act
+        var json = JsonSerializer.Serialize(value);
+
+        // Assert
+        Assert.Equal("\"1\"", json);
+    }
+
+    [Fact]
     public void Serialize_DateChartAxisValue_WritesIso8601String()
     {
         // Arrange

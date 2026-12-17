@@ -693,11 +693,17 @@ public partial class FluentAutocomplete<TOption, [DynamicallyAccessedMembers(Dyn
         NotifyValidationFieldChanged();
     }
 
-    private void ClearInputText()
+    private void OnListboxClick(MouseEventArgs args)
     {
         if (!IsUserInteractionDisabled)
         {
             _textInput = string.Empty;
+
+            // Keyboard selection dispatches a synthetic click (Detail == 0); Enter closes the popover.
+            if (!Multiple && args.Detail > 0)
+            {
+                _isOpen = false;
+            }
         }
     }
 

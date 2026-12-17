@@ -19,11 +19,13 @@
         <AuthorizeView>
             <Authorized>
                 <FluentNavItem Href="Account/Manage">@context.User.Identity?.Name</FluentNavItem>
-                <form action="Account/Logout" method="post">
-                    <AntiforgeryToken />
-                    <input type="hidden" name="ReturnUrl" value="@currentUrl" />
-                    <FluentButton Type="ButtonType.Submit" Style="width: 100%;">Logout</FluentButton>
-                </form>
+                <li>
+                    <form action="Account/Logout" method="post">
+                        <AntiforgeryToken />
+                        <input type="hidden" name="ReturnUrl" value="@currentUrl" />
+                        <FluentButton Type="ButtonType.Submit" Style="width: 100%;">Logout</FluentButton>
+                    </form>
+                </li>
             </Authorized>
             <NotAuthorized>
                 <FluentNavItem Href="Account/Register">Register</FluentNavItem>

@@ -29,8 +29,8 @@ removes the column sorting and restores the default/start situation with regards
 this key combination*.
 
 When the grid is sorted by several columns (`SortMode` is `DataGridSortMode.Multiple`), <kbd>Shift</kbd> + <kbd>Enter</kbd> on
-a focused header adds that column to the sort, and <kbd>Shift</kbd> + <kbd>s</kbd> returns to the sort the columns declare
-through `IsDefaultSortColumn`, leaving the grid unsorted when none of them declares one. The column header
+a focused header adds that column to the sort, and <kbd>Shift</kbd> + <kbd>s</kbd> returns to the
+[default sort](/DataGrid#default-sort), leaving the grid unsorted when there is none. The column header
 also offers these actions, for when the key combination is not available. See
 [multi-column sorting](/DataGrid/MultiSort).
 
@@ -49,13 +49,46 @@ row.
 The DataGrid supports sorting by clicking on the column headers (when the `HeaderCellAsButtonWithMenu` parameter is `false` (default)). The default sort direction is ascending. Clicking on the same column header
 again will toggle the sort direction. When `HeaderCellAsButtonWithMenu` is true, a menu will be used to get trigger the sorting action.
 
-A sort can be removed by right clicking (or by pressing <kbd>Shift</kbd> + <kbd>r</kbd>) on the header column (with exception of
+A sort can be removed by right clicking (or by pressing <kbd>Shift</kbd> + <kbd>s</kbd>) on the header column (with exception of
 the default sort).
 
 By setting the `SortMode` parameter to `DataGridSortMode.Multiple`, the grid can be sorted by several columns at once. See
 [multi-column sorting](/DataGrid/MultiSort).
 
 *The minimal width for a sortable column is 75 pixels.*
+
+### Default sort
+
+Set the `DefaultSort` parameter to define the sort the grid starts with. Each `DataGridSortDefinition` names a column by
+its `ColumnId`, or by its `Title` when it has no `ColumnId`, and the direction to sort it in:
+
+```razor
+<FluentDataGrid Items="@opportunities" SortMode="DataGridSortMode.Multiple" DefaultSort="@defaultSort">
+    <PropertyColumn ColumnId="owner" Property="@(o => o.Owner)" Sortable="true" />
+    <PropertyColumn ColumnId="company" Property="@(o => o.Company)" Sortable="true" />
+</FluentDataGrid>
+
+@code {
+    private readonly DataGridSortDefinition[] defaultSort =
+    [
+        new("company"),
+        new("owner", DataGridSortDirection.Descending),
+    ];
+}
+```
+
+- The order of the definitions sets the sort priority, independently of the order the columns are displayed in. Unless
+  `SortMode` is `DataGridSortMode.Multiple`, the grid is only sorted by the first one.
+- The first data request already carries the sort, so an `ItemsProvider` is not called a second time to apply it.
+- Definitions that do not match a column when the grid first renders, or whose column has no `SortBy` to sort with, are
+  skipped. `Sortable="false"` only keeps users from sorting by a column, so the grid can still start sorted by it.
+- `ResetSortAsync` returns to the default sort. Changing `DefaultSort` changes what it returns to, but does not sort a
+  grid that is already displayed. To switch between views that each have their own columns and sort, give the grid a
+  `@key` that identifies the view: each view then gets a new grid, which starts with its own default sort. When
+  `SaveStateInUrl` is set, also give each view its own `SaveStatePrefix`, as a sort saved in the URL takes precedence.
+
+> [!NOTE] `DefaultSort` replaces the `IsDefaultSortColumn` and `InitialSortDirection` parameters of the columns. These are
+> obsolete and will be removed in a future release. They are ignored when `DefaultSort` is set, even to an empty collection.
 
 ## Row size
 

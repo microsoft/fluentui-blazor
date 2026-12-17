@@ -8,14 +8,11 @@ using Xunit;
 
 namespace Microsoft.FluentUI.AspNetCore.Components.IntegrationTests.Components.Dialog;
 
-[Collection(StartServerCollection.Name)]
-public class FluentDialogTests
+public class FluentDialogTests : FluentPlaywrightBaseTest
 {
-    private readonly StartServerFixture _server;
-
-    public FluentDialogTests(StartServerFixture server)
+    public FluentDialogTests(ITestOutputHelper output, StartServerFixture server)
+        : base(output, server)
     {
-        _server = server;
     }
 
     [Theory]
@@ -27,11 +24,8 @@ public class FluentDialogTests
     [InlineData("webkit", "declarative-style")]
     public async Task FluentDialog_ExplicitHeight_FooterStaysAtBottom(string browserName, string source)
     {
-        using var playwright = await Playwright.Playwright.CreateAsync();
-        var browserType = browserName == "webkit" ? playwright.Webkit : playwright.Chromium;
-        await using var browser = await browserType.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true });
-        var page = await browser.NewPageAsync(new BrowserNewPageOptions { ReducedMotion = ReducedMotion.Reduce });
-        await page.GotoAsync($"{_server.BaseUrl}/dialog/height/{source}");
+        var page = await WaitOpenPageAsync(
+            $"/dialog/height/{source}", browserName, new BrowserNewContextOptions { ReducedMotion = ReducedMotion.Reduce });
         await page.Locator("#open-dialog").ClickAsync();
 
         await page.WaitForFunctionAsync("""

@@ -2,6 +2,15 @@ fluent-text-input[inputmode="numeric"] {
     --numeric-height: 32px;
 }
 
+/* The step buttons are sized from the height of the input, so follow the control size (24px, 32px, 40px) */
+fluent-text-input[inputmode="numeric"][control-size="small"] {
+    --numeric-height: 24px;
+}
+
+fluent-text-input[inputmode="numeric"][control-size="large"] {
+    --numeric-height: 40px;
+}
+
 fluent-text-input[inputmode="numeric"]::part(root) {
     padding-right: 0;
 }

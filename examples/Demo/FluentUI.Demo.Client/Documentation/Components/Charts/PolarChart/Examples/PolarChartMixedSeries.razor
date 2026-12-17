@@ -1,4 +1,4 @@
-@using Microsoft.FluentUI.AspNetCore.Components.Charts
+﻿@using Microsoft.FluentUI.AspNetCore.Components.Charts
 
 <FluentPolarChart ChartTitle="Mixed polar series"
                   ChartData="@_chartData"
@@ -57,9 +57,9 @@
             CustomColor = "semantic.success",
             Data =
             [
-                new PolarChartDataPoint { Theta = "Quality", R = 95.0, MarkerSize = 8 },
+                new PolarChartDataPoint { Theta = "Quality", R = 95.0, MarkerSize = 8, Text = "Debug" },
                 new PolarChartDataPoint { Theta = "Reliability", R = 96.0, MarkerSize = 12, Text = "Release" },
-                new PolarChartDataPoint { Theta = "Value", R = 91.0, MarkerSize = 10 },
+                new PolarChartDataPoint { Theta = "Value", R = 91.0, MarkerSize = 10, Text = "Staging" },
             ],
         },
     ];

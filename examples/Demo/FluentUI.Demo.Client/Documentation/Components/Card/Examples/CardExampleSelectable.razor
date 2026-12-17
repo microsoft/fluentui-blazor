@@ -11,10 +11,12 @@
             
             <FluentCheckbox Value="@item.Selected"
                             ReadOnly="true"
+                            AriaLabel="@item.Title"
                             Style="position: absolute; top: 8px; right: 8px; pointer-events: none;" />
 
             <FluentStack VerticalAlignment="VerticalAlignment.Center">
-                <FluentImage Source="@item.ImageSource" 
+                <FluentImage Source="@item.ImageSource"
+                             AlternateText="@item.Title"
                              Width="32px" />
                 <FluentStack Orientation="Orientation.Vertical"
                              Margin="@Margin.Horizontal2">

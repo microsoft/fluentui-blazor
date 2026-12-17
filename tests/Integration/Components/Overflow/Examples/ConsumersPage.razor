@@ -8,6 +8,9 @@
 <button data-testid="expand-appbar" @onclick="@(() => _expanded = !_expanded)">Resize app bar</button>
 <button data-testid="rotate-appbar" @onclick="@(() => _vertical = !_vertical)">Rotate app bar</button>
 
+@{
+#pragma warning disable CS0618 // Type or member is obsolete
+}
 <FluentOverflow TItem="string" Id="constrained-overflow"
                 Style="width: 100px; --fluent-overflow-gap: 0px;"
                 Selector=".constrained-item"
@@ -87,6 +90,10 @@
         </FluentPopover>
     </OverflowTemplate>
 </FluentOverflow>
+
+@{
+#pragma warning restore CS0618 // Type or member is obsolete
+}
 
 @code {
     private readonly Icon _icon = new("Test", IconVariant.Regular, IconSize.Size24, "<path d='M4 4h16v16H4z'/>");

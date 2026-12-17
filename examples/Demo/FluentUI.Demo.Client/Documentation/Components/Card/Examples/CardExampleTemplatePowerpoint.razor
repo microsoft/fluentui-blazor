@@ -1,6 +1,7 @@
 ﻿<FluentCard Width="300px">
     <FluentStack VerticalAlignment="VerticalAlignment.Center">
-        <FluentImage Source="@PowerPointLogo" />
+        <FluentImage Source="@PowerPointLogo"
+                     AlternateText="PowerPoint" />
         <FluentStack Orientation="Orientation.Vertical"
                      Margin="@Margin.Horizontal2">
             <FluentText Weight="TextWeight.Semibold">
@@ -16,6 +17,7 @@
         <FluentButton Id="buttonTemplate"
                       Appearance="ButtonAppearance.Subtle"
                       IconOnly="true"
+                      Title="More options"
                       IconStart="@(new Icons.Regular.Size20.MoreHorizontal())" />
         <FluentMenu Trigger="buttonTemplate">
             <FluentMenuList>

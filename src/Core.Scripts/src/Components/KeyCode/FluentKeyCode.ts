@@ -58,6 +58,20 @@ export namespace Microsoft.FluentUI.Blazor.Components.KeyCode {
       }
 
       const handler = function (event: KeyboardEvent, netMethod: string) {
+        const isEditableTarget = event.composedPath().some((entry) => {
+          if (!(entry instanceof HTMLElement)) {
+            return false;
+          }
+
+          return entry.matches('input, textarea, select')
+            || entry.isContentEditable
+            || entry.matches('[role="textbox"], [role="searchbox"], [role="combobox"]');
+        });
+
+        if (globalDocument && isEditableTarget) {
+          return;
+        }
+
         const e = new SafeKeyboardEvent(event);
         const keyCode = e.keyCode;
 

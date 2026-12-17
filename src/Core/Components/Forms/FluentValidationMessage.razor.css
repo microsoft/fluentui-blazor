@@ -2,3 +2,7 @@
   display: flex;
   align-items: center;
 }
+
+  .fluent-validation-message > div[message] > svg {
+    min-width: 12px;
+  }

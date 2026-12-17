@@ -4,6 +4,7 @@ import type { InputMask } from 'imask';
 import * as FluentUIComponents from '@fluentui/web-components'
 import { ExternalLibraryLoader, Library } from '../../ExternalLibs';
 
+
 /**
  * See the imask docs at: https://github.com/uNmAnNeR/imaskjs
  *
@@ -144,9 +145,17 @@ export namespace Microsoft.FluentUI.Blazor.Components.TextMasked {
         inputElement.removeEventListener('change', inputElement.maskChangeHandler);
         inputElement.maskChangeHandler = undefined;
       }
+      if (inputElement.maskAcceptHandler) {
+        inputElement.mask.off('accept', inputElement.maskAcceptHandler);
+        inputElement.maskAcceptHandler = undefined;
+      }
       if (inputElement.maskKeydownHandler) {
         inputElement.removeEventListener('keydown', inputElement.maskKeydownHandler);
         inputElement.maskKeydownHandler = undefined;
+      }
+      if (inputElement.maskClickHandler) {
+        fluentText.removeEventListener('click', inputElement.maskClickHandler);
+        inputElement.maskClickHandler = undefined;
       }
     }
 
@@ -160,9 +169,31 @@ export namespace Microsoft.FluentUI.Blazor.Components.TextMasked {
 
       inputElement.mask = IMask(inputElement, maskOptions);
 
+      const syncAriaValueNow = () => {
+        const ariaValueNow = getAriaValueNow(inputElement.mask);
+
+        if (ariaValueNow === null) {
+          inputElement.removeAttribute('aria-valuenow');
+        } else {
+          inputElement.setAttribute('aria-valuenow', ariaValueNow);
+        }
+
+        const ariaValueText = getAriaValueText(inputElement.value);
+        if (ariaValueText === null) {
+          inputElement.removeAttribute('aria-valuetext');
+        } else {
+          inputElement.setAttribute('aria-valuetext', ariaValueText);
+        }
+      };
+
+      inputElement.maskAcceptHandler = syncAriaValueNow;
+      inputElement.mask.on('accept', inputElement.maskAcceptHandler);
+      syncAriaValueNow();
+
       // Workaround to update FluentTextInput value
       inputElement.maskInputHandler = () => {
         (fluentText as any)._currentValue = inputElement.value;
+        syncAriaValueNow();
       };
       inputElement.addEventListener('input', inputElement.maskInputHandler);
 
@@ -175,6 +206,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.TextMasked {
         if (currentInputValue !== currentMaskValue) {
           inputElement.mask?.updateValue();
         }
+        syncAriaValueNow();
       }
 
       inputElement.maskChangeObserver = new MutationObserver(() => {
@@ -186,17 +218,16 @@ export namespace Microsoft.FluentUI.Blazor.Components.TextMasked {
 
       inputElement.addEventListener('change', inputElement.maskChangeHandler);
 
-      // ArrowUp/ArrowDown to increment/decrement by step
+      // ArrowUp/ArrowDown keys and up/down step buttons to increment/decrement by step
       if (step !== 0 && step !== null) {
-        inputElement.maskKeydownHandler = (event: KeyboardEvent) => {
-          if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') {
+        // Starts from the value currently displayed (even if not yet committed by a change event)
+        const stepValue = (direction: 1 | -1) => {
+          if (inputElement.disabled || inputElement.readOnly) {
             return;
           }
 
-          event.preventDefault();
-
           const currentValue = parseFloat(inputElement.mask?.unmaskedValue || '0') || 0;
-          const delta = event.key === 'ArrowUp' ? step : -step;
+          const delta = direction * step;
           let newValue = currentValue + delta;
 
           // Round to avoid floating-point precision errors (e.g. 0.3 - 0.1 = 0.19999999999999998)
@@ -216,9 +247,28 @@ export namespace Microsoft.FluentUI.Blazor.Components.TextMasked {
           
           inputElement.mask!.unmaskedValue = String(newValue);
           (fluentText as any)._currentValue = inputElement.value;
+          syncAriaValueNow();
           inputElement.dispatchEvent(new Event('change', { bubbles: true }));
         };
+
+        inputElement.maskKeydownHandler = (event: KeyboardEvent) => {
+          if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') {
+            return;
+          }
+
+          event.preventDefault();
+          stepValue(event.key === 'ArrowUp' ? 1 : -1);
+        };
         inputElement.addEventListener('keydown', inputElement.maskKeydownHandler);
+
+        // The step buttons are rendered in the light DOM of the fluent-text-input
+        inputElement.maskClickHandler = (event: MouseEvent) => {
+          const direction = (event.target as Element).closest('[button-step]')?.getAttribute('button-step');
+          if (direction) {
+            stepValue(direction === 'up' ? 1 : -1);
+          }
+        };
+        fluentText.addEventListener('click', inputElement.maskClickHandler);
       }
     }
   }
@@ -238,6 +288,29 @@ export namespace Microsoft.FluentUI.Blazor.Components.TextMasked {
     return null;
   }
 
+  function getAriaValueText(displayedValue: string | undefined): string | null {
+    const ariaValueText = displayedValue?.trim() ?? '';
+    return ariaValueText.length > 0 ? ariaValueText : null;
+  }
+
+  function getAriaValueNow(mask: InputMask | undefined): string | null {
+    const unmaskedValue = mask?.unmaskedValue?.trim() ?? '';
+
+    if (unmaskedValue.length > 0) {
+      const numericValue = Number(unmaskedValue);
+      if (Number.isFinite(numericValue)) {
+        return Object.is(numericValue, -0) ? '0' : unmaskedValue;
+      }
+    }
+
+    const typedValue = mask?.typedValue;
+    if (typeof typedValue === 'number' && Number.isFinite(typedValue)) {
+      return Object.is(typedValue, -0) ? '0' : String(typedValue);
+    }
+
+    return null;
+  }
+
   /**
    * Extending HTMLInputElement to include mask and other properties
    */
@@ -247,5 +320,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.TextMasked {
     maskChangeHandler?: (event: Event) => void;
     maskChangeObserver?: MutationObserver;
     maskKeydownHandler?: (event: KeyboardEvent) => void;
+    maskClickHandler?: (event: MouseEvent) => void;
+    maskAcceptHandler?: (event?: InputEvent) => void;
   }
 }

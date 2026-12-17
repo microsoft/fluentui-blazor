@@ -24,6 +24,7 @@ export function areaChartTemplate<T extends AreaChart>(): ElementViewTemplate<T>
         html<T>`
           <div
             class="tooltip ${x => (x.isMeasuringTooltip ? 'measuring' : '')}"
+            aria-hidden="true"
             style="inset-inline-start: ${x => x.tooltipProps.xPos}px; top: ${x =>
               x.tooltipProps.yPos}px; transform: ${x => x.tooltipInlineTransform}"
           >

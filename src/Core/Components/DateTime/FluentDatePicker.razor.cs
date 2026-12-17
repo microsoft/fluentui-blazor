@@ -146,12 +146,21 @@ public partial class FluentDatePicker<TValue> : FluentCalendarBase<TValue>
     /// <summary />
     protected virtual async Task OnIconKeydownAsync(KeyboardEventArgs e)
     {
+        if (ReadOnly || Disabled == true)
+        {
+            return;
+        }
+
         if (string.Equals(e.Code, "Enter", StringComparison.Ordinal) ||
             string.Equals(e.Code, "Space", StringComparison.Ordinal))
         {
-            _popupOpenedByKeyboard = true;
+            _popupOpenedByKeyboard = !Opened;
+            if (_popupOpenedByKeyboard)
+            {
+                _calendar.FocusSelectionOnNextRender();
+            }
+
             await OnTextInputClickAsync(new MouseEventArgs() { Detail = 1 });
-            await _calendar.SetFirstFocusableAsync();
         }
     }
 

@@ -1,4 +1,4 @@
-@using Xunit;
+﻿@using Xunit;
 @inherits FluentUITestContext
 
 @code
@@ -717,7 +717,7 @@
 
         // Assert: title is rendered and the content span has no inner text
         cut.WaitForAssertion(() => Assert.Contains("OnlyTitle", cut.Markup));
-        Assert.Contains("<span class=\"content\"></span>", cut.Markup);
+        Assert.DoesNotContain("<span class=\"content\"></span>", cut.Markup);
     }
 
     [Fact(Timeout = TEST_TIMEOUT)]

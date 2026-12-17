@@ -56,7 +56,7 @@ jobs:
           } else {
             const body = (event.pull_request.body ?? '').replace(/<!--[\s\S]*?-->/g, '');
             const declaration = 'I have discussed this change in an issue and received maintainer agreement before implementation, or a documented exception applies.';
-            const checked = new Set(body.split(/\r?\n/).map(line => line.trim().match(/^- \[[xX]\] (.+)$/)?.[1]));
+            const checked = new Set(body.split(/\r?\n/).map(line => line.trim().match(/^[-*+] \[[xX]\] (.+)$/)?.[1]));
 
             if (!checked.has(declaration)) {
               console.error('::error::Complete the required checkbox in the Issue discussion declaration section of the pull request description. Discuss the change in an issue and receive maintainer agreement before implementation, or explain the documented exception in the Issues section. See docs/contributing.md#discuss-before-implementing.');

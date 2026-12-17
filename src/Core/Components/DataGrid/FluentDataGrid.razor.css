@@ -176,8 +176,8 @@
   padding-inline-start: var(--spacingHorizontalXXS);
 }
 
-/* Text that only assistive technology needs: the grid's sort status message and the per-column sort level. */
-[sort-status],
+/* Text that only assistive technology needs: the grid status message and the per-column sort level. */
+[grid-status],
 .fluent-data-grid [col-sort-description] {
   position: absolute;
   width: 1px;
