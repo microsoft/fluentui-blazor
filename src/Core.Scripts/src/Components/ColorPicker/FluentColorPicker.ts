@@ -32,17 +32,20 @@ interface HsvState {
 }
 
 const states = new Map<string, HsvState>();
+const pendingFocus = new WeakMap<HTMLElement, HTMLElement>();
 
 // Keyboard navigation of the SwatchPalette and ColorWheel views (ARIA radio group pattern):
 // the arrow keys move the focus to the nearest color in that direction and select it,
 // Space / Enter select the focused color. Delegated to the document, as these views have no JS initialization.
 document.addEventListener('keydown', (e: KeyboardEvent) => {
-  const current = e.target as HTMLElement;
-  const group = current.closest?.('.fluent-color-picker');
-  if (!group || current.getAttribute('role') !== 'radio') {
+  const focused = e.target as HTMLElement;
+  const group = focused.closest?.('.fluent-color-picker');
+  if (!group || focused.getAttribute('role') !== 'radio') {
     return;
   }
 
+  // Repeated arrows may arrive before the previous focus move has completed.
+  const current = pendingFocus.get(focused) ?? focused;
   let target: HTMLElement | null = (e.key === ' ' || e.key === 'Enter') ? current : null;
   const direction = arrowDirection(e.key);
 
@@ -68,13 +71,35 @@ document.addEventListener('keydown', (e: KeyboardEvent) => {
 
   if (target) {
     e.preventDefault();
-    // Only the tab stop has a tabindex in the HTML: make the target focusable (not tabbable) before focusing it.
-    target.tabIndex = -1;
-    target.focus();
+    if (direction) {
+      group.querySelector('[role="radio"][aria-checked="true"]')?.setAttribute('aria-checked', 'false');
+      target.setAttribute('aria-checked', 'true');
+      if (!target.hasAttribute('tabindex')) {
+        target.tabIndex = -1;
+      }
+      focusSelectedColor(focused, target);
+    }
     // Blazor handles the click (selection) and moves the tabindex="0" to the selected color.
     target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
   }
 });
+
+function focusSelectedColor(focused: HTMLElement, target: HTMLElement): void {
+  pendingFocus.set(focused, target);
+  // Allow a paint for the browser to expose the checked state to NVDA before sending focus.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (pendingFocus.get(focused) !== target) {
+      return;
+    }
+
+    pendingFocus.delete(focused);
+    // Blazor can remove the previous SVG polygon's tabindex before this frame, dropping focus to the body.
+    const lostTabStop = document.activeElement === document.body && !focused.hasAttribute('tabindex');
+    if ((document.activeElement === focused || lostTabStop) && focused.isConnected && target.isConnected) {
+      target.focus();
+    }
+  }));
+}
 
 // Returns the [x, y] screen direction of an arrow key, or null for other keys.
 function arrowDirection(key: string): [number, number] | null {
