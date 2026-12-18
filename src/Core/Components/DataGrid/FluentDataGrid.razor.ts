@@ -108,7 +108,15 @@ export namespace Microsoft.FluentUI.Blazor.DataGrid {
     };
 
     const bodyClickHandler = (event: MouseEvent) => {
-      tryCloseHeaderUi(event);
+      // A header menu action can render its popup before the opening click reaches the body.
+      const isHeaderMenuClick = event.composedPath().some(entry =>
+        entry instanceof HTMLElement
+        && entry.matches('fluent-menu-item')
+        && entry.closest("th[cell-type='columnheader']")?.closest('table') === gridElement
+      );
+      if (!isHeaderMenuClick) {
+        tryCloseHeaderUi(event);
+      }
     };
 
     const bodyKeyDownHandler = (event: KeyboardEvent) => {
