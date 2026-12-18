@@ -93,6 +93,7 @@ public partial class FluentColorPicker : FluentComponentBase
     /// Gets or sets the custom color palette to display in the Swatch or ColorWheel view.
     /// If not set, the default palette will be used.
     /// The palette should contain hex color strings (e.g. "#FF0000").
+    /// The color wheel displays only the first 127 entries.
     /// </summary>
     [Parameter]
     public IReadOnlyList<string>? Palette { get; set; }
@@ -129,27 +130,20 @@ public partial class FluentColorPicker : FluentComponentBase
     }
 
     /// <summary>
-    /// Determines whether the specified color is the currently selected color.
-    /// When <see cref="FindClosestColor"/> is enabled and the selected color is not in the palette,
-    /// the closest matching color will be highlighted instead.
+    /// Gets the index of the selected or closest color among the rendered entries.
     /// </summary>
-    private bool IsSelectedColor(string color)
+    private int? GetSelectedIndex(IReadOnlyList<string> colors, int count)
     {
-        if (_highlightedColor is not null)
+        var color = _highlightedColor ?? SelectedColor;
+        for (var i = 0; i < count; i++)
         {
-            return string.Equals(_highlightedColor, color, StringComparison.OrdinalIgnoreCase);
+            if (string.Equals(colors[i], color, StringComparison.OrdinalIgnoreCase))
+            {
+                return i;
+            }
         }
 
-        return string.Equals(SelectedColor, color, StringComparison.OrdinalIgnoreCase);
-    }
-
-    /// <summary>
-    /// Gets the only color reachable with the Tab key (roving tabindex):
-    /// the selected color, or the first color when none is selected.
-    /// </summary>
-    private string GetTabStopColor(IReadOnlyList<string> colors)
-    {
-        return colors.FirstOrDefault(IsSelectedColor) ?? colors[0];
+        return null;
     }
 
     /// <summary>

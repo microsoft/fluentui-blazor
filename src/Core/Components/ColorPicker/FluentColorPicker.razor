@@ -17,17 +17,19 @@
         case ColorPickerView.SwatchPalette:
 
             var swatchColors = Palette ?? DefaultColors.SwatchColors;
-            var swatchTabStop = GetTabStopColor(swatchColors);
-            @foreach (var color in swatchColors)
+            var selectedSwatch = GetSelectedIndex(swatchColors, swatchColors.Count);
+            @for (var index = 0; index < swatchColors.Count; index++)
             {
+                var color = swatchColors[index];
+                var isSelected = index == selectedSwatch;
                 <div style="background-color: @color;"
-                     selected="@IsSelectedColor(color)"
+                     selected="@isSelected"
                      role="radio"
-                     aria-checked="@(IsSelectedColor(color) ? "true" : "false")"
+                     aria-checked="@(isSelected ? "true" : "false")"
                      aria-label="@GetColorLabel(color)"
-                     tabindex="@(color == swatchTabStop ? "0" : null)"
-                     @onclick="@(async () => await ColorSelectHandlerAsync(color))">
-                    @if (IsSelectedColor(color))
+                     tabindex="@(index == (selectedSwatch ?? 0) ? "0" : null)"
+                     @onclick="@(() => ColorSelectHandlerAsync(color))">
+                    @if (isSelected)
                     {
                         <div part="indicator" />
                     }
@@ -41,7 +43,7 @@
             <svg viewBox="@WheelColor.ViewBox" role="none">
                 @{
                     var wheelColors = Palette ?? DefaultColors.WheelColors;
-                    var wheelTabStop = GetTabStopColor(wheelColors);
+                    var selectedWheelIndex = GetSelectedIndex(wheelColors, WheelColor.RowSizes.Sum());
                     var ci = 0;
                     for (var row = 0; row < WheelColor.RowSizes.Length; row++)
                     {
@@ -50,8 +52,9 @@
                         for (var col = 0; col < count; col++)
                         {
                             var cx = WheelColor.CenterX + (col - (count - 1) / 2.0) * WheelColor.HexWidth;
-                            var hc = wheelColors[ci++];
-                            var isSelected = IsSelectedColor(hc);
+                            var index = ci++;
+                            var hc = wheelColors[index];
+                            var isSelected = index == selectedWheelIndex;
                             <polygon points="@WheelColor.ToHexPoints(cx, cy, WheelColor.HexSize)"
                                      fill="@hc"
                                      stroke="@hc"
@@ -60,8 +63,8 @@
                                      role="radio"
                                      aria-checked="@(isSelected ? "true" : "false")"
                                      aria-label="@GetColorLabel(hc)"
-                                     tabindex="@(hc == wheelTabStop ? "0" : null)"
-                                     @onclick="@(async () => await ColorSelectHandlerAsync(hc))" />
+                                     tabindex="@(index == (selectedWheelIndex ?? 0) ? "0" : null)"
+                                     @onclick="@(() => ColorSelectHandlerAsync(hc))" />
                             @if (isSelected)
                             {
                                 <circle cx="@cx.ToInvariant()" cy="@cy.ToInvariant()" r="@((WheelColor.HexSize / 3).ToInvariant())"

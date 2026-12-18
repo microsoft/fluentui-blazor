@@ -97,6 +97,20 @@
     }
 
     [Fact]
+    public void FluentColorPicker_SelectedColorOutsideWheel_FirstRadioIsTabStop()
+    {
+        // Arrange
+        var palette = Enumerable.Range(0, 127).Select(value => $"#{value:X6}").Append("#FFFFFF").ToArray();
+
+        // Act
+        var cut = Render(@<FluentColorPicker View="ColorPickerView.ColorWheel" Palette="@palette" SelectedColor="#FFFFFF" />);
+
+        // Assert
+        Assert.Equal(cut.Find("polygon"), Assert.Single(cut.FindAll("polygon[tabindex='0']")));
+        Assert.Empty(cut.FindAll("[aria-checked=true]"));
+    }
+
+    [Fact]
     public void FluentColorPicker_HsvSquare_RendersSliders()
     {
         // Arrange && Act
