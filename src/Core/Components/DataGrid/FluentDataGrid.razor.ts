@@ -417,6 +417,30 @@ export namespace Microsoft.FluentUI.Blazor.DataGrid {
     }
   }
 
+  export function ReconcileColumnResizing(gridElement: HTMLElement, resizeColumnOnAllRows: boolean = true) {
+    if (!gridElement) {
+      return;
+    }
+
+    const grid = grids.find(item => item.id === gridElement.id);
+    if (!grid?.resizeController) {
+      EnableColumnResizing(gridElement, resizeColumnOnAllRows);
+      return;
+    }
+
+    const headers = Array.from(
+      gridElement.querySelectorAll("th[cell-type='columnheader'][resizable='true']")
+    ) as HTMLElement[];
+
+    const liveHeadersMatch = headers.length === grid.columns.length
+      && headers.every((header, index) => header === grid.columns[index].header)
+      && headers.every(header => header.querySelector('[actual-resize-handle]') !== null);
+
+    if (!liveHeadersMatch) {
+      EnableColumnResizing(gridElement, resizeColumnOnAllRows);
+    }
+  }
+
   export function EnableColumnResizing(gridElement: HTMLElement, resizeColumnOnAllRows: boolean = true) {
     if (!gridElement) {
       return;
