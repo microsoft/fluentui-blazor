@@ -52,7 +52,6 @@ export class FunnelChart extends ChartBase {
   protected override _enableResizeObserver = true;
 
   /** Narrows the inherited base tooltipRenderer type to funnel data point fields. */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   public declare tooltipRenderer: TooltipRenderer<FunnelChartDataPoint> | undefined;
 
   private _segments: SVGPathElement[] = [];

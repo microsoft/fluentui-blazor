@@ -137,12 +137,6 @@ export class HeatMapChart extends CartesianChartBase {
   @attr({ converter: jsonConverter })
   public data!: HeatMapChartData[];
 
-  @attr
-  public width?: number | string;
-
-  @attr
-  public height?: number | string;
-
   /** Control points for the color scale (one per color in `rangeValuesForColorScale`). */
   @attr({ attribute: 'domain-values-for-color-scale', converter: jsonConverter })
   public domainValuesForColorScale: number[] = [];
