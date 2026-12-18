@@ -33,6 +33,14 @@ interface HsvState {
 
 const states = new Map<string, HsvState>();
 const pendingFocus = new WeakMap<HTMLElement, HTMLElement>();
+const inputPopover = '.fluent-color-picker-input + fluent-popover-b';
+
+document.addEventListener('fluentpopovertoggle', e => {
+  if (e instanceof CustomEvent && e.detail.newState === 'open' &&
+      e.target instanceof HTMLElement && e.target.matches(inputPopover)) {
+    e.target.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
+  }
+});
 
 // Keyboard navigation of the SwatchPalette and ColorWheel views (ARIA radio group pattern):
 // the arrow keys move the focus to the nearest color in that direction and select it,
@@ -69,14 +77,22 @@ document.addEventListener('keydown', (e: KeyboardEvent) => {
     });
   }
 
-  if (target) {
+  if (direction || target) {
     e.preventDefault();
+  }
+
+  if (target) {
     if (direction) {
-      group.querySelector('[role="radio"][aria-checked="true"]')?.setAttribute('aria-checked', 'false');
-      target.setAttribute('aria-checked', 'true');
       if (!target.hasAttribute('tabindex')) {
         target.tabIndex = -1;
       }
+      // In the input popover a click commits the color and closes the picker.
+      if (group.closest(inputPopover)) {
+        target.focus();
+        return;
+      }
+      group.querySelector('[role="radio"][aria-checked="true"]')?.setAttribute('aria-checked', 'false');
+      target.setAttribute('aria-checked', 'true');
       focusSelectedColor(focused, target);
     }
     // Blazor handles the click (selection) and moves the tabindex="0" to the selected color.

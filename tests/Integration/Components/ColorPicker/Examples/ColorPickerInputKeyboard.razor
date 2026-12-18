@@ -1,0 +1,18 @@
+@page "/color-picker-input-keyboard/{View}"
+
+<link rel="stylesheet" href="_content/Microsoft.FluentUI.AspNetCore.Components/Microsoft.FluentUI.AspNetCore.Components.bundle.scp.css" />
+
+<FluentColorPickerInput View="@(Enum.Parse<ColorPickerView>(View))" @bind-Value="_color" />
+<output id="color">@_color</output>
+
+@code {
+    [Parameter]
+    public string View { get; set; } = string.Empty;
+
+    private string? _color;
+
+    protected override void OnInitialized()
+    {
+        _color = View == nameof(ColorPickerView.HsvSquare) ? "#FF0000" : null;
+    }
+}
