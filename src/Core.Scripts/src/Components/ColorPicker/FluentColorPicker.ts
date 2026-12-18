@@ -71,6 +71,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
 
     if (direction) {
       const from = current.getBoundingClientRect();
+      const verticalWheel = direction[1] !== 0 && group.getAttribute('view') === 'color-wheel';
       let bestScore = Infinity;
 
       group.querySelectorAll<HTMLElement>('[role="radio"]').forEach(item => {
@@ -78,11 +79,17 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
         const dx = (to.left + to.width / 2) - (from.left + from.width / 2);
         const dy = (to.top + to.height / 2) - (from.top + from.height / 2);
 
-        // Distance along the arrow direction (must be ahead), with a penalty for the lateral offset
-        // so the neighbor in the same row / column wins over a diagonal one (swatch grid and hexagons).
         const ahead = dx * direction[0] + dy * direction[1];
-        const score = ahead + 2 * Math.abs(dx * direction[1] + dy * direction[0]);
-        if (ahead > 1 && score < bestScore) {
+        if (ahead <= 1) {
+          return;
+        }
+
+        // Staggered rows: aim half a hexagon left when moving down, right when moving up.
+        const lateral = verticalWheel
+          ? Math.abs(dx + direction[1] * from.width / 2)
+          : 2 * Math.abs(dx * direction[1] + dy * direction[0]);
+        const score = ahead + lateral;
+        if (score < bestScore) {
           bestScore = score;
           target = item;
         }
