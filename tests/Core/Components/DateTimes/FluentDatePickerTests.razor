@@ -550,6 +550,7 @@
     [Fact]
     public void FluentDatePicker_ReopenedByKeyboard_DoesNotRaisePickerMonthChangedAgain()
     {
+        using var context = new DateTimeProviderContext(new DateTime(2026, 1, 15));
         var months = new List<DateTime>();
         var picker = Render(@<FluentDatePicker TValue="DateTime" Culture="@InvariantCulture"
                                               Value="@(new DateTime(2026, 1, 15))"

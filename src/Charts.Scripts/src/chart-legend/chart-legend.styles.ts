@@ -167,15 +167,11 @@ export const styles: ElementStyles = css`
     overflow-y: auto;
   }
 
-  /*
-   * fluent-menu-list sets data-indent="2" on all items when any item has
-   * role="menuitemcheckbox", which reserves a 20px column for the checkmark.
-   * We suppress the checkmark visually (empty <span slot="indicator">) and
-   * collapse that first column to 0px so no space is wasted.
-   * Outer-context author styles beat :host() shadow rules in the CSS cascade.
-   */
+  /* The empty indicator occupies the second grid column; keep the marker in
+     a fixed-width third column so all labels start at the same position. */
   fluent-menu-item {
-    grid-template-columns: 0 20px auto auto;
+    grid-template-columns: 0 0 20px minmax(0, 1fr);
+    text-align: start;
   }
 
   fluent-menu-item .legend-rect {

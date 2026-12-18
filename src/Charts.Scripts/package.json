@@ -7,7 +7,7 @@
   "cssBundle": "dist/Microsoft.FluentUI.AspNetCore.Components.Charts.bundle.scp.css",
   "scripts": {
     "build": "node ./esbuild.config.mjs",
-    "type-check": "node ./scripts/type-check",
+    "type-check": "tsc --noEmit",
     "compile": "node ./scripts/compile",
     "clean": "rimraf ./dist",
     "lint": "eslint . --ext .ts",
@@ -21,7 +21,7 @@
   "type": "module",
   "devDependencies": {
     "@types/d3-format": "^3.0.4",
-    "@types/d3-selection": "^3.0.13",
+    "@types/d3-selection": "^3.0.14",
     "@types/d3-shape": "^3.2.0",
     "@types/d3-scale": "^4.0.9",
     "@types/d3-time-format": "^4.0.3",
@@ -29,13 +29,17 @@
     "@types/d3-array": "^3.2.2",
     "@types/d3-hierarchy": "^3.1.7",
     "@types/d3-sankey": "^0.12.5",
+    "@typescript-eslint/eslint-plugin": "8.75.0",
+    "@typescript-eslint/parser": "8.75.0",
     "esbuild": "0.28.2",
     "esbuild-plugin-inline-css": "0.0.1",
-    "glob": "^14.0.7",
-    "rimraf": "6.1.4"
+    "eslint": "10.16.0",
+    "glob": "^14.0.9",
+    "rimraf": "6.1.4",
+    "typescript": "6.0.3"
   },
   "dependencies": {
-    "@fluentui/web-components": "^3.2.5",
+    "@fluentui/web-components": "^3.2.6",
     "@microsoft/fast-element": "^3.1.4",
     "@microsoft/fast-web-utilities": "^6.0.0",
     "d3-format": "^3.1.3",

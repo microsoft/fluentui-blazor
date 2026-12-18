@@ -16,10 +16,10 @@ public static class ThemeExtensions
     /// Converts the current theme custom object to a dictionary, excluding properties with null, empty string, or zero values.
     /// </summary>
     /// <param name="theme"></param>
-    /// <returns></returns>
+    /// <returns>A dictionary using ordinal, case-sensitive key comparison.</returns>
     public static IDictionary<string, object?> ToCompactDictionary(this Theme theme)
     {
-        return theme.ToDictionary().Where(i => !IsEmptyValue(i.Value)).ToDictionary();
+        return theme.ToDictionary().Where(i => !IsEmptyValue(i.Value)).ToDictionary(StringComparer.Ordinal);
 
         static bool IsEmptyValue(object? value)
         {
