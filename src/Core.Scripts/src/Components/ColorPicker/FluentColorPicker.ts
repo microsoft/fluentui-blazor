@@ -52,10 +52,15 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
     control?.focus();
   }
 
-  function onKeyDown(e: KeyboardEvent, group: HTMLElement, popover: HTMLElement | null): void {
+  function onKeyDown(e: KeyboardEvent, picker: ColorPickerState): void {
+    const { container: group, popover, hsv } = picker;
     const focused = e.target as HTMLElement;
-    if (popover && e.key === 'Escape' && !e.defaultPrevented) {
+    const confirmHsv = e.key === 'Enter' && hsv && (focused === hsv.square || focused === hsv.hueBar);
+    if (popover && !e.defaultPrevented && (e.key === 'Escape' || confirmHsv)) {
       e.preventDefault();
+      if (confirmHsv) {
+        selectHsvColor(hsv);
+      }
       closeInputPopover(popover);
       return;
     }
@@ -205,7 +210,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
     const picker: ColorPickerState = {
       container,
       popover,
-      keyDown: e => onKeyDown(e, container, picker.popover),
+      keyDown: e => onKeyDown(e, picker),
       popoverToggle: e => {
         if (e.target === picker.popover && e instanceof CustomEvent && e.detail.newState === 'open') {
           container.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
@@ -263,8 +268,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
       state.squareIndicator.style.top = `${(1 - state.value) * 100}%`;
       updateAria(state);
 
-      const hex = hsvToHex(state.hue, state.saturation, state.value);
-      state.dotNetHelper.invokeMethodAsync('FluentColorPicker.ColorChangedAsync', hex);
+      selectHsvColor(state);
     };
 
     const updateHue = (hue: number): void => {
@@ -278,8 +282,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
       state.hueIndicator.style.top = `${state.hue / 360 * 100}%`;
       updateAria(state);
 
-      const hex = hsvToHex(state.hue, state.saturation, state.value);
-      state.dotNetHelper.invokeMethodAsync('FluentColorPicker.ColorChangedAsync', hex);
+      selectHsvColor(state);
     };
 
     const onSquareMove = (clientX: number, clientY: number): void => {
@@ -482,6 +485,11 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
     document.removeEventListener('touchcancel', state.documentTouchEnd);
 
     picker.hsv = undefined;
+  }
+
+  function selectHsvColor(state: HsvState): void {
+    const hex = hsvToHex(state.hue, state.saturation, state.value);
+    state.dotNetHelper.invokeMethodAsync('FluentColorPicker.ColorChangedAsync', hex);
   }
 
   function hsvToHex(h: number, s: number, v: number): string {

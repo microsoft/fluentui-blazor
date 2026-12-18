@@ -71,6 +71,27 @@ public class FluentColorPickerInputTests : FluentPlaywrightBaseTest
         await Assertions.Expect(button).ToBeFocusedAsync();
     }
 
+    [Theory]
+    [InlineData(false, "#FF0303")]
+    [InlineData(true, "#FF0400")]
+    public async Task HsvSquare_Enter_ConfirmsColorAndReturnsFocus(bool useHueBar, string expected)
+    {
+        var page = await WaitOpenPageAsync($"/color-picker-input-keyboard/HsvSquare?hideTextInput={useHueBar}");
+        var button = page.GetByRole(AriaRole.Button);
+        await button.PressAsync("Enter");
+        await Assertions.Expect(page.Locator("[part=canvas]")).ToBeFocusedAsync();
+        if (useHueBar)
+        {
+            await page.Keyboard.PressAsync("Tab");
+        }
+
+        await page.Keyboard.PressAsync(useHueBar ? "ArrowDown" : "ArrowLeft");
+        await page.Keyboard.PressAsync("Enter");
+        await Assertions.Expect(page.Locator(".fluent-color-picker")).ToBeHiddenAsync();
+        await Assertions.Expect(page.Locator("#color")).ToHaveTextAsync(expected);
+        await Assertions.Expect(useHueBar ? button : page.GetByRole(AriaRole.Textbox)).ToBeFocusedAsync();
+    }
+
     [Fact]
     public async Task HsvSquare_OpenedWithKeyboard_ArrowsAdjustColorAndHue()
     {
