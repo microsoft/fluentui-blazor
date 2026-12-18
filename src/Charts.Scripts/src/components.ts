@@ -3,116 +3,116 @@ export {
   AreaChartDefinition,
   AreaChartStyles,
   AreaChartTemplate
-} from './area-chart/index.js';
+} from './Charts/AreaChart/index.js';
 export {
   ChartLegend,
   ChartLegendDefinition,
   ChartLegendStyles,
   ChartLegendTemplate
-} from './chart-legend/index.js';
+} from './Charts/ChartLegend/index.js';
 
 export {
   DonutChart,
   DonutChartDefinition,
   DonutChartStyles,
   DonutChartTemplate
-} from './donut-chart/index.js';
+} from './Charts/DonutChart/index.js';
 
 export {
   FunnelChart,
   FunnelChartDefinition,
   FunnelChartStyles,
   FunnelChartTemplate,
-} from './funnel-chart/index.js';
+} from './Charts/FunnelChart/index.js';
 
 export {
   GanttChart,
   GanttChartDefinition,
   GanttChartStyles,
   GanttChartTemplate
-} from './gantt-chart/index.js';
+} from './Charts/GanttChart/index.js';
 
 export {
   GaugeChart,
   GaugeChartDefinition,
   GaugeChartStyles,
   GaugeChartTemplate
-} from './gauge-chart/index.js';
+} from './Charts/GaugeChart/index.js';
 
 export {
   GroupedVerticalBarChart,
   GroupedVerticalBarChartDefinition,
   GroupedVerticalBarChartStyles,
   GroupedVerticalBarChartTemplate,
-} from './grouped-vertical-bar-chart/index.js';
+} from './Charts/GroupedVerticalBarChart/index.js';
 
 export {
   HeatMapChart,
   HeatMapChartDefinition,
   HeatMapChartStyles,
   HeatMapChartTemplate
-} from './heat-map-chart/index.js';
+} from './Charts/HeatMapChart/index.js';
 
 export {
   HorizontalBarChart,
   HorizontalBarChartDefinition,
   HorizontalBarChartStyles,
   HorizontalBarChartTemplate,
-} from './horizontal-bar-chart/index.js';
+} from './Charts/HorizontalBarChart/index.js';
 
 export {
   HorizontalBarChartWithAxis,
   HorizontalBarChartWithAxisDefinition,
   HorizontalBarChartWithAxisStyles,
   HorizontalBarChartWithAxisTemplate,
-} from './horizontal-bar-chart-with-axis/index.js';
+} from './Charts/HorizontalBarChartWithAxis/index.js';
 
 export {
   LineChart,
   LineChartDefinition,
   LineChartStyles,
   LineChartTemplate
-} from './line-chart/index.js';
+} from './Charts/LineChart/index.js';
 
 export {
   PolarChart,
   PolarChartDefinition,
   PolarChartStyles,
   PolarChartTemplate
-} from './polar-chart/index.js';
+} from './Charts/PolarChart/index.js';
 
 export {
   SankeyChart,
   SankeyChartDefinition,
   SankeyChartStyles,
   SankeyChartTemplate
-} from './sankey-chart/index.js';
+} from './Charts/SankeyChart/index.js';
 
 export {
   ScatterChart,
   ScatterChartDefinition,
   ScatterChartStyles,
   ScatterChartTemplate
-} from './scatter-chart/index.js';
+} from './Charts/ScatterChart/index.js';
 
 export {
   SparklineChart,
   SparklineChartDefinition,
   SparklineChartStyles,
   SparklineChartTemplate
-} from './sparkline-chart/index.js';
+} from './Charts/SparklineChart/index.js';
 
 export {
   VerticalBarChart,
   VerticalBarChartDefinition,
   VerticalBarChartStyles,
   VerticalBarChartTemplate
-} from './vertical-bar-chart/index.js';
+} from './Charts/VerticalBarChart/index.js';
 
 export {
   VerticalStackedBarChart,
   VerticalStackedBarChartDefinition,
   VerticalStackedBarChartStyles,
   VerticalStackedBarChartTemplate,
-} from './vertical-stacked-bar-chart/index.js';
+} from './Charts/VerticalStackedBarChart/index.js';
 
