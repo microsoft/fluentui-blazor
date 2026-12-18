@@ -114,7 +114,12 @@ export function chartLegendTemplate<T extends ChartLegend>(): ElementViewTemplat
                       const selected = c.parent.selected.includes(x.legend);
                       return `${inactive ? 'inactive' : ''}${selected ? ' selected' : ''}`.trim();
                     }}"
-                    @change="${(x, c) => c.parent.$emit('legend-click', x.legend)}"
+                    @change="${(x, c) => {
+                      const checked = (c.event as CustomEvent<boolean>).detail;
+                      if (checked !== c.parent.selected.includes(x.legend)) {
+                        c.parent.$emit('legend-click', x.legend);
+                      }
+                    }}"
                     @mouseover="${(x, c) => c.parent.$emit('legend-mouseover', x.legend)}"
                     @mouseout="${(x, c) => c.parent.$emit('legend-mouseout')}"
                     @focus="${(x, c) => c.parent.$emit('legend-focus', x.legend)}"
