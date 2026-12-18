@@ -2,12 +2,15 @@
 
 <link rel="stylesheet" href="_content/Microsoft.FluentUI.AspNetCore.Components/Microsoft.FluentUI.AspNetCore.Components.bundle.scp.css" />
 
-<FluentColorPickerInput View="@(Enum.Parse<ColorPickerView>(View))" @bind-Value="_color" />
+<FluentColorPickerInput View="@(Enum.Parse<ColorPickerView>(View))" HideTextInput="@HideTextInput" @bind-Value="_color" />
 <output id="color">@_color</output>
 
 @code {
     [Parameter]
     public string View { get; set; } = string.Empty;
+
+    [SupplyParameterFromQuery]
+    public bool HideTextInput { get; set; }
 
     private string? _color;
 

@@ -42,13 +42,31 @@ document.addEventListener('fluentpopovertoggle', e => {
   }
 });
 
+function closeInputPopover(popover: Element): void {
+  popover.setAttribute('opened', 'false');
+  const input = popover.previousElementSibling?.querySelector<HTMLElement>('fluent-text-input');
+  const control = input?.hasAttribute('hide-input') ? input.querySelector<SVGElement>('[role="button"]') : input;
+  control?.focus();
+}
+
 // Keyboard navigation of the SwatchPalette and ColorWheel views (ARIA radio group pattern):
 // the arrow keys move the focus to the nearest color in that direction and select it,
 // Space / Enter select the focused color. Delegated to the document, as these views have no JS initialization.
 document.addEventListener('keydown', (e: KeyboardEvent) => {
   const focused = e.target as HTMLElement;
   const group = focused.closest?.('.fluent-color-picker');
-  if (!group || focused.getAttribute('role') !== 'radio') {
+  if (!group) {
+    return;
+  }
+
+  const popover = group.closest(inputPopover);
+  if (popover && e.key === 'Escape' && !e.defaultPrevented) {
+    e.preventDefault();
+    closeInputPopover(popover);
+    return;
+  }
+
+  if (focused.getAttribute('role') !== 'radio') {
     return;
   }
 
@@ -87,7 +105,7 @@ document.addEventListener('keydown', (e: KeyboardEvent) => {
         target.tabIndex = -1;
       }
       // In the input popover a click commits the color and closes the picker.
-      if (group.closest(inputPopover)) {
+      if (popover) {
         target.focus();
         return;
       }
@@ -97,6 +115,11 @@ document.addEventListener('keydown', (e: KeyboardEvent) => {
     }
     // Blazor handles the click (selection) and moves the tabindex="0" to the selected color.
     target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+    if (popover) {
+      // Confirming the current color does not raise SelectedColorChanged.
+      closeInputPopover(popover);
+    }
   }
 });
 
