@@ -2,6 +2,14 @@ import { DotNet } from "../../d-ts/Microsoft.JSInterop";
 
 type DragTarget = 'square' | 'hue';
 
+interface ColorPickerState {
+  container: HTMLElement;
+  popover: HTMLElement | null;
+  keyDown: (e: KeyboardEvent) => void;
+  popoverToggle: (e: Event) => void;
+  hsv?: HsvState;
+}
+
 interface HsvState {
   hue: number;
   saturation: number;
@@ -31,140 +39,177 @@ interface HsvState {
   documentTouchEnd: () => void;
 }
 
-const states = new Map<string, HsvState>();
+const states = new WeakMap<HTMLElement, ColorPickerState>();
 const pendingFocus = new WeakMap<HTMLElement, HTMLElement>();
 const inputPopover = '.fluent-color-picker-input + fluent-popover-b';
 
-document.addEventListener('fluentpopovertoggle', e => {
-  if (e instanceof CustomEvent && e.detail.newState === 'open' &&
-      e.target instanceof HTMLElement && e.target.matches(inputPopover)) {
-    e.target.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
-  }
-});
+export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
 
-function closeInputPopover(popover: Element): void {
-  popover.setAttribute('opened', 'false');
-  const input = popover.previousElementSibling?.querySelector<HTMLElement>('fluent-text-input');
-  const control = input?.hasAttribute('hide-input') ? input.querySelector<SVGElement>('[role="button"]') : input;
-  control?.focus();
-}
-
-// Keyboard navigation of the SwatchPalette and ColorWheel views (ARIA radio group pattern):
-// the arrow keys move the focus to the nearest color in that direction and select it,
-// Space / Enter select the focused color. Delegated to the document, as these views have no JS initialization.
-document.addEventListener('keydown', (e: KeyboardEvent) => {
-  const focused = e.target as HTMLElement;
-  const group = focused.closest?.('.fluent-color-picker');
-  if (!group) {
-    return;
+  function closeInputPopover(popover: Element): void {
+    popover.setAttribute('opened', 'false');
+    const input = popover.previousElementSibling?.querySelector<HTMLElement>('fluent-text-input');
+    const control = input?.hasAttribute('hide-input') ? input.querySelector<SVGElement>('[role="button"]') : input;
+    control?.focus();
   }
 
-  const popover = group.closest(inputPopover);
-  if (popover && e.key === 'Escape' && !e.defaultPrevented) {
-    e.preventDefault();
-    closeInputPopover(popover);
-    return;
-  }
-
-  if (focused.getAttribute('role') !== 'radio') {
-    return;
-  }
-
-  // Repeated arrows may arrive before the previous focus move has completed.
-  const current = pendingFocus.get(focused) ?? focused;
-  let target: HTMLElement | null = (e.key === ' ' || e.key === 'Enter') ? current : null;
-  const direction = arrowDirection(e.key);
-
-  if (direction) {
-    const from = current.getBoundingClientRect();
-    let bestScore = Infinity;
-
-    group.querySelectorAll<HTMLElement>('[role="radio"]').forEach(item => {
-      const to = item.getBoundingClientRect();
-      const dx = (to.left + to.width / 2) - (from.left + from.width / 2);
-      const dy = (to.top + to.height / 2) - (from.top + from.height / 2);
-
-      // Distance along the arrow direction (must be ahead), with a penalty for the lateral offset
-      // so the neighbor in the same row / column wins over a diagonal one (swatch grid and hexagons).
-      const ahead = dx * direction[0] + dy * direction[1];
-      const score = ahead + 2 * Math.abs(dx * direction[1] + dy * direction[0]);
-      if (ahead > 1 && score < bestScore) {
-        bestScore = score;
-        target = item;
-      }
-    });
-  }
-
-  if (direction || target) {
-    e.preventDefault();
-  }
-
-  if (target) {
-    if (direction) {
-      if (!target.hasAttribute('tabindex')) {
-        target.tabIndex = -1;
-      }
-      // In the input popover a click commits the color and closes the picker.
-      if (popover) {
-        target.focus();
-        return;
-      }
-      group.querySelector('[role="radio"][aria-checked="true"]')?.setAttribute('aria-checked', 'false');
-      target.setAttribute('aria-checked', 'true');
-      focusSelectedColor(focused, target);
-    }
-    // Blazor handles the click (selection) and moves the tabindex="0" to the selected color.
-    target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-
-    if (popover) {
-      // Confirming the current color does not raise SelectedColorChanged.
+  function onKeyDown(e: KeyboardEvent, group: HTMLElement, popover: HTMLElement | null): void {
+    const focused = e.target as HTMLElement;
+    if (popover && e.key === 'Escape' && !e.defaultPrevented) {
+      e.preventDefault();
       closeInputPopover(popover);
-    }
-  }
-});
-
-function focusSelectedColor(focused: HTMLElement, target: HTMLElement): void {
-  pendingFocus.set(focused, target);
-  // Allow a paint for the browser to expose the checked state to NVDA before sending focus.
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    if (pendingFocus.get(focused) !== target) {
       return;
     }
 
-    pendingFocus.delete(focused);
-    // Blazor can remove the previous SVG polygon's tabindex before this frame, dropping focus to the body.
-    const lostTabStop = document.activeElement === document.body && !focused.hasAttribute('tabindex');
-    if ((document.activeElement === focused || lostTabStop) && focused.isConnected && target.isConnected) {
-      target.focus();
+    if (focused.getAttribute('role') !== 'radio') {
+      return;
     }
-  }));
-}
 
-// Returns the [x, y] screen direction of an arrow key, or null for other keys.
-function arrowDirection(key: string): [number, number] | null {
-  switch (key) {
-    case 'ArrowLeft': return [-1, 0];
-    case 'ArrowRight': return [1, 0];
-    case 'ArrowUp': return [0, -1];
-    case 'ArrowDown': return [0, 1];
-    default: return null;
+    // Repeated arrows may arrive before the previous focus move has completed.
+    const current = pendingFocus.get(focused) ?? focused;
+    let target: HTMLElement | null = (e.key === ' ' || e.key === 'Enter') ? current : null;
+    const direction = arrowDirection(e.key);
+
+    if (direction) {
+      const from = current.getBoundingClientRect();
+      let bestScore = Infinity;
+
+      group.querySelectorAll<HTMLElement>('[role="radio"]').forEach(item => {
+        const to = item.getBoundingClientRect();
+        const dx = (to.left + to.width / 2) - (from.left + from.width / 2);
+        const dy = (to.top + to.height / 2) - (from.top + from.height / 2);
+
+        // Distance along the arrow direction (must be ahead), with a penalty for the lateral offset
+        // so the neighbor in the same row / column wins over a diagonal one (swatch grid and hexagons).
+        const ahead = dx * direction[0] + dy * direction[1];
+        const score = ahead + 2 * Math.abs(dx * direction[1] + dy * direction[0]);
+        if (ahead > 1 && score < bestScore) {
+          bestScore = score;
+          target = item;
+        }
+      });
+    }
+
+    if (direction || target) {
+      e.preventDefault();
+    }
+
+    if (target) {
+      if (direction) {
+        if (!target.hasAttribute('tabindex')) {
+          target.tabIndex = -1;
+        }
+        // In the input popover a click commits the color and closes the picker.
+        if (popover) {
+          target.focus();
+          return;
+        }
+        group.querySelector('[role="radio"][aria-checked="true"]')?.setAttribute('aria-checked', 'false');
+        target.setAttribute('aria-checked', 'true');
+        focusSelectedColor(focused, target);
+      }
+      // Blazor handles the click (selection) and moves the tabindex="0" to the selected color.
+      target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+      if (popover) {
+        // Confirming the current color does not raise SelectedColorChanged.
+        closeInputPopover(popover);
+      }
+    }
   }
-}
 
-function clamp(value: number, max: number): number {
-  return Math.max(0, Math.min(max, value));
-}
+  function focusSelectedColor(focused: HTMLElement, target: HTMLElement): void {
+    pendingFocus.set(focused, target);
+    // Allow a paint for the browser to expose the checked state to NVDA before sending focus.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (pendingFocus.get(focused) !== target) {
+        return;
+      }
 
-// Exposes the current HSV values to screen readers.
-function updateAria(state: HsvState): void {
-  const saturation = Math.round(state.saturation * 100);
-  const brightness = Math.round(state.value * 100);
-  state.square.setAttribute('aria-valuenow', `${saturation}`);
-  state.square.setAttribute('aria-valuetext', `${saturation}%, ${brightness}%`);
-  state.hueBar.setAttribute('aria-valuenow', `${Math.round(state.hue)}`);
-}
+      pendingFocus.delete(focused);
+      // Blazor can remove the previous SVG polygon's tabindex before this frame, dropping focus to the body.
+      const lostTabStop = document.activeElement === document.body && !focused.hasAttribute('tabindex');
+      if ((document.activeElement === focused || lostTabStop) && focused.isConnected && target.isConnected) {
+        target.focus();
+      }
+    }));
+  }
 
-export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
+  // Returns the [x, y] screen direction of an arrow key, or null for other keys.
+  function arrowDirection(key: string): [number, number] | null {
+    switch (key) {
+      case 'ArrowLeft': return [-1, 0];
+      case 'ArrowRight': return [1, 0];
+      case 'ArrowUp': return [0, -1];
+      case 'ArrowDown': return [0, 1];
+      default: return null;
+    }
+  }
+
+  function clamp(value: number, max: number): number {
+    return Math.max(0, Math.min(max, value));
+  }
+
+  // Exposes the current HSV values to screen readers.
+  function updateAria(state: HsvState): void {
+    const saturation = Math.round(state.saturation * 100);
+    const brightness = Math.round(state.value * 100);
+    state.square.setAttribute('aria-valuenow', `${saturation}`);
+    state.square.setAttribute('aria-valuetext', `${saturation}%, ${brightness}%`);
+    state.hueBar.setAttribute('aria-valuenow', `${Math.round(state.hue)}`);
+  }
+
+  // Only the HSV view is initialized by Blazor. Track all views as they enter and leave the DOM.
+  const selector = '.fluent-color-picker';
+  const observer = new MutationObserver(records => {
+    for (const record of records) {
+      record.removedNodes.forEach(updatePickers);
+      record.addedNodes.forEach(updatePickers);
+    }
+  });
+  observer.observe(document, { childList: true, subtree: true });
+  document.querySelectorAll<HTMLElement>(selector).forEach(attachKeyboard);
+
+  function updatePickers(node: Node): void {
+    if (!(node instanceof HTMLElement)) {
+      return;
+    }
+
+    const update = node.isConnected ? attachKeyboard : detachPicker;
+    if (node.matches(selector)) {
+      update(node);
+    }
+    if (node.childElementCount) {
+      node.querySelectorAll<HTMLElement>(selector).forEach(update);
+    }
+  }
+
+  function attachKeyboard(container: HTMLElement): ColorPickerState {
+    const popover = container.closest<HTMLElement>(inputPopover);
+    const existing = states.get(container);
+    if (existing) {
+      if (existing.popover !== popover) {
+        existing.popover?.removeEventListener('fluentpopovertoggle', existing.popoverToggle);
+        existing.popover = popover;
+        popover?.addEventListener('fluentpopovertoggle', existing.popoverToggle);
+      }
+      return existing;
+    }
+
+    const picker: ColorPickerState = {
+      container,
+      popover,
+      keyDown: e => onKeyDown(e, container, picker.popover),
+      popoverToggle: e => {
+        if (e.target === picker.popover && e instanceof CustomEvent && e.detail.newState === 'open') {
+          container.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
+        }
+      },
+    };
+    states.set(container, picker);
+    container.addEventListener('keydown', picker.keyDown);
+    popover?.addEventListener('fluentpopovertoggle', picker.popoverToggle);
+    return picker;
+  }
 
   /**
    * Initializes the HSV color picker component.
@@ -181,15 +226,13 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
     initialSaturation: number,
     initialValue: number
   ): void {
-
-    // Initialize is called again when the selected color is changed by .NET:
-    // remove the previous listeners to avoid handling each event twice.
-    Dispose(id);
-
     const container = document.getElementById(id);
     if (!container) {
       return;
     }
+
+    const picker = attachKeyboard(container);
+    detachHsv(picker);
 
     const square = container.querySelector('[part="canvas"]') as HTMLElement;
     const hueBar = container.querySelector('[part="hue-bar"]') as HTMLElement;
@@ -201,7 +244,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
     }
 
     const updateSquare = (saturation: number, value: number): void => {
-      const state = states.get(id);
+      const state = picker.hsv;
       if (!state) {
         return;
       }
@@ -218,7 +261,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
     };
 
     const updateHue = (hue: number): void => {
-      const state = states.get(id);
+      const state = picker.hsv;
       if (!state) {
         return;
       }
@@ -245,7 +288,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
     // ---- Document-level handlers (attached only during an active drag) ----
 
     const documentMouseMove = (e: MouseEvent): void => {
-      const state = states.get(id);
+      const state = picker.hsv;
       if (!state || state.dragging === null) {
         return;
       }
@@ -257,7 +300,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
     };
 
     const documentTouchMove = (e: TouchEvent): void => {
-      const state = states.get(id);
+      const state = picker.hsv;
       if (!state || state.dragging === null || e.touches.length < 1) {
         return;
       }
@@ -273,7 +316,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
     };
 
     const stopDragging = (): void => {
-      const state = states.get(id);
+      const state = picker.hsv;
       if (!state || state.dragging === null) {
         return;
       }
@@ -289,7 +332,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
     const documentTouchEnd = (): void => stopDragging();
 
     const startDragging = (target: DragTarget): void => {
-      const state = states.get(id);
+      const state = picker.hsv;
       if (!state || state.dragging !== null) {
         return;
       }
@@ -331,7 +374,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
 
     // Arrow keys: 1% (saturation / brightness) or 1° (hue) per step, 10x with Shift.
     const squareKeyDown = (e: KeyboardEvent): void => {
-      const state = states.get(id);
+      const state = picker.hsv;
       const direction = arrowDirection(e.key);
       if (state && direction) {
         e.preventDefault();
@@ -342,7 +385,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
 
     // The hue increases downwards, so the indicator follows the arrow (Up / Left: decrease, Down / Right: increase).
     const hueKeyDown = (e: KeyboardEvent): void => {
-      const state = states.get(id);
+      const state = picker.hsv;
       const direction = arrowDirection(e.key);
       if (state && direction) {
         e.preventDefault();
@@ -372,7 +415,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
       documentTouchEnd,
     };
 
-    states.set(id, state);
+    picker.hsv = state;
     updateAria(state);
 
     // Attach element-level listeners only. Document-level listeners are
@@ -387,11 +430,30 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
   }
 
   /**
-   * Disposes the HSV color picker state and removes all event listeners.
+   * Disposes the color picker state and removes all event listeners.
    * @param id The element ID of the color picker container.
    */
   export function Dispose(id: string): void {
-    const state = states.get(id);
+    const container = document.getElementById(id);
+    if (container) {
+      detachPicker(container);
+    }
+  }
+
+  function detachPicker(container: HTMLElement): void {
+    const picker = states.get(container);
+    if (!picker) {
+      return;
+    }
+
+    states.delete(container);
+    picker.container.removeEventListener('keydown', picker.keyDown);
+    picker.popover?.removeEventListener('fluentpopovertoggle', picker.popoverToggle);
+    detachHsv(picker);
+  }
+
+  function detachHsv(picker: ColorPickerState): void {
+    const state = picker.hsv;
     if (!state) {
       return;
     }
@@ -412,7 +474,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.ColorPicker {
     document.removeEventListener('touchend', state.documentTouchEnd);
     document.removeEventListener('touchcancel', state.documentTouchEnd);
 
-    states.delete(id);
+    picker.hsv = undefined;
   }
 
   function hsvToHex(h: number, s: number, v: number): string {
