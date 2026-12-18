@@ -252,7 +252,6 @@ export class AreaChart extends CartesianChartBase {
     const legendKeys = normalizedSeries.map(s => s.legend);
     // Only primary-axis series participate in stacking.
     const primaryLegendKeys = legendKeys.filter((_, i) => !isSecondaryByIndex[i]);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const xEntryMap = new Map<string, any>();
     normalizedSeries.forEach(series => {
       series.data.forEach(point => {
@@ -263,14 +262,12 @@ export class AreaChart extends CartesianChartBase {
         xEntryMap.get(key)[series.legend] = point.y;
       });
     });
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const stackDataset: any[] = [...xEntryMap.values()].sort((a, b) => {
       const ax = a.xVal instanceof Date ? a.xVal.getTime() : Number(a.xVal);
       const bx = b.xVal instanceof Date ? b.xVal.getTime() : Number(b.xVal);
       return ax - bx;
     });
     // Ensure every entry has a value for every legend (fill missing with 0)
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     stackDataset.forEach((dp: any) =>
       legendKeys.forEach(k => {
         if (dp[k] === undefined) dp[k] = 0;
@@ -281,11 +278,9 @@ export class AreaChart extends CartesianChartBase {
     // mode='tozeroy': non-stacked — each series' area fills independently from y=0.
     // Secondary-axis series always use tozeroy ([0, y]) regardless of mode.
     // This mirrors React's _shouldFillToZeroY() / _getDataPoints() logic.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let primaryStackedLayers: any[];
     if (this.mode === 'tozeroy' || primaryLegendKeys.length === 0) {
       primaryStackedLayers = primaryLegendKeys.map(key =>
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         stackDataset.map((dp: any) => {
           const entry = [0, dp[key] as number] as any;
           entry.data = dp;
@@ -297,9 +292,7 @@ export class AreaChart extends CartesianChartBase {
     }
     // Secondary series always use [0, y] (independent scale, no stacking).
     const secondaryLegendKeys = legendKeys.filter((_, i) => isSecondaryByIndex[i]);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const secondaryStackedLayers: any[] = secondaryLegendKeys.map(key =>
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       stackDataset.map((dp: any) => {
         const entry = [0, dp[key] as number] as any;
         entry.data = dp;
@@ -309,7 +302,6 @@ export class AreaChart extends CartesianChartBase {
     // Merge back in original series order.
     let primaryIdx = 0;
     let secondaryIdx = 0;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const stackedLayers: any[] = legendKeys.map((_, i) => {
       if (isSecondaryByIndex[i]) {
         return secondaryStackedLayers[secondaryIdx++];
@@ -327,11 +319,8 @@ export class AreaChart extends CartesianChartBase {
     const rawPrimaryMax = primaryRawValues.length > 0 ? Math.max(...primaryRawValues) : 1;
 
     // Compute the stacked upper/lower bounds for primary layers.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const primaryLayersForDomain = primaryStackedLayers.length > 0 ? primaryStackedLayers : secondaryStackedLayers;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const allPrimaryValues: number[] = (primaryLayersForDomain as any[]).flatMap(layer =>
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (layer as any[]).flatMap((d: any) => [d[0] as number, d[1] as number]),
     );
     const stackedDataMin = allPrimaryValues.length > 0 ? Math.min(...allPrimaryValues) : 0;
@@ -426,7 +415,6 @@ export class AreaChart extends CartesianChartBase {
         point.cx = xScale(point.x as never) ?? 0;
         // cy reflects the top of the stacked layer at this x-value (for tooltip placement)
         const xKey = String(point.x instanceof Date ? point.x.getTime() : point.x);
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const stackPoint = layer.find(
           (d: any) => String(d.data.xVal instanceof Date ? d.data.xVal.getTime() : d.data.xVal) === xKey,
         );
@@ -487,7 +475,6 @@ export class AreaChart extends CartesianChartBase {
       callOutAriaLabel?: string;
     };
     type CalloutPoint = { xLabel: string; cx: number; xAxisAriaLabel?: string; entries: (CalloutEntry | undefined)[] };
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const calloutPointsByX = new Map<number, CalloutPoint>();
     normalizedSeries.forEach((series, si) => {
       const layer = stackedLayers[si];
@@ -501,10 +488,8 @@ export class AreaChart extends CartesianChartBase {
             entries: [],
           });
         }
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const xKey = String(point.x instanceof Date ? point.x.getTime() : point.x);
         const stackPoint = layer.find(
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           (entry: any) =>
             String(entry.data.xVal instanceof Date ? entry.data.xVal.getTime() : entry.data.xVal) === xKey,
         );
@@ -524,7 +509,6 @@ export class AreaChart extends CartesianChartBase {
 
     // Bisector mirrors React's: bisector((d) => d.x).left on the first series data,
     // then compare d0/d1 neighbors to pick the closer domain value.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const bisect = bisector((d: any) => d.xVal).left;
 
     const isMultiSeriesChart = normalizedSeries.length > 1;

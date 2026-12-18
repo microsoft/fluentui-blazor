@@ -135,7 +135,6 @@ export abstract class ChartBase extends FASTElement {
    *   `<strong>${point.legend}</strong><br>${defaultRender(point)}`;
    * ```
    */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   public tooltipRenderer?: TooltipRenderer<any>;
 
   private _dataPointClickHandler?: (index: number) => void;
@@ -165,7 +164,6 @@ export abstract class ChartBase extends FASTElement {
   private _lastRenderedTooltipDataPoint: unknown = undefined;
 
   /** Updates the custom tooltip renderer and refreshes a currently visible tooltip. */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   public setTooltipRenderer(value: TooltipRenderer<any> | undefined): void {
     this.tooltipRenderer = value;
     this.tooltipRendererChanged();
