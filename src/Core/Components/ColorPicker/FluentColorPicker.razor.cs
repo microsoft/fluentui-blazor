@@ -14,6 +14,8 @@ namespace Microsoft.FluentUI.AspNetCore.Components;
 /// </summary>
 public partial class FluentColorPicker : FluentComponentBase
 {
+    private static readonly ColorPickerLabels DefaultColorLabels = new();
+
     private bool _isHsvInitialized;
     private HsvColor _hsv = HsvColor.Default;
     private DotNetObjectReference<FluentColorPicker>? _dotNetHelper;
@@ -91,6 +93,7 @@ public partial class FluentColorPicker : FluentComponentBase
     /// Gets or sets the custom color palette to display in the Swatch or ColorWheel view.
     /// If not set, the default palette will be used.
     /// The palette should contain hex color strings (e.g. "#FF0000").
+    /// The color wheel displays only the first 127 entries.
     /// </summary>
     [Parameter]
     public IReadOnlyList<string>? Palette { get; set; }
@@ -103,6 +106,15 @@ public partial class FluentColorPicker : FluentComponentBase
     /// </summary>
     [Parameter]
     public bool FindClosestColor { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets the function returning the accessible name of a color (announced by screen readers)
+    /// in the Swatch or ColorWheel view. It receives the hex color (e.g. "#B61C1C").
+    /// If not set, an English name is computed by <see cref="ColorPickerLabels.GetLabel(string)"/> (e.g. "dark red").
+    /// To localize the names, set the words of a <see cref="ColorPickerLabels"/> instance and use its <c>GetLabel</c> method.
+    /// </summary>
+    [Parameter]
+    public Func<string, string>? ColorLabel { get; set; }
 
     private async Task ColorSelectHandlerAsync(string color)
     {
@@ -118,18 +130,28 @@ public partial class FluentColorPicker : FluentComponentBase
     }
 
     /// <summary>
-    /// Determines whether the specified color is the currently selected color.
-    /// When <see cref="FindClosestColor"/> is enabled and the selected color is not in the palette,
-    /// the closest matching color will be highlighted instead.
+    /// Gets the index of the selected or closest color among the rendered entries.
     /// </summary>
-    private bool IsSelectedColor(string color)
+    private int? GetSelectedIndex(IReadOnlyList<string> colors, int count)
     {
-        if (_highlightedColor is not null)
+        var color = _highlightedColor ?? SelectedColor;
+        for (var i = 0; i < count; i++)
         {
-            return string.Equals(_highlightedColor, color, StringComparison.OrdinalIgnoreCase);
+            if (string.Equals(colors[i], color, StringComparison.OrdinalIgnoreCase))
+            {
+                return i;
+            }
         }
 
-        return string.Equals(SelectedColor, color, StringComparison.OrdinalIgnoreCase);
+        return null;
+    }
+
+    /// <summary>
+    /// Gets the accessible name of the specified color.
+    /// </summary>
+    private string GetColorLabel(string color)
+    {
+        return ColorLabel is null ? DefaultColorLabels.GetLabel(color) : ColorLabel(color);
     }
 
     /// <summary />

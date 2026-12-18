@@ -72,6 +72,59 @@
     }
 
     [Fact]
+    public void FluentColorPicker_SwatchPalette_RendersRadioGroup()
+    {
+        // Arrange && Act
+        var cut = Render(@<FluentColorPicker SelectedColor="@DefaultColors.SwatchColors[5]" FindClosestColor="false" />);
+
+        // Assert
+        Assert.Equal("radiogroup", cut.Find(".fluent-color-picker").GetAttribute("role"));
+        var selected = Assert.Single(cut.FindAll("[role=radio][tabindex='0']"));
+        Assert.Equal(new ColorPickerLabels().GetLabel(DefaultColors.SwatchColors[5]), selected.GetAttribute("aria-label"));
+        Assert.Equal("true", selected.GetAttribute("aria-checked"));
+        Assert.Equal(189, cut.FindAll("[role=radio]:not([tabindex])[aria-checked=false]").Count);
+    }
+
+    [Fact]
+    public void FluentColorPicker_ColorWheel_NoSelection_FirstColorIsTabStop()
+    {
+        // Arrange && Act
+        var cut = Render(@<FluentColorPicker View="ColorPickerView.ColorWheel" ColorLabel="@(color => $"Color {color}")" />);
+
+        // Assert
+        var tabStop = Assert.Single(cut.FindAll("polygon[role=radio][tabindex='0']"));
+        Assert.Equal($"Color {DefaultColors.WheelColors[0]}", tabStop.GetAttribute("aria-label"));
+    }
+
+    [Fact]
+    public void FluentColorPicker_SelectedColorOutsideWheel_FirstRadioIsTabStop()
+    {
+        // Arrange
+        var palette = Enumerable.Range(0, 127).Select(value => $"#{value:X6}").Append("#FFFFFF").ToArray();
+
+        // Act
+        var cut = Render(@<FluentColorPicker View="ColorPickerView.ColorWheel" Palette="@palette" SelectedColor="#FFFFFF" />);
+
+        // Assert
+        Assert.Equal(cut.Find("polygon"), Assert.Single(cut.FindAll("polygon[tabindex='0']")));
+        Assert.Empty(cut.FindAll("[aria-checked=true]"));
+    }
+
+    [Fact]
+    public void FluentColorPicker_HsvSquare_RendersSliders()
+    {
+        // Arrange && Act
+        var cut = Render(@<FluentColorPicker View="ColorPickerView.HsvSquare" />);
+
+        // Assert
+        Assert.Null(cut.Find(".fluent-color-picker").GetAttribute("role"));
+        Assert.Equal("slider", cut.Find("[part=canvas]").GetAttribute("role"));
+        Assert.Equal("0", cut.Find("[part=canvas]").GetAttribute("tabindex"));
+        Assert.Equal("slider", cut.Find("[part=hue-bar]").GetAttribute("role"));
+        Assert.Equal("0", cut.Find("[part=hue-bar]").GetAttribute("tabindex"));
+    }
+
+    [Fact]
     public void FluentColorPicker_ViewHsvSquare_RendersSquareAndHueBar()
     {
         // Arrange && Act

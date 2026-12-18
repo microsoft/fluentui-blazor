@@ -8,18 +8,28 @@
      style="@StyleValue"
      view="@View.ToAttributeValue()"
      orientation="@Orientation.ToAttributeValue()"
+     role="@(View == ColorPickerView.HsvSquare ? null : "radiogroup")"
+     aria-label="@(View == ColorPickerView.HsvSquare ? null : Localizer[Localization.LanguageResource.ColorPicker_PaletteLabel])"
      @attributes="@AdditionalAttributes">
 
     @switch (View)
     {
         case ColorPickerView.SwatchPalette:
 
-            @foreach (var color in Palette is null ? DefaultColors.SwatchColors : Palette)
+            var swatchColors = Palette ?? DefaultColors.SwatchColors;
+            var selectedSwatch = GetSelectedIndex(swatchColors, swatchColors.Count);
+            @for (var index = 0; index < swatchColors.Count; index++)
             {
+                var color = swatchColors[index];
+                var isSelected = index == selectedSwatch;
                 <div style="background-color: @color;"
-                     selected="@IsSelectedColor(color)"
-                     @onclick="@(async () => await ColorSelectHandlerAsync(color))">
-                    @if (IsSelectedColor(color))
+                     selected="@isSelected"
+                     role="radio"
+                     aria-checked="@(isSelected ? "true" : "false")"
+                     aria-label="@GetColorLabel(color)"
+                     tabindex="@(index == (selectedSwatch ?? 0) ? "0" : null)"
+                     @onclick="@(() => ColorSelectHandlerAsync(color))">
+                    @if (isSelected)
                     {
                         <div part="indicator" />
                     }
@@ -30,8 +40,10 @@
 
         case ColorPickerView.ColorWheel:
 
-            <svg viewBox="@WheelColor.ViewBox">
+            <svg viewBox="@WheelColor.ViewBox" role="none">
                 @{
+                    var wheelColors = Palette ?? DefaultColors.WheelColors;
+                    var selectedWheelIndex = GetSelectedIndex(wheelColors, WheelColor.RowSizes.Sum());
                     var ci = 0;
                     for (var row = 0; row < WheelColor.RowSizes.Length; row++)
                     {
@@ -40,14 +52,19 @@
                         for (var col = 0; col < count; col++)
                         {
                             var cx = WheelColor.CenterX + (col - (count - 1) / 2.0) * WheelColor.HexWidth;
-                            var hc = Palette is null ? DefaultColors.WheelColors[ci++] : Palette[ci++];
-                            var isSelected = IsSelectedColor(hc);
+                            var index = ci++;
+                            var hc = wheelColors[index];
+                            var isSelected = index == selectedWheelIndex;
                             <polygon points="@WheelColor.ToHexPoints(cx, cy, WheelColor.HexSize)"
                                      fill="@hc"
                                      stroke="@hc"
                                      stroke-width="1"
                                      selected="@(isSelected ? true : null)"
-                                     @onclick="@(async () => await ColorSelectHandlerAsync(hc))" />
+                                     role="radio"
+                                     aria-checked="@(isSelected ? "true" : "false")"
+                                     aria-label="@GetColorLabel(hc)"
+                                     tabindex="@(index == (selectedWheelIndex ?? 0) ? "0" : null)"
+                                     @onclick="@(() => ColorSelectHandlerAsync(hc))" />
                             @if (isSelected)
                             {
                                 <circle cx="@cx.ToInvariant()" cy="@cy.ToInvariant()" r="@((WheelColor.HexSize / 3).ToInvariant())"
@@ -63,15 +80,27 @@
         case ColorPickerView.HsvSquare:
 
             <div part="square">
+                @* aria-valuenow and aria-valuetext are maintained by FluentColorPicker.ts *@
                 <div part="canvas"
-                     style="@_hsv.SquareStyle">
+                     style="@_hsv.SquareStyle"
+                     role="slider"
+                     tabindex="0"
+                     aria-label="@Localizer[Localization.LanguageResource.ColorPicker_SaturationBrightnessLabel]"
+                     aria-valuemin="0"
+                     aria-valuemax="100">
                     <div part="gradient-white"></div>
                     <div part="gradient-black"></div>
                     <div part="indicator"
                          style="left: @_hsv.IndicatorLeft; top: @_hsv.IndicatorTop;"></div>
                 </div>
             </div>
-            <div part="hue-bar">
+            <div part="hue-bar"
+                 role="slider"
+                 tabindex="0"
+                 aria-label="@Localizer[Localization.LanguageResource.ColorPicker_HueLabel]"
+                 aria-orientation="vertical"
+                 aria-valuemin="0"
+                 aria-valuemax="360">
                 <div part="hue-indicator"
                      style="top: @_hsv.HueIndicatorTop;"></div>
             </div>

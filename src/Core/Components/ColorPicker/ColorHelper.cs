@@ -89,7 +89,7 @@ internal static class ColorHelper
     /// <summary>
     /// Tries to parse a hex color string into its RGB components.
     /// </summary>
-    private static bool TryParseHexColor(string hex, out (int R, int G, int B) color)
+    internal static bool TryParseHexColor(string hex, out (int R, int G, int B) color)
     {
         color = default;
 

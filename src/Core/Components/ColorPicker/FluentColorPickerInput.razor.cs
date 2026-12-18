@@ -115,6 +115,13 @@ public partial class FluentColorPickerInput : FluentInputImmediateBase<string?>,
     public bool FindClosestColor { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets the function returning the accessible name of a color in the popover picker.
+    /// See <see cref="FluentColorPicker.ColorLabel"/>.
+    /// </summary>
+    [Parameter]
+    public Func<string, string>? ColorLabel { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether the text input should be hidden.
     /// When true, only the color swatch and palette icon will be shown,
     /// and the user can only select a color using the popover.

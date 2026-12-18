@@ -42,6 +42,33 @@ selecting a color in any picker updates the others.
 
 {{ FluentColorPickerDefault }}
 
+## Accessibility
+
+The SwatchPalette and ColorWheel views are keyboard accessible radio groups: press **Tab** to reach
+the selected color, then use the **arrow keys** to move to and select another color.
+In the HsvSquare view, the square and the hue bar are sliders that can be changed with the
+**arrow keys** (hold **Shift** for larger steps).
+
+Each color is announced by screen readers with a readable name (for example "dark red" for `#B61C1C`)
+computed by the `ColorPickerLabels` class. Use the `ColorLabel` parameter to change this name:
+
+- return your own name from the hex color: `ColorLabel="@(hex => MyBrandColors[hex])"`;
+- or translate the words of a `ColorPickerLabels` instance and use its `GetLabel` method:
+
+```razor
+<FluentColorPicker ColorLabel="@FrenchLabels.GetLabel" />
+
+@code {
+    private readonly ColorPickerLabels FrenchLabels = new()
+    {
+        Format = "{1} {0}",  // "rouge foncé": {0} = shade, {1} = hue
+        ColorRed = "rouge",
+        ShadeDark = "foncé",
+        // ... other hues and shades
+    };
+}
+```
+
 ## API FluentColorPickerInput
 
 {{ API Type=FluentColorPickerInput }}

@@ -36,6 +36,11 @@
     cursor: pointer;
 }
 
+.fluent-color-picker[view="swatch-palette"]>div:focus-visible {
+    outline: var(--strokeWidthThick) solid var(--colorStrokeFocus2);
+    outline-offset: calc(-1 * var(--strokeWidthThick));
+}
+
 /* Color Wheel view */
 .fluent-color-picker[view="color-wheel"] {
     align-content: center;
@@ -53,6 +58,12 @@
 
 .fluent-color-picker[view="color-wheel"] polygon[selected] {
     stroke: #ffffff;
+    stroke-width: 3;
+}
+
+.fluent-color-picker[view="color-wheel"] polygon:focus-visible {
+    outline: none;
+    stroke: var(--colorStrokeFocus2);
     stroke-width: 3;
 }
 
@@ -86,6 +97,12 @@
     cursor: crosshair;
     border-radius: var(--borderRadiusMedium);
     overflow: hidden;
+}
+
+.fluent-color-picker[view="hsv-square"]>div[part="square"]>div[part="canvas"]:focus-visible,
+.fluent-color-picker[view="hsv-square"]>div[part="hue-bar"]:focus-visible {
+    outline: var(--strokeWidthThick) solid var(--colorStrokeFocus2);
+    outline-offset: 2px;
 }
 
 .fluent-color-picker[view="hsv-square"]>div[part="square"]>div[part="canvas"]>div[part="gradient-white"] {
