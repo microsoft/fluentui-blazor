@@ -56,10 +56,10 @@ computed by the `ColorPickerLabels` class. Use the `ColorLabel` parameter to cha
 - or translate the words of a `ColorPickerLabels` instance and use its `GetLabel` method:
 
 ```razor
-<FluentColorPicker ColorLabel="@_frenchLabels.GetLabel" @bind-SelectedColor="@color" />
+<FluentColorPicker ColorLabel="@FrenchLabels.GetLabel" />
 
 @code {
-    private readonly ColorPickerLabels _frenchLabels = new()
+    private readonly ColorPickerLabels FrenchLabels = new()
     {
         Format = "{1} {0}",  // "rouge foncé": {0} = shade, {1} = hue
         ColorRed = "rouge",
