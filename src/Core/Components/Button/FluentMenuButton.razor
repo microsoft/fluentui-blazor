@@ -40,4 +40,8 @@
     {
         <FluentIcon Value="@IconEnd" Slot="@((EmptyContent) ? null : FluentSlot.End)" />
     }
+    else if (IconStart != null && EmptyContent)
+    {
+        <span slot="@FluentSlot.End" hidden></span>
+    }
 </fluent-menu-button>

@@ -40,7 +40,6 @@ Menu buttons can be square, rounded, or circular.
 {{ MenuButtonShapes }}
 
 ## Size
-As can be seen below, using just an icon without any text does not render correctly. This should get fixed in a future release of the web components.
 
 {{ MenuButtonSizes }}
 
