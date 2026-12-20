@@ -75,7 +75,8 @@ else
                 <FluentValidationMessage TValue="object"
                                          Field="@_fieldIdentifier"
                                          id="@GetId("message")"
-                                         role="alert"
+                                         role="@GetMessageRole(GetAnnouncement(Components.MessageState.Error))"
+                                         aria-live="@GetMessageAriaLive(GetAnnouncement(Components.MessageState.Error))"
                                          data-message-state="error" />
             }
             else {
@@ -83,8 +84,9 @@ else
                 {
                     <FluentText slot="@FluentSlot.FieldMessage"
                                 id="@GetId("message")"
-                                role="@(IsErrorMessage ? "alert" : null)"
-                                data-message-state="@(IsErrorMessage ? "error" : null)"
+                                role="@GetMessageRole(GetAnnouncement(CurrentMessageState))"
+                                aria-live="@GetMessageAriaLive(GetAnnouncement(CurrentMessageState))"
+                                data-message-state="@GetMessageStateValue(CurrentMessageState)"
                                 Size="@TextSize.Size200"
                                 Style="@(IsErrorMessage ? "color: var(--error);" : "")">
 

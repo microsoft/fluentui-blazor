@@ -501,13 +501,14 @@
         var message = cut.Find("[slot='message']");
         Assert.Equal("name-message", message.GetAttribute("id"));
         Assert.Equal("alert", message.GetAttribute("role"));
+        Assert.Equal("assertive", message.GetAttribute("aria-live"));
         Assert.Equal("error", message.GetAttribute("data-message-state"));
     }
 
     [Theory]
-    [InlineData(MessageState.Success)]
-    [InlineData(MessageState.Warning)]
-    public void FluentField_NonErrorMessage_IsNotAnnouncedAsError(MessageState state)
+    [InlineData(MessageState.Success, "success")]
+    [InlineData(MessageState.Warning, "warning")]
+    public void FluentField_NonErrorMessage_IsAnnouncedPolitely(MessageState state, string stateValue)
     {
         // Arrange & Act
         var cut = Render(@<FluentField Id="name" MessageState="@state">Field content</FluentField>);
@@ -515,8 +516,47 @@
         // Assert
         var message = cut.Find("[slot='message']");
         Assert.Equal("name-message", message.GetAttribute("id"));
+        Assert.Equal("status", message.GetAttribute("role"));
+        Assert.Equal("polite", message.GetAttribute("aria-live"));
+        Assert.Equal(stateValue, message.GetAttribute("data-message-state"));
+    }
+
+    [Fact]
+    public void FluentField_InfoMessage_IsNotAnnounced()
+    {
+        // Arrange & Act
+        var cut = Render(@<FluentField Id="name" Message="At least 8 characters." MessageCondition="@FluentFieldCondition.Always">Field content</FluentField>);
+
+        // Assert
+        var message = cut.Find("[slot='message']");
+        Assert.Equal("name-message", message.GetAttribute("id"));
         Assert.False(message.HasAttribute("role"));
+        Assert.False(message.HasAttribute("aria-live"));
         Assert.False(message.HasAttribute("data-message-state"));
+    }
+
+    [Fact]
+    public void FluentField_MessageAnnouncement_IsConfigurable()
+    {
+        // Arrange
+        var options = Services.GetRequiredService<LibraryConfiguration>().Field;
+        options.ErrorMessageAnnouncement = AriaLive.Polite;
+        options.WarningMessageAnnouncement = AriaLive.Off;
+        options.InfoMessageAnnouncement = AriaLive.Polite;
+
+        // Act
+        var error = Render(@<FluentField Id="error" MessageState="@MessageState.Error">Field content</FluentField>).Find("[slot='message']");
+        var warning = Render(@<FluentField Id="warning" MessageState="@MessageState.Warning">Field content</FluentField>).Find("[slot='message']");
+        var info = Render(@<FluentField Id="info" Message="Hint" MessageCondition="@FluentFieldCondition.Always">Field content</FluentField>).Find("[slot='message']");
+
+        // Assert
+        Assert.Equal("status", error.GetAttribute("role"));
+        Assert.Equal("polite", error.GetAttribute("aria-live"));
+        Assert.Equal("error", error.GetAttribute("data-message-state"));
+        Assert.False(warning.HasAttribute("role"));
+        Assert.False(warning.HasAttribute("aria-live"));
+        Assert.Equal("status", info.GetAttribute("role"));
+        Assert.Equal("polite", info.GetAttribute("aria-live"));
     }
 
     [Fact]

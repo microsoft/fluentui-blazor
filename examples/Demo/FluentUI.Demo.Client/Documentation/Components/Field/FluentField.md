@@ -69,6 +69,28 @@ the default text and icon (or add an icon in the case of `MessageState = null`).
 `(i) => true` or identical to `FluentFieldCondition.Always`.
 This enables the message to be displayed, which is not the case by default.
 
+### Accessibility
+
+The message is the description of the control that receives focus, so a screen reader reads it when the control is focused.
+An error message (`MessageState.Error`, the error icon or a validation message) also marks that control as invalid (`aria-invalid`).
+
+When a message appears, it is announced according to its state:
+- Errors are announced immediately (`role="alert"`, `aria-live="assertive"`).
+- Warnings and successes are announced when the screen reader is idle (`role="status"`, `aria-live="polite"`).
+- Messages without a state are not announced; they are still read as the description.
+
+These levels can be changed for the whole application:
+
+```csharp
+builder.Services.AddFluentUIComponents(config =>
+{
+    config.Field.ErrorMessageAnnouncement = AriaLive.Assertive;   // default
+    config.Field.WarningMessageAnnouncement = AriaLive.Polite;    // default
+    config.Field.SuccessMessageAnnouncement = AriaLive.Off;       // default is Polite
+    config.Field.InfoMessageAnnouncement = AriaLive.Off;          // default
+});
+```
+
 ## Input components
 
 All **FluentUI Blazor** input components contains the same `FluentField` attributes:

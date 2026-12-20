@@ -5,6 +5,7 @@
 using System.Linq.Expressions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.FluentUI.AspNetCore.Components.Extensions;
 using Microsoft.FluentUI.AspNetCore.Components.Utilities;
 
 namespace Microsoft.FluentUI.AspNetCore.Components;
@@ -290,11 +291,63 @@ public partial class FluentField : FluentComponentBase, IFluentField
     private bool HasValidationMessages => ValidationMessages.Any();
 
     /// <summary>
-    /// Gets a value indicating whether the message is an error, so it is announced and marks the control as invalid.
+    /// Gets the state of the message, from <see cref="IFluentField.MessageState"/> or its icon;
+    /// <see langword="null"/> for a message without a state.
     /// </summary>
-    private bool IsErrorMessage
-        => Parameters.MessageState == Components.MessageState.Error
-        || Parameters.MessageIcon == FluentStatus.ErrorIcon;
+    private MessageState? CurrentMessageState
+        => Parameters.MessageState
+        ?? (Parameters.MessageIcon == FluentStatus.ErrorIcon ? Components.MessageState.Error
+            : Parameters.MessageIcon == FluentStatus.WarningIcon ? Components.MessageState.Warning
+            : Parameters.MessageIcon == FluentStatus.SuccessIcon ? Components.MessageState.Success
+            : null);
+
+    /// <summary>
+    /// Gets a value indicating whether the message is an error, so it marks the control as invalid.
+    /// </summary>
+    private bool IsErrorMessage => CurrentMessageState == Components.MessageState.Error;
+
+    /// <summary>
+    /// Gets how assistive technologies announce a message in the given state (see <see cref="LibraryFieldOptions"/>).
+    /// </summary>
+    private AriaLive GetAnnouncement(MessageState? state)
+    {
+        var options = Configuration.Field;
+        return state switch
+        {
+            Components.MessageState.Error => options.ErrorMessageAnnouncement,
+            Components.MessageState.Warning => options.WarningMessageAnnouncement,
+            Components.MessageState.Success => options.SuccessMessageAnnouncement,
+            _ => options.InfoMessageAnnouncement,
+        };
+    }
+
+    /// <summary>
+    /// Gets the role of a message announced with <paramref name="announcement"/>:
+    /// <c>alert</c> when assertive, <c>status</c> when polite, none when off.
+    /// </summary>
+    private static string? GetMessageRole(AriaLive announcement) => announcement switch
+    {
+        AriaLive.Assertive => "alert",
+        AriaLive.Polite => "status",
+        _ => null,
+    };
+
+    /// <summary>
+    /// Gets the <c>aria-live</c> value of a message announced with <paramref name="announcement"/>; none when off.
+    /// </summary>
+    private static string? GetMessageAriaLive(AriaLive announcement)
+        => announcement == AriaLive.Off ? null : announcement.ToAttributeValue();
+
+    /// <summary>
+    /// Gets the <c>data-message-state</c> value read by the field script (only <c>error</c> marks the control invalid).
+    /// </summary>
+    private static string? GetMessageStateValue(MessageState? state) => state switch
+    {
+        Components.MessageState.Error => "error",
+        Components.MessageState.Warning => "warning",
+        Components.MessageState.Success => "success",
+        _ => null,
+    };
 
     private bool HasMessageOrCondition
        => HasMessage || Parameters.MessageCondition is not null;
