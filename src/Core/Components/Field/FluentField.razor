@@ -84,9 +84,9 @@ else
                 {
                     <FluentText slot="@FluentSlot.FieldMessage"
                                 id="@GetId("message")"
-                                role="@GetMessageRole(GetAnnouncement(CurrentMessageState))"
-                                aria-live="@GetMessageAriaLive(GetAnnouncement(CurrentMessageState))"
-                                data-message-state="@GetMessageStateValue(CurrentMessageState)"
+                                role="@GetMessageRole(GetAnnouncement(AnnouncedMessageState))"
+                                aria-live="@GetMessageAriaLive(GetAnnouncement(AnnouncedMessageState))"
+                                data-message-state="@GetMessageStateValue(AnnouncedMessageState)"
                                 Size="@TextSize.Size200"
                                 Style="@(IsErrorMessage ? "color: var(--error);" : "")">
 

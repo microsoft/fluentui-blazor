@@ -571,6 +571,42 @@
         Assert.Equal("error", message.GetAttribute("data-message-state"));
     }
 
+    [Theory]
+    [InlineData(true, true, "error", "alert")]
+    [InlineData(false, true, "warning", "status")]
+    [InlineData(false, false, "success", "status")]
+    public void FluentField_MultipleConditions_AreAnnouncedByTheMostSevereState(bool error, bool warning, string stateValue, string role)
+    {
+        // Arrange & Act
+        var cut = Render(
+            @<FluentTextInput Id="password"
+                              MessageCondition="@(i => i.When(() => error).Display("Too short", MessageState.Error)
+                                                        .When(() => warning).Display("Weak", MessageState.Warning)
+                                                        .When(() => true).Display("Checked", MessageState.Success)
+                                                        .Build(options => options.BreakOnFirst = false))" />);
+
+        // Assert
+        var message = cut.Find("[slot='message']");
+        Assert.Equal(stateValue, message.GetAttribute("data-message-state"));
+        Assert.Equal(role, message.GetAttribute("role"));
+        Assert.DoesNotContain("color: var(--error)", message.GetAttribute("style") ?? string.Empty);
+    }
+
+    [Fact]
+    public void FluentField_MultipleConditions_WithoutState_AreNotAnnounced()
+    {
+        // Arrange & Act
+        var cut = Render(
+            @<FluentTextInput Id="password"
+                              MessageCondition="@(i => i.When(() => true).Display("Hint")
+                                                        .Build(options => options.BreakOnFirst = false))" />);
+
+        // Assert
+        var message = cut.Find("[slot='message']");
+        Assert.False(message.HasAttribute("data-message-state"));
+        Assert.False(message.HasAttribute("role"));
+    }
+
     private sealed class FluentFieldValidationModel
     {
         public string Name { get; set; } = string.Empty;

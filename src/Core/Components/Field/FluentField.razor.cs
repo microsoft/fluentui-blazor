@@ -302,7 +302,15 @@ public partial class FluentField : FluentComponentBase, IFluentField
             : null);
 
     /// <summary>
-    /// Gets a value indicating whether the message is an error, so it marks the control as invalid.
+    /// Gets the state used to announce the message and to mark the control as invalid: the state of the message,
+    /// or, for messages built from several conditions, the most severe state among them.
+    /// </summary>
+    private MessageState? AnnouncedMessageState
+        => CurrentMessageState
+        ?? FluentFieldCondition.GetCombinedState(InputComponent ?? this, Parameters.MessageTemplate);
+
+    /// <summary>
+    /// Gets a value indicating whether the message itself is an error, so it is shown in the error color.
     /// </summary>
     private bool IsErrorMessage => CurrentMessageState == Components.MessageState.Error;
 

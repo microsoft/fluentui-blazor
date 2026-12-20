@@ -78,6 +78,10 @@ When a message appears, it is announced according to its state:
 - Errors are announced immediately (`role="alert"`, `aria-live="assertive"`).
 - Warnings and successes are announced when the screen reader is idle (`role="status"`, `aria-live="polite"`).
 - Messages without a state are not announced; they are still read as the description.
+- Messages built from several conditions (`BreakOnFirst = false`) are announced by the most severe state among them.
+
+A description set on the control (for example `aria-describedby`) is kept: the message is added after it.
+When a control is inside more than one field (a checkbox in a group, for example), it gets the messages of every field and is invalid when any of them has an error.
 
 These levels can be changed for the whole application:
 

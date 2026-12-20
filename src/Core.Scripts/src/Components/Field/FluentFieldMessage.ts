@@ -29,11 +29,32 @@ export namespace Microsoft.FluentUI.Blazor.Components.Field {
   // Controls a field can wrap in a plain container.
   const focusableSelector = 'fluent-checkbox, fluent-radio, fluent-switch, fluent-text-input, fluent-textarea, input, select, textarea';
 
-  // Watches the `aria-invalid` attribute that Blazor sets on the slotted input, per field.
+  // What one field contributes to a focus target: its messages and whether it marks the target invalid.
+  interface Contribution {
+    messages: HTMLElement[];
+    invalid: boolean;
+  }
+
+  // Per focus target, the contribution of each field that links it. A control can be linked by
+  // more than one field (a checkbox has its own field and can sit in a group's field), so the
+  // description and the invalid state are combined from all of them.
+  const contributions = new WeakMap<HTMLElement, Map<FieldElement, Contribution>>();
+
+  // Per focus target, the message elements this module last wrote to its description,
+  // so references set by the consumer are kept and only these are replaced.
+  const ownedDescriptions = new WeakMap<HTMLElement, Set<Element>>();
+
+  // Per field, the focus targets it linked last time, so a target it no longer links is released.
+  const linkedTargets = new WeakMap<FieldElement, HTMLElement[]>();
+
   // Message slots that already relink the field when their content changes.
   const observedSlots = new WeakSet<HTMLSlotElement>();
 
+  // Watches the `aria-invalid` attribute that Blazor sets on the slotted input, per field.
   const invalidObservers = new WeakMap<FieldElement, { input: HTMLElement; observer: MutationObserver }>();
+
+  // Watches `data-message-state` on the messages of a field, which changes without a `slotchange`.
+  const stateObservers = new WeakMap<FieldElement, MutationObserver>();
 
   /**
    * Links the field's messages and invalid state to the focusable control of its input.
@@ -48,13 +69,11 @@ export namespace Microsoft.FluentUI.Blazor.Components.Field {
 
     observeInvalidAttribute(field, input);
     observeMessageSlot(field);
+    observeMessageState(field);
 
     // fluent-dropdown resolves to its slotted control; other inputs resolve to themselves.
     const labelable = (await field.getLabelableInput?.()) ?? input;
     const targets = getFocusTargets(labelable);
-    if (!targets.length) {
-      return;
-    }
 
     const messages = getMessages(field);
 
@@ -63,13 +82,77 @@ export namespace Microsoft.FluentUI.Blazor.Components.Field {
     const invalid = blazorInvalid
       || messages.some(message => message.dataset.messageState === 'error');
 
+    // Release the targets this field no longer links (for example a checkbox removed from a group).
+    for (const previous of linkedTargets.get(field) ?? []) {
+      if (!targets.includes(previous)) {
+        contributions.get(previous)?.delete(field);
+        apply(previous);
+      }
+    }
+
+    linkedTargets.set(field, targets);
+
     for (const target of targets) {
-      if ('ariaDescribedByElements' in target) {
-        (target as AriaReflection).ariaDescribedByElements = messages.length ? messages : null;
+      let byField = contributions.get(target);
+      if (!byField) {
+        byField = new Map<FieldElement, Contribution>();
+        contributions.set(target, byField);
       }
 
-      setInvalid(target, invalid);
+      byField.set(field, { messages, invalid });
+      apply(target);
     }
+  }
+
+  /**
+   * Writes the combined contributions of every field that links the target:
+   * the description keeps the consumer's references and appends the fields' messages,
+   * and the target is invalid when any of the fields marks it invalid.
+   */
+  function apply(target: HTMLElement): void {
+    const byField = contributions.get(target);
+    let invalid = false;
+    const messages: HTMLElement[] = [];
+
+    for (const [field, contribution] of byField ?? []) {
+      if (!field.isConnected) {
+        byField?.delete(field);
+        continue;
+      }
+
+      invalid ||= contribution.invalid;
+      for (const message of contribution.messages) {
+        if (!messages.includes(message)) {
+          messages.push(message);
+        }
+      }
+    }
+
+    setDescription(target, messages);
+    setInvalid(target, invalid);
+  }
+
+  /**
+   * Sets the field messages as the description of the target, after the references the consumer set
+   * (an `aria-describedby` attribute or `ariaDescribedByElements`). Only the messages written here before
+   * are removed when they go away.
+   */
+  function setDescription(target: HTMLElement, messages: HTMLElement[]): void {
+    if (!('ariaDescribedByElements' in target)) {
+      return;
+    }
+
+    const reflected = target as AriaReflection;
+    const owned = ownedDescriptions.get(target) ?? new Set<Element>();
+    const consumer = (reflected.ariaDescribedByElements ?? []).filter(element => !owned.has(element));
+    const next = [...consumer, ...messages.filter(message => !consumer.includes(message))];
+
+    const current = reflected.ariaDescribedByElements ?? [];
+    if (next.length !== current.length || next.some((element, index) => element !== current[index])) {
+      reflected.ariaDescribedByElements = next.length ? next : null;
+    }
+
+    ownedDescriptions.set(target, new Set(messages));
   }
 
   /**
@@ -129,6 +212,24 @@ export namespace Microsoft.FluentUI.Blazor.Components.Field {
   function getFocusTarget(element: HTMLElement): HTMLElement {
     const control = (element as ControlHost).control;
     return control instanceof HTMLElement ? control : element;
+  }
+
+  /**
+   * Changing the state of a message that stays rendered (warning to error, for example) only updates its
+   * `data-message-state` attribute, which doesn't fire `slotchange`, so the link is refreshed then too.
+   */
+  function observeMessageState(field: FieldElement): void {
+    if (stateObservers.has(field)) {
+      return;
+    }
+
+    const observer = new MutationObserver(records => {
+      if (records.some(record => (record.target as Element).parentElement === field)) {
+        void linkMessages(field);
+      }
+    });
+    observer.observe(field, { subtree: true, attributes: true, attributeFilter: ['data-message-state'] });
+    stateObservers.set(field, observer);
   }
 
   /**
