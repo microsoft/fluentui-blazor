@@ -40,7 +40,7 @@
     {
         <FluentIcon Value="@IconEnd" Slot="@((EmptyContent) ? null : FluentSlot.End)" />
     }
-    else if (IconStart != null && EmptyContent)
+    @if (EmptyContent && (IconStart != null || IconEnd != null))
     {
         <span slot="@FluentSlot.End" hidden></span>
     }

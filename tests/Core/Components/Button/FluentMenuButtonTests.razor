@@ -87,6 +87,33 @@
     }
 
     [Fact]
+    public void FluentMenuButton_IconEnd_WithoutText_RendersCenteredIconOnly()
+    {
+        // Arrange && Act
+        var cut = Render(@<FluentMenuButton Title="Icon button" IconEnd="@Samples.Icons.Info" />);
+        var button = cut.Find("fluent-menu-button");
+
+        // Assert: the end icon is shown without a slot, and the default chevron is hidden
+        Assert.True(button.HasAttribute("icon-only"));
+        Assert.Null(button.QuerySelector("svg")!.GetAttribute("slot"));
+        Assert.NotNull(button.QuerySelector("span[slot='end'][hidden]"));
+    }
+
+    [Fact]
+    public void FluentMenuButton_IconStartAndIconEnd_WithoutText_HidesDefaultChevron()
+    {
+        // Arrange && Act
+        var cut = Render(@<FluentMenuButton Title="Icon button" IconStart="@Samples.Icons.Info" IconEnd="@Samples.Icons.Info" />);
+        var button = cut.Find("fluent-menu-button");
+
+        // Assert: both icons render in the default slot, and the default chevron is hidden
+        Assert.True(button.HasAttribute("icon-only"));
+        Assert.Equal(2, button.QuerySelectorAll("svg").Length);
+        Assert.All(button.QuerySelectorAll("svg"), svg => Assert.Null(svg.GetAttribute("slot")));
+        Assert.NotNull(button.QuerySelector("span[slot='end'][hidden]"));
+    }
+
+    [Fact]
     public void FluentMenuButton_WithoutContent_RendersIconOnly()
     {
         // Arrange && Act
