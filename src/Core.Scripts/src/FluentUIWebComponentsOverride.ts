@@ -2,9 +2,11 @@
 /// <reference path="./d-ts/Blazor.d.ts" />
 import type { Menu } from "@fluentui/web-components";
 import { Microsoft as MenuDisabledTriggerFile } from "./Components/Menu/FluentMenuDisabledTrigger";
+import { Microsoft as FieldMessageFile } from "./Components/Field/FluentFieldMessage";
 
 export namespace Microsoft.FluentUI.Override {
     import MenuDisabledTrigger = MenuDisabledTriggerFile.FluentUI.Blazor.Components.Menu;
+    import FieldMessage = FieldMessageFile.FluentUI.Blazor.Components.Field;
 
     interface NavigationElement extends HTMLElement {
         href: string;
@@ -71,6 +73,20 @@ export namespace Microsoft.FluentUI.Override {
 
             // Menus connected before this override (prerendered markup) did not go through it.
             document.querySelectorAll<Menu>('fluent-menu').forEach(MenuDisabledTrigger.keepClosedWhileTriggerDisabled);
+
+            /**
+             * fluent-field
+             * Ties the message to the focusable control and forwards the invalid state (see FluentFieldMessage.ts).
+             */
+            const field = await registry.whenDefined('fluent-field');
+            const fieldInputChanged = field.prototype.inputChanged;
+            field.prototype.inputChanged = function (this: HTMLElement, prev: HTMLElement, next: HTMLElement): void {
+                fieldInputChanged.call(this, prev, next);
+                void FieldMessage.linkMessages(this);
+            };
+
+            // Fields connected before this override (prerendered markup) did not go through it.
+            document.querySelectorAll<HTMLElement>('fluent-field').forEach(f => void FieldMessage.linkMessages(f));
 
             /**
              * fluent-dropdown

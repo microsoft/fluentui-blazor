@@ -477,6 +477,60 @@
         Assert.Contains("My label", cut.Markup);
     }
 
+    [Fact]
+    public async Task FluentField_ValidationMessage_IsAnnouncedErrorWithId()
+    {
+        // Arrange
+        var model = new FluentFieldValidationModel();
+        var editContext = new EditContext(model);
+        var messageStore = new ValidationMessageStore(editContext);
+
+        var cut = Render(
+            @<CascadingValue Value="@editContext">
+                <FluentField Id="name" ValueExpression="@(() => model.Name)">Field content</FluentField>
+            </CascadingValue>);
+
+        // Act
+        await cut.InvokeAsync(() =>
+        {
+            messageStore.Add(editContext.Field(nameof(FluentFieldValidationModel.Name)), "Name is invalid");
+            editContext.NotifyValidationStateChanged();
+        });
+
+        // Assert
+        var message = cut.Find("[slot='message']");
+        Assert.Equal("name-message", message.GetAttribute("id"));
+        Assert.Equal("alert", message.GetAttribute("role"));
+        Assert.Equal("error", message.GetAttribute("data-message-state"));
+    }
+
+    [Theory]
+    [InlineData(MessageState.Success)]
+    [InlineData(MessageState.Warning)]
+    public void FluentField_NonErrorMessage_IsNotAnnouncedAsError(MessageState state)
+    {
+        // Arrange & Act
+        var cut = Render(@<FluentField Id="name" MessageState="@state">Field content</FluentField>);
+
+        // Assert
+        var message = cut.Find("[slot='message']");
+        Assert.Equal("name-message", message.GetAttribute("id"));
+        Assert.False(message.HasAttribute("role"));
+        Assert.False(message.HasAttribute("data-message-state"));
+    }
+
+    [Fact]
+    public void FluentField_ErrorIconMessage_IsAnnouncedError()
+    {
+        // Arrange & Act
+        var cut = Render(@<FluentField Message="Choose a day." MessageIcon="@FluentStatus.ErrorIcon" MessageCondition="@FluentFieldCondition.Always">Field content</FluentField>);
+
+        // Assert
+        var message = cut.Find("[slot='message']");
+        Assert.Equal("alert", message.GetAttribute("role"));
+        Assert.Equal("error", message.GetAttribute("data-message-state"));
+    }
+
     private sealed class FluentFieldValidationModel
     {
         public string Name { get; set; } = string.Empty;

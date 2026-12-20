@@ -260,6 +260,7 @@ public partial class FluentField : FluentComponentBase, IFluentField
                 "field" => $"{id}-field",
                 "input" => $"{id}",
                 "label" => $"{id}-label",
+                "message" => $"{id}-message",
                 _ => throw new ArgumentException($"Invalid slot: {slot}"),
             };
         }
@@ -270,6 +271,7 @@ public partial class FluentField : FluentComponentBase, IFluentField
             "field" => Id,
             "input" => string.IsNullOrEmpty(ForId) ? $"{Id ?? _defaultId}-input" : ForId,
             "label" => string.IsNullOrEmpty(Id) ? null : $"{Id}-label",
+            "message" => $"{Id ?? _defaultId}-message",
             _ => throw new ArgumentException($"Invalid slot: {slot}"),
         };
     }
@@ -286,6 +288,13 @@ public partial class FluentField : FluentComponentBase, IFluentField
         || Parameters.MessageState is not null;
 
     private bool HasValidationMessages => ValidationMessages.Any();
+
+    /// <summary>
+    /// Gets a value indicating whether the message is an error, so it is announced and marks the control as invalid.
+    /// </summary>
+    private bool IsErrorMessage
+        => Parameters.MessageState == Components.MessageState.Error
+        || Parameters.MessageIcon == FluentStatus.ErrorIcon;
 
     private bool HasMessageOrCondition
        => HasMessage || Parameters.MessageCondition is not null;

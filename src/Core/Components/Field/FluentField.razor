@@ -73,12 +73,20 @@ else
             @if (HasValidationMessages)
             {
                 <FluentValidationMessage TValue="object"
-                                         Field="@_fieldIdentifier" />
+                                         Field="@_fieldIdentifier"
+                                         id="@GetId("message")"
+                                         role="alert"
+                                         data-message-state="error" />
             }
             else {
                 if (!HasValidationMessages && HasMessageOrCondition && Parameters.MessageCondition?.Invoke(InputComponent ?? this) == true)
                 {
-                    <FluentText slot="@FluentSlot.FieldMessage" Size="@TextSize.Size200" Style="@(Parameters.MessageIcon == FluentStatus.ErrorIcon ? "color: var(--error);" : "")">
+                    <FluentText slot="@FluentSlot.FieldMessage"
+                                id="@GetId("message")"
+                                role="@(IsErrorMessage ? "alert" : null)"
+                                data-message-state="@(IsErrorMessage ? "error" : null)"
+                                Size="@TextSize.Size200"
+                                Style="@(IsErrorMessage ? "color: var(--error);" : "")">
 
                         @CreateIcon(Parameters.MessageIcon)
 
