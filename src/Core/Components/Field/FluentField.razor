@@ -74,18 +74,14 @@ else
             {
                 <FluentValidationMessage TValue="object"
                                          Field="@_fieldIdentifier"
-                                         id="@GetId("message")"
-                                         role="@GetMessageRole(GetAnnouncement(Components.MessageState.Error))"
-                                         aria-live="@GetMessageAriaLive(GetAnnouncement(Components.MessageState.Error))"
+                                         role="alert"
                                          data-message-state="error" />
             }
             else {
                 if (!HasValidationMessages && HasMessageOrCondition && Parameters.MessageCondition?.Invoke(InputComponent ?? this) == true)
                 {
                     <FluentText slot="@FluentSlot.FieldMessage"
-                                id="@GetId("message")"
-                                role="@GetMessageRole(GetAnnouncement(AnnouncedMessageState))"
-                                aria-live="@GetMessageAriaLive(GetAnnouncement(AnnouncedMessageState))"
+                                role="@(AnnouncedMessageState == Components.MessageState.Error ? "alert" : null)"
                                 data-message-state="@GetMessageStateValue(AnnouncedMessageState)"
                                 Size="@TextSize.Size200"
                                 Style="@(IsErrorMessage ? "color: var(--error);" : "")">

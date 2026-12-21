@@ -56,11 +56,6 @@ public class LibraryConfiguration
     public LibraryToastOptions Toast { get; } = new LibraryToastOptions();
 
     /// <summary>
-    /// Gets the options for the messages of the library fields.
-    /// </summary>
-    public LibraryFieldOptions Field { get; } = new LibraryFieldOptions();
-
-    /// <summary>
     /// Gets or sets a value indicating whether Fluent input components should use the
     /// browser's native constraint validation UI by default (e.g., showing built-in
     /// validation bubbles). Default is false. Consumers can opt-in to enable the

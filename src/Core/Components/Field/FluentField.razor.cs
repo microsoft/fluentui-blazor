@@ -5,7 +5,6 @@
 using System.Linq.Expressions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
-using Microsoft.FluentUI.AspNetCore.Components.Extensions;
 using Microsoft.FluentUI.AspNetCore.Components.Utilities;
 
 namespace Microsoft.FluentUI.AspNetCore.Components;
@@ -261,7 +260,6 @@ public partial class FluentField : FluentComponentBase, IFluentField
                 "field" => $"{id}-field",
                 "input" => $"{id}",
                 "label" => $"{id}-label",
-                "message" => $"{id}-message",
                 _ => throw new ArgumentException($"Invalid slot: {slot}"),
             };
         }
@@ -272,7 +270,6 @@ public partial class FluentField : FluentComponentBase, IFluentField
             "field" => Id,
             "input" => string.IsNullOrEmpty(ForId) ? $"{Id ?? _defaultId}-input" : ForId,
             "label" => string.IsNullOrEmpty(Id) ? null : $"{Id}-label",
-            "message" => $"{Id ?? _defaultId}-message",
             _ => throw new ArgumentException($"Invalid slot: {slot}"),
         };
     }
@@ -302,8 +299,8 @@ public partial class FluentField : FluentComponentBase, IFluentField
             : null);
 
     /// <summary>
-    /// Gets the state used to announce the message and to mark the control as invalid: the state of the message,
-    /// or, for messages built from several conditions, the most severe state among them.
+    /// Gets the state the field script reads (an error is announced and marks the control as invalid):
+    /// the state of the message or, for messages built from several conditions, the most severe one.
     /// </summary>
     private MessageState? AnnouncedMessageState
         => CurrentMessageState
@@ -313,38 +310,6 @@ public partial class FluentField : FluentComponentBase, IFluentField
     /// Gets a value indicating whether the message itself is an error, so it is shown in the error color.
     /// </summary>
     private bool IsErrorMessage => CurrentMessageState == Components.MessageState.Error;
-
-    /// <summary>
-    /// Gets how assistive technologies announce a message in the given state (see <see cref="LibraryFieldOptions"/>).
-    /// </summary>
-    private AriaLive GetAnnouncement(MessageState? state)
-    {
-        var options = Configuration.Field;
-        return state switch
-        {
-            Components.MessageState.Error => options.ErrorMessageAnnouncement,
-            Components.MessageState.Warning => options.WarningMessageAnnouncement,
-            Components.MessageState.Success => options.SuccessMessageAnnouncement,
-            _ => options.InfoMessageAnnouncement,
-        };
-    }
-
-    /// <summary>
-    /// Gets the role of a message announced with <paramref name="announcement"/>:
-    /// <c>alert</c> when assertive, <c>status</c> when polite, none when off.
-    /// </summary>
-    private static string? GetMessageRole(AriaLive announcement) => announcement switch
-    {
-        AriaLive.Assertive => "alert",
-        AriaLive.Polite => "status",
-        _ => null,
-    };
-
-    /// <summary>
-    /// Gets the <c>aria-live</c> value of a message announced with <paramref name="announcement"/>; none when off.
-    /// </summary>
-    private static string? GetMessageAriaLive(AriaLive announcement)
-        => announcement == AriaLive.Off ? null : announcement.ToAttributeValue();
 
     /// <summary>
     /// Gets the <c>data-message-state</c> value read by the field script (only <c>error</c> marks the control invalid).

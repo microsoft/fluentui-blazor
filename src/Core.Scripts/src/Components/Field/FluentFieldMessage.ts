@@ -26,26 +26,9 @@ export namespace Microsoft.FluentUI.Blazor.Components.Field {
   // Marks an `aria-invalid` attribute added by this module, so only that one is ever removed.
   const ownedMarker = 'data-field-invalid';
 
-  // Controls a field can wrap in a plain container.
-  const focusableSelector = 'fluent-checkbox, fluent-radio, fluent-switch, fluent-text-input, fluent-textarea, input, select, textarea';
-
-  // What one field contributes to a focus target: its messages and whether it marks the target invalid.
-  interface Contribution {
-    messages: HTMLElement[];
-    invalid: boolean;
-  }
-
-  // Per focus target, the contribution of each field that links it. A control can be linked by
-  // more than one field (a checkbox has its own field and can sit in a group's field), so the
-  // description and the invalid state are combined from all of them.
-  const contributions = new WeakMap<HTMLElement, Map<FieldElement, Contribution>>();
-
   // Per focus target, the message elements this module last wrote to its description,
   // so references set by the consumer are kept and only these are replaced.
   const ownedDescriptions = new WeakMap<HTMLElement, Set<Element>>();
-
-  // Per field, the focus targets it linked last time, so a target it no longer links is released.
-  const linkedTargets = new WeakMap<FieldElement, HTMLElement[]>();
 
   // Message slots that already relink the field when their content changes.
   const observedSlots = new WeakSet<HTMLSlotElement>();
@@ -73,7 +56,7 @@ export namespace Microsoft.FluentUI.Blazor.Components.Field {
 
     // fluent-dropdown resolves to its slotted control; other inputs resolve to themselves.
     const labelable = (await field.getLabelableInput?.()) ?? input;
-    const targets = getFocusTargets(labelable);
+    const target = getFocusTarget(labelable);
 
     const messages = getMessages(field);
 
@@ -81,52 +64,6 @@ export namespace Microsoft.FluentUI.Blazor.Components.Field {
     const blazorInvalid = input.getAttribute('aria-invalid') === 'true' && !input.hasAttribute(ownedMarker);
     const invalid = blazorInvalid
       || messages.some(message => message.dataset.messageState === 'error');
-
-    // Release the targets this field no longer links (for example a checkbox removed from a group).
-    for (const previous of linkedTargets.get(field) ?? []) {
-      if (!targets.includes(previous)) {
-        contributions.get(previous)?.delete(field);
-        apply(previous);
-      }
-    }
-
-    linkedTargets.set(field, targets);
-
-    for (const target of targets) {
-      let byField = contributions.get(target);
-      if (!byField) {
-        byField = new Map<FieldElement, Contribution>();
-        contributions.set(target, byField);
-      }
-
-      byField.set(field, { messages, invalid });
-      apply(target);
-    }
-  }
-
-  /**
-   * Writes the combined contributions of every field that links the target:
-   * the description keeps the consumer's references and appends the fields' messages,
-   * and the target is invalid when any of the fields marks it invalid.
-   */
-  function apply(target: HTMLElement): void {
-    const byField = contributions.get(target);
-    let invalid = false;
-    const messages: HTMLElement[] = [];
-
-    for (const [field, contribution] of byField ?? []) {
-      if (!field.isConnected) {
-        byField?.delete(field);
-        continue;
-      }
-
-      invalid ||= contribution.invalid;
-      for (const message of contribution.messages) {
-        if (!messages.includes(message)) {
-          messages.push(message);
-        }
-      }
-    }
 
     setDescription(target, messages);
     setInvalid(target, invalid);
@@ -196,19 +133,9 @@ export namespace Microsoft.FluentUI.Blazor.Components.Field {
   }
 
   /**
-   * Gets the elements that receive focus: the inner control of components that render one in their
+   * Gets the element that receives focus: the inner control of components that render one in their
    * shadow root (fluent-text-input, fluent-textarea), otherwise the element itself.
-   * When the field wraps several controls in a plain container (a group of checkboxes or radios),
-   * each of them is a target.
    */
-  function getFocusTargets(element: HTMLElement): HTMLElement[] {
-    if (element.slot === 'input' && element.localName === 'div' && !element.hasAttribute('tabindex')) {
-      return Array.from(element.querySelectorAll<HTMLElement>(focusableSelector)).map(getFocusTarget);
-    }
-
-    return [getFocusTarget(element)];
-  }
-
   function getFocusTarget(element: HTMLElement): HTMLElement {
     const control = (element as ControlHost).control;
     return control instanceof HTMLElement ? control : element;

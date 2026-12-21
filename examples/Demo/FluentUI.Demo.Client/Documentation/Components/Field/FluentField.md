@@ -72,28 +72,11 @@ This enables the message to be displayed, which is not the case by default.
 ### Accessibility
 
 The message is the description of the control that receives focus, so a screen reader reads it when the control is focused.
-An error message (`MessageState.Error`, the error icon or a validation message) also marks that control as invalid (`aria-invalid`).
-
-When a message appears, it is announced according to its state:
-- Errors are announced immediately (`role="alert"`, `aria-live="assertive"`).
-- Warnings and successes are announced when the screen reader is idle (`role="status"`, `aria-live="polite"`).
-- Messages without a state are not announced; they are still read as the description.
-- Messages built from several conditions (`BreakOnFirst = false`) are announced by the most severe state among them.
-
 A description set on the control (for example `aria-describedby`) is kept: the message is added after it.
-When a control is inside more than one field (a checkbox in a group, for example), it gets the messages of every field and is invalid when any of them has an error.
 
-These levels can be changed for the whole application:
-
-```csharp
-builder.Services.AddFluentUIComponents(config =>
-{
-    config.Field.ErrorMessageAnnouncement = AriaLive.Assertive;   // default
-    config.Field.WarningMessageAnnouncement = AriaLive.Polite;    // default
-    config.Field.SuccessMessageAnnouncement = AriaLive.Off;       // default is Polite
-    config.Field.InfoMessageAnnouncement = AriaLive.Off;          // default
-});
-```
+An error message (`MessageState.Error`, the error icon or a validation message) is announced when it appears (`role="alert"`)
+and marks that control as invalid (`aria-invalid`).
+Messages built from several conditions (`BreakOnFirst = false`) are an error when any of them is.
 
 ## Input components
 
