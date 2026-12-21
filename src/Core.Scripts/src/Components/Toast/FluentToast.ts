@@ -119,8 +119,8 @@ export namespace Microsoft.FluentUI.Blazor.Components.Toast {
       this.addEventListener('pointerout', this.handlePointerOut, true);
       this.addEventListener('focusin', this.handleFocusIn, true);
       this.addEventListener('focusout', this.handleFocusOut, true);
-      window.addEventListener('blur', this.handleWindowBlur, true);
-      window.addEventListener('focus', this.handleWindowFocus, true);
+      window.addEventListener('blur', this.handleWindowBlur);
+      window.addEventListener('focus', this.handleWindowFocus);
       this.updateSlotStates();
       if (typeof ResizeObserver !== 'undefined') {
         this.resizeObserver = new ResizeObserver(() => {
@@ -140,8 +140,8 @@ export namespace Microsoft.FluentUI.Blazor.Components.Toast {
       this.removeEventListener('pointerout', this.handlePointerOut, true);
       this.removeEventListener('focusin', this.handleFocusIn, true);
       this.removeEventListener('focusout', this.handleFocusOut, true);
-      window.removeEventListener('blur', this.handleWindowBlur, true);
-      window.removeEventListener('focus', this.handleWindowFocus, true);
+      window.removeEventListener('blur', this.handleWindowBlur);
+      window.removeEventListener('focus', this.handleWindowFocus);
       this.resizeObserver?.disconnect();
       this.resizeObserver = null;
       this.clearTimeout();
@@ -178,13 +178,21 @@ export namespace Microsoft.FluentUI.Blazor.Components.Toast {
       this.resume('focus');
     };
 
-    private handleWindowBlur = () => {
+    private handleWindowBlur = (event: FocusEvent) => {
+      if (event.target !== window) {
+        return;
+      }
+
       if (this.attributeIsTrue('pause-on-window-blur')) {
         this.pause('window');
       }
     };
 
-    private handleWindowFocus = () => {
+    private handleWindowFocus = (event: FocusEvent) => {
+      if (event.target !== window) {
+        return;
+      }
+
       if (this.attributeIsTrue('pause-on-window-blur')) {
         this.resume('window');
       }
