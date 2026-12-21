@@ -1,0 +1,26 @@
+﻿@page "/list/autocomplete/keyboard-selection"
+
+<div>
+    Selected items: <span data-testid="selected-items">@string.Join(", ", SelectedItems)</span>
+</div>
+
+<FluentAutocomplete TValue="string"
+                    TOption="string"
+                    Label="Fruit"
+                    Multiple="true"
+                    Items="Options"
+                    @bind-SelectedItems="SelectedItems" />
+
+@code
+{
+    IEnumerable<string> SelectedItems { get; set; } = [];
+
+    List<string> Options = new List<string>
+    {
+        "Apple",
+        "Apricot",
+        "Avocado",
+        "Banana",
+        "Cherry"
+    };
+}
