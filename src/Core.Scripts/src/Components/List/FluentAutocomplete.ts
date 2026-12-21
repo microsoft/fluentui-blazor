@@ -99,9 +99,17 @@ export namespace Microsoft.FluentUI.Blazor.Components.Autocomplete {
       this.input.addEventListener('keydown', this.keydownHandler);
       this.input.addEventListener('input', this.inputChangeHandler);
       this.Popover.addEventListener('toggle', this.popoverToggleHandler);
+
+      // Blazor re-creates the option elements when the filtered list is rebuilt,
+      // which drops the 'hovered' attribute (e.g. when results return after a
+      // filter with no matches, while the popover stays open). Watch for the
+      // option elements being replaced so the hover can be restored.
+      this.optionsObserver = new MutationObserver(this.optionsChangedHandler);
+      this.optionsObserver.observe(this.Popover, { childList: true, subtree: true });
     }
 
     private Popover: IFluentPopover;
+    private optionsObserver: MutationObserver;
 
     /**
      * Handles keydown events on the autocomplete input to manage option hovering and selection.
@@ -210,6 +218,20 @@ export namespace Microsoft.FluentUI.Blazor.Components.Autocomplete {
      */
     private inputChangeHandler = (): void => {
       this.setHoverFirstOption();
+    }
+
+    /**
+     * Restores the hover on the first option when the option elements have been
+     * replaced while the popover is open and no option is hovered anymore, so
+     * Enter keeps selecting the first option.
+     */
+    private optionsChangedHandler = (): void => {
+      if (!this.isPopoverOpen()) return;
+
+      const options = this.getOptions();
+      if (options.length > 0 && !options.some(o => o.hasAttribute('hovered'))) {
+        this.setHover(options, 0);
+      }
     }
 
     /**
