@@ -3,6 +3,7 @@
 // ------------------------------------------------------------------------
 
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
 
 namespace Microsoft.FluentUI.AspNetCore.Components;
 
@@ -60,6 +61,11 @@ public class FluentFieldCondition
             {
                 if (item.Condition.Invoke())
                 {
+                    if (_value.MessageTemplate?.Target is CombinedMessage)
+                    {
+                        _value.MessageTemplate = null;
+                    }
+
                     _value.MessageState = item.State;
                     _value.Message = item.Message;
                     _value.MessageIcon = item.Icon;
@@ -71,14 +77,20 @@ public class FluentFieldCondition
         }
 
         // Display all conditions that are true.
-        var messages = new List<RenderFragment>();
+        var messages = new CombinedMessage();
         foreach (var item in _listOfConditions)
         {
             if (item.Condition.Invoke())
             {
+                var state = FluentFieldParameterSelector.GetMessageState(item.State, item.Icon);
+                if (messages.State is null || state == MessageState.Error)
+                {
+                    messages.State = state;
+                }
+
                 var coloredMessage = FluentFieldParameterSelector.StateToMessageTemplate(item.State, item.Message);
 
-                messages.Add(builder =>
+                messages.Fragments.Add(builder =>
                 {
                     builder.OpenElement(0, "div");
                     builder.AddContent(1, FluentField.CreateIcon(item.Icon ?? FluentFieldParameterSelector.StateToIcon(item.State)));
@@ -97,15 +109,8 @@ public class FluentFieldCondition
             }
         }
 
-        _value.MessageTemplate = builder =>
-        {
-            foreach (var message in messages)
-            {
-                message(builder);
-            }
-        };
-
-        return messages.Count > 0;
+        _value.MessageTemplate = messages.Render;
+        return messages.Fragments.Count > 0;
     }
 
     /// <summary>
@@ -117,5 +122,20 @@ public class FluentFieldCondition
         var config = new FluentFieldConditionOptions();
         options.Invoke(config);
         return Build(config);
+    }
+
+    // Keep the announcement state on the template without changing each message's icon or color.
+    internal sealed class CombinedMessage
+    {
+        internal List<RenderFragment> Fragments { get; } = [];
+        internal MessageState? State { get; set; }
+
+        internal void Render(RenderTreeBuilder builder)
+        {
+            foreach (var fragment in Fragments)
+            {
+                fragment(builder);
+            }
+        }
     }
 }

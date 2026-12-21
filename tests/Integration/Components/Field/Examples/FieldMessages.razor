@@ -1,0 +1,42 @@
+@page "/field/messages"
+@using System.ComponentModel.DataAnnotations
+
+<EditForm Model="@_model" OnInvalidSubmit="@(() => _submitted = true)" novalidate>
+    <DataAnnotationsValidator />
+    <FluentTextInput Id="name" Label="Name" @bind-Value="_model.Name" />
+    <FluentSelect Id="record" Label="Record" Items="@_records" @bind-Value="_model.Record"
+                  Message="Choose a record" MessageState="@(_submitted ? MessageState.Error : MessageState.Warning)">
+        <FieldStartTemplate>1.</FieldStartTemplate>
+    </FluentSelect>
+    <span id="hint">Weekday</span>
+    <FluentField Message="Choose a day" MessageState="MessageState.Error" MessageCondition="@(_ => _submitted)">
+        <FluentCheckbox Id="monday" Label="Monday" aria-describedby="hint" @bind-Value="_model.Monday" />
+        @if (_showTuesday)
+        {
+            <FluentCheckbox Id="tuesday" Label="Tuesday" @bind-Value="_model.Tuesday"
+                            Message="Tuesday only" MessageState="MessageState.Error" />
+        }
+    </FluentField>
+    <button type="submit">Save</button>
+    <button type="button" @onclick="@(() => _showTuesday = true)">Add Tuesday</button>
+    <button type="button" @onclick="@(() => _submitted = false)">Clear</button>
+</EditForm>
+
+<FluentCheckbox Id="external" Label="External validation" aria-invalid="true"
+                Message="Another error" MessageState="MessageState.Error" MessageCondition="@(_ => _submitted)" />
+
+@code {
+    private readonly Model _model = new();
+    private readonly string[] _records = ["A", "B"];
+    private bool _submitted;
+    private bool _showTuesday;
+
+    private sealed class Model
+    {
+        [Required(ErrorMessage = "Enter a name")]
+        public string? Name { get; set; }
+        public string? Record { get; set; }
+        public bool Monday { get; set; }
+        public bool Tuesday { get; set; }
+    }
+}

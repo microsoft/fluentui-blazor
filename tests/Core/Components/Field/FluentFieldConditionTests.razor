@@ -169,7 +169,26 @@
         // Assert
         foreach (var message in expectedMessages)
         {
-            cut.Markup.Contains(message);
+            Assert.Contains(message, cut.Markup);
         }
+
+        Assert.Equal(value.Length < 8 ? "alert" : null, cut.Find("[slot='message']").GetAttribute("role"));
+    }
+
+    [Fact]
+    public void FluentFieldCondition_CombinedIconError_OverridesSuccess()
+    {
+        // Arrange & Act
+        var cut = Render(
+            @<FluentTextInput MessageState="MessageState.Success"
+                              MessageCondition="@(field => field.When(() => true).Display("Valid format", MessageState.Success)
+                                                               .When(() => true).Display("Too short", FluentStatus.ErrorIcon)
+                                                               .Build(options => options.BreakOnFirst = false))" />);
+
+        // Assert
+        var message = cut.Find("[slot='message']");
+        Assert.Equal("alert", message.GetAttribute("role"));
+        Assert.Contains("Too short", message.TextContent);
+        Assert.Contains("Valid format", message.TextContent);
     }
 }

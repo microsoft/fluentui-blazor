@@ -1,5 +1,28 @@
+import { Updates } from '@microsoft/fast-element';
 
 export namespace Microsoft.FluentUI.Blazor.Utilities.Attributes {
+
+  /** Apply field validation to the focus target, not just its web component host. */
+  export async function setFieldMessage(id: string, description: string | null, invalid: string | null): Promise<void> {
+    // FAST inserts the dropdown's slotted control during its next update.
+    await Updates.next();
+    const host = document.getElementById(id);
+    if (!host) {
+      return;
+    }
+
+    const target = 'control' in host && host.control instanceof HTMLElement ? host.control : host;
+    setOrRemoveAttribute(target, 'aria-invalid', invalid);
+
+    // ID references cannot cross from the shadow input to a message in the light DOM.
+    if (target.getRootNode() !== host.getRootNode()) {
+      target.ariaDescribedByElements = description?.split(/\s+/)
+        .map(id => document.getElementById(id))
+        .filter(element => element !== null) ?? null;
+    } else {
+      setOrRemoveAttribute(target, 'aria-describedby', description);
+    }
+  }
 
   /**
    * Copies an attribute from a regular element to a shadow DOM element.

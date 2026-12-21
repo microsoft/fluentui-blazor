@@ -100,8 +100,10 @@
         });
 
         // Assert
-        Assert.Contains("Name is invalid", cut.Markup);
-        Assert.Contains("slot=\"message\"", cut.Markup);
+        var message = cut.Find("[slot='message']");
+        Assert.Contains("Name is invalid", message.TextContent);
+        Assert.Equal("alert", message.GetAttribute("role"));
+        Assert.False(string.IsNullOrEmpty(message.Id));
     }
 
     [Fact]

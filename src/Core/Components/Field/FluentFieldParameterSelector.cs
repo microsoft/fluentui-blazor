@@ -143,6 +143,12 @@ internal class FluentFieldParameterSelector : IFluentField
         => LabelInfo is not null
         && (!string.IsNullOrEmpty(LabelInfo.InfoText) || !string.IsNullOrEmpty(LabelInfo.InfoActionLink));
 
+    internal static MessageState? GetMessageState(MessageState? state, Icon? icon)
+        => state ?? (icon == FluentStatus.ErrorIcon ? Components.MessageState.Error
+            : icon == FluentStatus.WarningIcon ? Components.MessageState.Warning
+            : icon == FluentStatus.SuccessIcon ? Components.MessageState.Success
+            : null);
+
     /// <summary />
     internal static Icon? StateToIcon(MessageState? state)
     {

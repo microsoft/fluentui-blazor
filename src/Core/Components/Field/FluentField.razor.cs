@@ -14,7 +14,11 @@ namespace Microsoft.FluentUI.AspNetCore.Components;
 /// </summary>
 public partial class FluentField : FluentComponentBase, IFluentField
 {
+    private const FieldMessageAnnouncement Announcement = FieldMessageAnnouncement.Errors;
     private readonly string _defaultId = Identifier.NewId();
+    private string? _messageId;
+    private MessageState? _messageState;
+    private (string? Description, string? Invalid) _previousMessage;
     private EditContext? _previousEditContext;
     private LambdaExpression? _previousFieldAccessor;
     private readonly EventHandler<ValidationStateChangedEventArgs> _validationStateChangedHandler;
@@ -49,6 +53,9 @@ public partial class FluentField : FluentComponentBase, IFluentField
     /// </summary>
     [CascadingParameter(Name = "HideFluentField")]
     internal bool HideFluentField { get; set; }
+
+    [CascadingParameter(Name = "FluentField")]
+    private FluentField? ParentField { get; set; }
 
     /// <summary>
     /// Gets or sets the current <see cref="EditContext"/>.
@@ -161,6 +168,14 @@ public partial class FluentField : FluentComponentBase, IFluentField
 
     private FluentFieldParameterSelector Parameters => new(this, Localizer);
 
+    private string? MessageRole => (Announcement, _messageState) switch
+    {
+        (FieldMessageAnnouncement.None, _) or (_, null) => null,
+        (_, Components.MessageState.Error) => "alert",
+        (FieldMessageAnnouncement.All, _) => "status",
+        _ => null,
+    };
+
     /// <inheritdoc />
     protected override void OnParametersSet()
     {
@@ -209,6 +224,11 @@ public partial class FluentField : FluentComponentBase, IFluentField
     {
         await base.OnAfterRenderAsync(firstRender);
 
+        if (!HideFluentField && !string.IsNullOrEmpty(ForId))
+        {
+            await UpdateMessageAsync();
+        }
+
         if (firstRender)
         {
             // Only for FluentTextInput, FluentTextArea and FluentNumberInput
@@ -229,6 +249,55 @@ public partial class FluentField : FluentComponentBase, IFluentField
 
                 await JSRuntime.InvokeFluentVoidAsync("Microsoft.FluentUI.Blazor.Utilities.Attributes.copyToShadow", targetId, ".control", "aria-label", ariaLabel);
             }
+        }
+    }
+
+    private void SetMessage(bool hasValidation, bool showMessage, FluentFieldParameterSelector parameters, RenderFragment? template)
+    {
+        if (hasValidation)
+        {
+            _messageId = $"{_defaultId}-validation";
+            _messageState = Components.MessageState.Error;
+            return;
+        }
+
+        if (!showMessage || (template is null && parameters.MessageIcon is null && string.IsNullOrWhiteSpace(parameters.Message)))
+        {
+            _messageId = null;
+            _messageState = null;
+            return;
+        }
+
+        _messageId = $"{_defaultId}-message";
+        _messageState = template?.Target is FluentFieldCondition.CombinedMessage combined
+            ? combined.State
+            : FluentFieldParameterSelector.GetMessageState(parameters.MessageState, parameters.MessageIcon);
+    }
+
+    private async Task UpdateMessageAsync()
+    {
+        var attributes = (InputComponent as IFluentComponentBase)?.AdditionalAttributes;
+        var description = attributes?.GetValueOrDefault("aria-describedby") as string;
+        var invalid = attributes?.GetValueOrDefault("aria-invalid") as string;
+
+        // A checkbox can have both its own validation message and a group message.
+        for (var field = this; field is not null; field = field.ParentField)
+        {
+            if (field._messageId is not null)
+            {
+                description = string.IsNullOrEmpty(description) ? field._messageId : $"{description} {field._messageId}";
+            }
+
+            if (field._messageState == Components.MessageState.Error)
+            {
+                invalid = "true";
+            }
+        }
+
+        if (_previousMessage != (description, invalid))
+        {
+            _previousMessage = (description, invalid);
+            await JSRuntime.InvokeFluentVoidAsync("Microsoft.FluentUI.Blazor.Utilities.Attributes.setFieldMessage", ForId, description, invalid);
         }
     }
 
@@ -279,16 +348,7 @@ public partial class FluentField : FluentComponentBase, IFluentField
         || Parameters.LabelTemplate is not null
         || Parameters.HasLabelInfo;
 
-    private bool HasMessage
-        => !string.IsNullOrWhiteSpace(Parameters.Message)
-        || Parameters.MessageTemplate is not null
-        || Parameters.MessageIcon is not null
-        || Parameters.MessageState is not null;
-
     private bool HasValidationMessages => ValidationMessages.Any();
-
-    private bool HasMessageOrCondition
-       => HasMessage || Parameters.MessageCondition is not null;
 
     private IEnumerable<string> ValidationMessages => _hasFieldIdentifier && CurrentEditContext is not null
         ? CurrentEditContext.GetValidationMessages(_fieldIdentifier)
