@@ -124,6 +124,31 @@
     }
 
     [Fact]
+    public async Task FluentDataGridRow_HandleOnRowClickAsync_RerenderDuringOnSelect()
+    {
+        // Arrange
+        var rowClickInvoked = false;
+        IRenderedComponent<FluentDataGrid<Person>> cut = null!;
+
+        cut = Render<FluentDataGrid<Person>>(
+            @<FluentDataGrid TGridItem="Person" Items="@People" GenerateHeader="DataGridGeneratedHeaderType.None">
+                <SelectColumn TGridItem="Person"
+                              SelectMode="DataGridSelectMode.Multiple"
+                              Selectable="@(x => x.PersonId > 0)"
+                              SelectFromEntireRow="true"
+                              OnSelect="@(e => { rowClickInvoked = true; cut.Render(); })" />
+                <PropertyColumn Property="@(x => x)" Title="Value" />
+            </FluentDataGrid>);
+
+        // Act
+        var row = cut.FindComponent<FluentDataGridRow<Person>>();
+        await row.Instance.HandleOnRowClickAsync(row.Instance.RowId);
+
+        // Assert
+        Assert.True(rowClickInvoked);
+    }
+
+    [Fact]
     public async Task FluentDataGridRow_HandleOnRowClickAsync_EmptyRow()
     {
         // Arrange
@@ -277,14 +302,15 @@
 		var items = new List<Person>(People).AsQueryable();
 		var rowKeyDownInvoked = false;
 		bool click = false;
+		IRenderedComponent<FluentDataGrid<Person>> cut = null!;
 
-        var cut = Render<FluentDataGrid<Person>>(
-            @<FluentDataGrid TGridItem="Person" Items="@People" GenerateHeader="DataGridGeneratedHeaderType.None" OnRowClick="()=>{click=true;}">
-            <SelectColumn TGridItem="Person"
-                          SelectMode="DataGridSelectMode.Multiple"
-                          Selectable="@(x => x.PersonId > 0)"
-                          SelectFromEntireRow="true"
-                          OnSelect="@(e => rowKeyDownInvoked = true)" />
+		cut = Render<FluentDataGrid<Person>>(
+			@<FluentDataGrid TGridItem="Person" Items="@People" GenerateHeader="DataGridGeneratedHeaderType.None" OnRowClick="()=>{click=true;}">
+			<SelectColumn TGridItem="Person"
+						  SelectMode="DataGridSelectMode.Multiple"
+						  Selectable="@(x => x.PersonId > 0)"
+						  SelectFromEntireRow="true"
+						  OnSelect="@(e => { rowKeyDownInvoked = true; cut.Render(); })" />
                 <PropertyColumn Property="@(x => x)" Title="Value" />
             </FluentDataGrid>
 	);
@@ -299,9 +325,8 @@
 		Assert.True(click);
 	}
 
-
-    [Fact]
-    public async Task FluentDataGridRow_HandleOnRowKeyDownAsync_HandlesKeyOther()
+	[Fact]
+	public async Task FluentDataGridRow_HandleOnRowKeyDownAsync_HandlesKeyOther()
     {
         // Arrange
         var items = new List<Person>(People).AsQueryable();
