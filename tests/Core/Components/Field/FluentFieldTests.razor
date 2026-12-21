@@ -18,6 +18,7 @@
         var cut = Render(@<FluentField Label="My label" Message="My message">Field content</FluentField>);
 
         // Assert
+        Assert.False(cut.Find("[slot='message']").HasAttribute("id"));
         cut.Verify();
     }
 
@@ -103,7 +104,7 @@
         var message = cut.Find("[slot='message']");
         Assert.Contains("Name is invalid", message.TextContent);
         Assert.Equal("alert", message.GetAttribute("role"));
-        Assert.False(string.IsNullOrEmpty(message.Id));
+        Assert.False(message.HasAttribute("id"));
     }
 
     [Fact]

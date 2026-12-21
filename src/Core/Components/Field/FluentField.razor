@@ -8,11 +8,7 @@
 }
 else
 {
-    var parameters = Parameters;
-    var hasValidation = HasValidationMessages;
-    var showMessage = !hasValidation && parameters.MessageCondition?.Invoke(InputComponent ?? this) == true;
-    var template = showMessage ? parameters.MessageTemplate : null;
-    SetMessage(hasValidation, showMessage, parameters, template);
+    SetMessage();
 
     <CascadingValue Name="FluentField" Value="this">
         <fluent-field id="@GetId("field")"
@@ -74,26 +70,25 @@ else
                 }
             }
 
-            @if (hasValidation)
+            @if (HasValidationMessages)
             {
                 <FluentValidationMessage TValue="object"
-                                         Id="@_messageId"
                                          role="@MessageRole"
                                          Field="@_fieldIdentifier" />
             }
-            else if (showMessage)
+            else if (ShowMessage)
             {
-                <FluentText Id="@_messageId" slot="@FluentSlot.FieldMessage" role="@MessageRole"
-                            Size="@TextSize.Size200" Style="@(parameters.MessageIcon == FluentStatus.ErrorIcon ? "color: var(--error);" : "")">
-                    @CreateIcon(parameters.MessageIcon)
+                <FluentText slot="@FluentSlot.FieldMessage" role="@MessageRole"
+                            Size="@TextSize.Size200" Style="@(Parameters.MessageIcon == FluentStatus.ErrorIcon ? "color: var(--error);" : "")">
+                    @CreateIcon(Parameters.MessageIcon)
 
-                    @if (template is not null)
+                    @if (Template is not null)
                     {
-                        @template
+                        @Template
                     }
                     else
                     {
-                        @parameters.Message
+                        @Parameters.Message
                     }
                 </FluentText>
             }

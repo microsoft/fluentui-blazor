@@ -4,6 +4,7 @@ import { Microsoft as AttributesFile } from './Utilities/Attributes';
 import { Microsoft as KeyPressFile } from './Utilities/KeyPress';
 import { Microsoft as DomFunctionsFile } from './Utilities/DomFunctions';
 import { Microsoft as FluentDialogFile } from './Components/Dialog/FluentDialog';
+import { Microsoft as FluentFieldFile } from './Components/Field/FluentField';
 import { Microsoft as FluentSortableListFile } from './Components/SortableList/FluentSortableList';
 import { Microsoft as FluentTabsFile } from './Components/Tabs/FluentTabs';
 import { Microsoft as FluentMultiSplitterFile } from './Components/Splitter/FluentMultiSplitter';
@@ -43,6 +44,7 @@ export namespace Microsoft.FluentUI.Blazor.ExportedMethods {
     // Components methods
     (window as any).Microsoft.FluentUI.Blazor.Components = (window as any).Microsoft.FluentUI.Blazor.Components || {};
     (window as any).Microsoft.FluentUI.Blazor.Components.Dialog = FluentDialogFile.FluentUI.Blazor.Components.Dialog;
+    (window as any).Microsoft.FluentUI.Blazor.Components.Field = FluentFieldFile.FluentUI.Blazor.Components.Field;
     (window as any).Microsoft.FluentUI.Blazor.Components.SortableList = FluentSortableListFile.FluentUI.Blazor.Components.SortableList;
     (window as any).Microsoft.FluentUI.Blazor.Components.Tabs = FluentTabsFile.FluentUI.Blazor.Components.Tabs;
     (window as any).Microsoft.FluentUI.Blazor.Components.MultiSplitter = FluentMultiSplitterFile.FluentUI.Blazor.Components.MultiSplitter;
