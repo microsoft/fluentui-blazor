@@ -172,6 +172,50 @@
     }
 
     [Fact]
+    public void FluentAutocomplete_FilterNoMatchThenMatch_EnterSelectsFirstOption()
+    {
+        // Arrange
+        IEnumerable<string>? selectedItems = null;
+        var cut = Render(@<FluentAutocomplete Id="my-list"
+                                              TOption="string"
+                                              TValue="string"
+                                              Multiple="true"
+                                              OnOptionsSearch="@OnOptionsSearch"
+                                              SelectedItemsChanged="@(items => selectedItems = items)" />);
+
+        // Act - Filter with matches: "F" displays "Five" and "Four"
+        cut.Find("fluent-text-input")
+           .TriggerEvent("ontextimmediate", new ChangeEventArgs() { Value = "F" });
+        Assert.Equal(2, cut.FindAll("fluent-option").Count);
+
+        // Act - Filter to no matches: the options are removed, the popover stays open
+        cut.Find("fluent-text-input")
+           .TriggerEvent("ontextimmediate", new ChangeEventArgs() { Value = "Fx" });
+        Assert.Empty(cut.FindAll("fluent-option"));
+        Assert.Equal("true", cut.Find("fluent-popover-b").GetAttribute("opened"));
+
+        // Act - Filter back to matches: the options are displayed again
+        cut.Find("fluent-text-input")
+           .TriggerEvent("ontextimmediate", new ChangeEventArgs() { Value = "F" });
+        var options = cut.FindAll("fluent-option");
+        Assert.Equal(2, options.Count);
+        Assert.Equal("true", cut.Find("fluent-popover-b").GetAttribute("opened"));
+
+        // Act - JavaScript selects the hovered option (restored on the first option)
+        // before Enter bubbles to Blazor.
+        var firstOptionId = options[0].GetAttribute("id");
+        cut.Find(".fluent-listbox")
+           .TriggerEvent("onlistchange", new DropdownEventArgs { SelectedOptions = firstOptionId });
+        cut.Find(".fluent-listbox").Click(new MouseEventArgs { Detail = 0 });
+        cut.Find("fluent-text-input").KeyDown(new KeyboardEventArgs { Key = "Enter" });
+
+        // Assert - The first matching option ("Five") is selected
+        Assert.NotNull(selectedItems);
+        Assert.Equal("Five", Assert.Single(selectedItems!));
+        Assert.Equal("Five", cut.Find("span.fluent-badge").GetAttribute("title"));
+    }
+
+    [Fact]
     public void FluentAutocomplete_SelectTwoItems_DisplayedInStartTemplate()
     {
         // Arrange
