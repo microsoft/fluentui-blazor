@@ -167,8 +167,7 @@ public partial class FluentDataGridRow<TGridItem> : FluentComponentBase, IHandle
 
         if (row.RowType == DataGridRowType.Default)
         {
-            var columns = Grid._columns.ToArray();
-            foreach (var column in columns)
+            foreach (var column in Grid._columns.ToArray())
             {
                 await column.OnRowClickAsync(row);
             }
