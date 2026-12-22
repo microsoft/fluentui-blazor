@@ -27,7 +27,13 @@ public partial class FluentCompoundButton : FluentComponentBase, ITooltipCompone
         .Build();
 
     /// <summary />
-    private bool IsIconOnly => IconOnly || (ChildContent is null && Label is null && Description is null);
+    private bool EmptyContent => Label is null && ChildContent is null && Description is null;
+
+    /// <summary>
+    /// Determines if the button is icon-only.
+    /// The button is icon-only when the label is null and the button is either icon-only or has no content.
+    /// </summary>
+    private bool IsIconOnly => Label is null && (IconOnly || EmptyContent);
 
     /// <inheritdoc cref="IFluentComponentAutofocus.Autofocus" />
     [Parameter]

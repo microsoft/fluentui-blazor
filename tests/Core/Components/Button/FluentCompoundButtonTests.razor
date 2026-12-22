@@ -225,6 +225,39 @@
     }
 
     [Fact]
+    public void FluentCompoundButton_IconOnly_WithIconAndLabel_KeepsLabelLayout()
+    {
+        // Arrange && Act
+        var cut = Render(@<FluentCompoundButton IconStart="@Samples.Icons.Info" IconOnly="true" Label="Save" Title="Save" />);
+
+        // Assert
+        var button = cut.Find("fluent-compound-button");
+        Assert.False(button.HasAttribute("icon-only"));
+        Assert.Equal("start", cut.Find("svg").GetAttribute("slot"));
+        Assert.Contains("Save", button.TextContent);
+        Assert.False(cut.FindAll("span[slot='description']").Count > 0);
+        Assert.Null(button.GetAttribute("aria-label"));
+    }
+
+    [Fact]
+    public void FluentCompoundButton_IconOnly_WithIconLabelAndDescription_HidesDescription()
+    {
+        // Arrange && Act
+        var cut = Render(@<FluentCompoundButton IconStart="@Samples.Icons.Info" IconOnly="true" Label="Save" Title="Save">
+            <Description>Writes the current file</Description>
+        </FluentCompoundButton>);
+
+        // Assert
+        var button = cut.Find("fluent-compound-button");
+        Assert.False(button.HasAttribute("icon-only"));
+        Assert.Equal("start", cut.Find("svg").GetAttribute("slot"));
+        Assert.Contains("Save", button.TextContent);
+        Assert.DoesNotContain("Writes the current file", button.TextContent);
+        Assert.False(cut.FindAll("span[slot='description']").Count > 0);
+        Assert.Null(button.GetAttribute("aria-label"));
+    }
+
+    [Fact]
     public void FluentCompoundButton_Title()
     {
         // Arrange && Act
