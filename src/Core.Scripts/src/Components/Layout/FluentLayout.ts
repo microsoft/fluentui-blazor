@@ -183,7 +183,9 @@ export namespace Microsoft.FluentUI.Blazor.Components.Layout {
           const isModifiedClick = event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
 
           if (!isModifiedClick) {
-            event.preventDefault();
+            if (element._fluentHamburgerDotNetHelper && layoutContainer) {
+              event.preventDefault();
+            }
             dialog?.hide();
           }
         }
