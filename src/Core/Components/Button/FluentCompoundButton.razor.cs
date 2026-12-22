@@ -26,6 +26,9 @@ public partial class FluentCompoundButton : FluentComponentBase, ITooltipCompone
         .AddStyle("color", Color, when: () => !string.IsNullOrEmpty(Color))
         .Build();
 
+    /// <summary />
+    private bool IsIconOnly => IconOnly || (ChildContent is null && Label is null && Description is null);
+
     /// <inheritdoc cref="IFluentComponentAutofocus.Autofocus" />
     [Parameter]
     public bool Autofocus { get; set; } = false;

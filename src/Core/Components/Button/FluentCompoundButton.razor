@@ -12,26 +12,26 @@
                         size="@Size.ToAttributeValue()"
                         name="@Name"
                         role="@(string.IsNullOrEmpty(Title) ? null : "button")"
-                        aria-label="@((IconOnly || (ChildContent is null && Label is null)) ? Title : null)"
+                        aria-label="@(IsIconOnly ? Title : null)"
                         title="@Title"
                         disabled="@Disabled"
                         disabled-focusable="@DisabledFocusable"
-                        icon-only="@(IconOnly || (ChildContent is null && Label is null))"
+                        icon-only="@IsIconOnly"
                         @onclick="@OnClickHandlerAsync"
                         @onclick:stopPropagation="@StopPropagation"
                         @attributes="@AdditionalAttributes">
     @if (IconStart != null)
     {
-        <FluentIcon Value="@IconStart" Slot="@((ChildContent is null && Label is null) ? null : FluentSlot.Start)" />
+        <FluentIcon Value="@IconStart" Slot="@(IsIconOnly ? null : FluentSlot.Start)" />
     }
     @Label
     @ChildContent
-    @if (!IconOnly)
+    @if (!IsIconOnly)
     {
         <span slot="@FluentSlot.Description">@Description</span>
     }
     @if (IconEnd != null)
     {
-        <FluentIcon Value="@IconEnd" Slot="@((ChildContent is null && Label is null) ? null : FluentSlot.End)" />
+        <FluentIcon Value="@IconEnd" Slot="@(IsIconOnly ? null : FluentSlot.End)" />
     }
 </fluent-compound-button>

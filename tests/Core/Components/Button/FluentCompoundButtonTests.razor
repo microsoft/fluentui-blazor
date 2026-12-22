@@ -179,6 +179,52 @@
     }
 
     [Fact]
+    public void FluentCompoundButton_IconWithDescription_IsNotIconOnly()
+    {
+        // Arrange && Act
+        var cut = Render(@<FluentCompoundButton IconStart="@Samples.Icons.Info" Title="Save">
+            <Description>Writes the current file</Description>
+        </FluentCompoundButton>);
+
+        // Assert
+        var button = cut.Find("fluent-compound-button");
+        Assert.False(button.HasAttribute("icon-only"));
+        Assert.Equal("start", cut.Find("svg").GetAttribute("slot"));
+        Assert.Equal("Writes the current file", cut.Find("span[slot='description']").TextContent);
+        Assert.Null(button.GetAttribute("aria-label"));
+    }
+
+    [Fact]
+    public void FluentCompoundButton_IconWithDescription_ExplicitIconOnly_HidesDescription()
+    {
+        // Arrange && Act
+        var cut = Render(@<FluentCompoundButton IconStart="@Samples.Icons.Info" IconOnly="true" Title="Save">
+            <Description>Writes the current file</Description>
+        </FluentCompoundButton>);
+
+        // Assert
+        var button = cut.Find("fluent-compound-button");
+        Assert.True(button.HasAttribute("icon-only"));
+        Assert.Equal("Save", button.GetAttribute("aria-label"));
+        Assert.False(cut.FindAll("span[slot='description']").Count > 0);
+        Assert.False(cut.FindAll("svg[slot='start']").Count > 0);
+    }
+
+    [Fact]
+    public void FluentCompoundButton_IconWithoutLabelOrDescription_IsIconOnly()
+    {
+        // Arrange && Act
+        var cut = Render(@<FluentCompoundButton IconStart="@Samples.Icons.Info" Title="Save" />);
+
+        // Assert
+        var button = cut.Find("fluent-compound-button");
+        Assert.True(button.HasAttribute("icon-only"));
+        Assert.Equal("Save", button.GetAttribute("aria-label"));
+        Assert.False(cut.FindAll("span[slot='description']").Count > 0);
+        Assert.False(cut.FindAll("svg[slot='start']").Count > 0);
+    }
+
+    [Fact]
     public void FluentCompoundButton_Title()
     {
         // Arrange && Act
