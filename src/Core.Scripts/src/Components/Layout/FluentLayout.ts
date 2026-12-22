@@ -178,7 +178,14 @@ export namespace Microsoft.FluentUI.Blazor.Components.Layout {
         const target = event.target;
 
         if (target instanceof Element && target.closest('.fluent-navitem')) {
-          dialog?.hide();
+          // Let modifier clicks keep their native browser behavior (for example, open in a new tab).
+          // Only the normal click needs an explicit preventDefault because .NET also performs drawer navigation.
+          const isModifiedClick = event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
+
+          if (!isModifiedClick) {
+            event.preventDefault();
+            dialog?.hide();
+          }
         }
       });
 
