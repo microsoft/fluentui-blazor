@@ -186,7 +186,9 @@ export namespace Microsoft.FluentUI.Blazor.Components.Layout {
             if (element._fluentHamburgerDotNetHelper && layoutContainer) {
               event.preventDefault();
             }
-            dialog?.hide();
+            else {
+              dialog?.hide();
+            }
           }
         }
       });
