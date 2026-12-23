@@ -330,6 +330,16 @@
     }
 
     [Fact]
+    public async Task HandleDataPointClickAsync_ChartWithoutClickOverride_CompletesWithoutThrowing()
+    {
+        var chart = new TestableDonutChart(new LibraryConfiguration());
+
+        var exception = await Record.ExceptionAsync(() => chart.HandleDataPointClickAsync(0));
+
+        Assert.Null(exception);
+    }
+
+    [Fact]
     public void DataPointClickOnly_InitializesClickBridge()
     {
         var module = JSInterop.SetupModule(
@@ -363,6 +373,34 @@
 
         module.VerifyInvoke("initTooltipBridge", 1);
         module.VerifyInvoke("initClickBridge", 1);
+    }
+
+    [Fact]
+    public void TooltipTemplateRemovedAndRestored_ReinitializesTooltipBridge()
+    {
+        var module = JSInterop.SetupModule(
+            matcher => matcher.Arguments.Any(arg => arg?.ToString()?.EndsWith("chart-interaction-bridge.js") == true));
+        module.SetupVoid("initTooltipBridge", _ => true).SetVoidResult();
+        module.SetupVoid("destroyTooltipBridge", _ => true).SetVoidResult();
+
+        var cut = Render<FluentDonutChart>(
+            @<FluentDonutChart ChartData="@DefaultDonutData">
+                <TooltipTemplate Context="ctx">
+                    <span>@ctx.Legend</span>
+                </TooltipTemplate>
+            </FluentDonutChart>
+        );
+
+        cut.Render(parameters =>
+            parameters.Add(p => p.TooltipTemplate, default(RenderFragment<TooltipContext>?)));
+
+        module.VerifyInvoke("destroyTooltipBridge", 1);
+
+        cut.Render(parameters =>
+            parameters.Add(p => p.TooltipTemplate,
+                (RenderFragment<TooltipContext>)(ctx => builder => builder.AddContent(0, ctx.Legend))));
+
+        module.VerifyInvoke("initTooltipBridge", 2);
     }
 
     [Fact]
@@ -434,6 +472,71 @@
     }
 
     private Task HandleGanttDataPointClick(GanttChartDataPoint dataPoint) => Task.CompletedTask;
+
+    private sealed class ThrowingJSObjectReference(Exception exception) : IJSObjectReference
+    {
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
+        {
+            throw exception;
+        }
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
+        {
+            throw exception;
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            throw exception;
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DisposeAsync_WhenDestroyClickBridgeThrowsException_IsSwallowed(bool disconnected)
+    {
+        Exception exception = disconnected
+            ? new JSDisconnectedException("Disconnected")
+            : new OperationCanceledException("Cancelled");
+        var chart = new FluentGanttChart(new LibraryConfiguration());
+        SetPrivateField(chart, "_jsModule", new ThrowingJSObjectReference(exception));
+        SetPrivateField(chart, "_clickBridgeInitialized", true);
+
+        var actual = await Record.ExceptionAsync(() => chart.DisposeAsync().AsTask());
+
+        Assert.Null(actual);
+        Assert.False((bool)GetPrivateField(chart, "_clickBridgeInitialized")!);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DisposeAsync_WhenModuleDisposeThrowsException_IsSwallowed(bool disconnected)
+    {
+        Exception exception = disconnected
+            ? new JSDisconnectedException("Disconnected")
+            : new OperationCanceledException("Cancelled");
+        var chart = new FluentDonutChart(new LibraryConfiguration());
+        SetPrivateField(chart, "_jsModule", new ThrowingJSObjectReference(exception));
+
+        var actual = await Record.ExceptionAsync(() => chart.DisposeAsync().AsTask());
+
+        Assert.Null(actual);
+        Assert.Null(GetPrivateField(chart, "_jsModule"));
+    }
+
+    private static void SetPrivateField(object instance, string name, object? value)
+    {
+        typeof(FluentChartBase).GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .SetValue(instance, value);
+    }
+
+    private static object? GetPrivateField(object instance, string name)
+    {
+        return typeof(FluentChartBase).GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .GetValue(instance);
+    }
 
     [Fact]
     public async Task DisposeAsync_CalledTwice_DoesNotThrow()
