@@ -599,6 +599,40 @@
 	}
 
 	[Fact]
+	public async Task FluentNavItem_OnClickHandlerAsync_ModifiedClick_Does_Not_Close_Or_Navigate_When_Hamburger_Opened()
+	{
+		// Arrange
+		var cut = Render(@<FluentLayout Id="my-layout">
+			<FluentLayoutItem Area="LayoutArea.Header">
+				<FluentLayoutHamburger Id="my-hamburger" />
+				Header
+			</FluentLayoutItem>
+			<FluentLayoutItem Area="LayoutArea.Navigation">
+				<FluentNav>
+					<FluentNavItem Id="nav-item" Href="/test-page">Test Item</FluentNavItem>
+				</FluentNav>
+			</FluentLayoutItem>
+			<FluentLayoutItem Area="LayoutArea.Content">Content</FluentLayoutItem>
+		</FluentLayout>);
+
+		var hamburger = cut.FindComponent<FluentLayoutHamburger>();
+		await hamburger.Instance.FluentLayout_HamburgerClickAsync(isExpanded: true);
+
+		var navItem = cut.Find("#nav-item");
+
+		// Act
+		await navItem.ClickAsync(new Microsoft.AspNetCore.Components.Web.MouseEventArgs
+		{
+			CtrlKey = true
+		});
+
+		// Assert
+		var navMan = Services.GetRequiredService<NavigationManager>();
+		Assert.False(navMan.Uri.EndsWith("/test-page", StringComparison.Ordinal));
+		JSInterop.VerifyNotInvoke("Microsoft.FluentUI.Blazor.Components.Dialog.Hide");
+	}
+
+	[Fact]
 	public async Task FluentNavItem_OnClickHandlerAsync_Opens_Link_With_Target_When_Hamburger_Opened()
 	{
 		// Arrange - Create a layout with hamburger and nav item with target
