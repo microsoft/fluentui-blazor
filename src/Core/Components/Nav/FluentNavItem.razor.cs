@@ -233,6 +233,14 @@ public partial class FluentNavItem : FluentNavBase
             await Owner.OnItemClick.InvokeAsync(this);
         }
 
+        // Modified clicks are handled by the browser anchor (for example, opening a new tab),
+        // so the drawer must not close or perform a second NavigationManager navigation.
+        var isModifiedClick = args.CtrlKey || args.MetaKey || args.ShiftKey || args.AltKey;
+        if (isModifiedClick)
+        {
+            return;
+        }
+
         // Hamburger menus should close when a nav item is clicked
         if (Owner?.OpenedHamburgers.Length > 0)
         {
