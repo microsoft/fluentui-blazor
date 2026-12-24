@@ -71,6 +71,23 @@ public class OverflowChangedEventArgsTests
         Assert.Equal(["Item 1", "Item 2"], args.Items.Select(item => item.Text));
         Assert.Equal([2, 4], args.Items.Select(item => item.Index));
     }
+
+    [Fact]
+    public void OverflowChangedEventArgs_TrimmingMetadata_PreservesItemConstructorAndProperties()
+    {
+        // Arrange
+        var constructor = typeof(OverflowChangedEventArgs).GetConstructor(Type.EmptyTypes);
+        Assert.NotNull(constructor);
+
+        // Act
+        var dependencies = constructor.GetCustomAttributes<DynamicDependencyAttribute>();
+
+        // Assert
+        Assert.Contains(dependencies, dependency =>
+            dependency.Type == typeof(OverflowChangedItem) &&
+            dependency.MemberTypes.HasFlag(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor) &&
+            dependency.MemberTypes.HasFlag(DynamicallyAccessedMemberTypes.PublicProperties));
+    }
 }
 
 public class OverflowChangedItemTests

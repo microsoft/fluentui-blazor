@@ -40,7 +40,9 @@
     <PackageVersion Include="Markdig.Signed" Version="1.6.0" />
     <PackageVersion Include="Meziantou.Analyzer" Version="3.0.357" />
     <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0" />
+    <!-- Keep generator dependencies compatible with the SDK compiler: .NET SDK 11.0.101 ships Roslyn 5.12.
+         Referencing Roslyn 5.13 causes CS9057 when the compiler loads Core.Generators. -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
     <PackageVersion Include="Microsoft.OData.Client" Version="8.5.0" />
     <PackageVersion Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.13.4" />
     <PackageVersion Include="Microsoft.VisualStudioEng.MicroBuild.Core" Version="1.0.0" />
