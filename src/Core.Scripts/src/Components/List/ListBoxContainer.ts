@@ -126,6 +126,8 @@ export namespace Microsoft.FluentUI.Blazor.Components.ListBoxContainer {
           option.tabIndex = tabIndex;
         }
       }
+
+      this.raiseOptionsRefreshedEvent();
     }
 
     /**
@@ -315,6 +317,24 @@ export namespace Microsoft.FluentUI.Blazor.Components.ListBoxContainer {
         attributes: true,
         attributeFilter: ['disabled', 'readonly']
       });
+    }
+
+    /**
+     * Raises the optionsrefreshed event, only when the container is used by an autocomplete,
+     * so the autocomplete can restore its hover state on the refreshed options.
+     */
+    private raiseOptionsRefreshedEvent = (): void => {
+
+      if (!this.container.hasAttribute('auto-complete')) {
+        return;
+      }
+
+      const event = new CustomEvent('optionsrefreshed', {
+        bubbles: true,
+        composed: true
+      });
+
+      this.container.dispatchEvent(event);
     }
 
     /**
