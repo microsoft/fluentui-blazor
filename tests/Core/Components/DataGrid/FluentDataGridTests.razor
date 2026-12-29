@@ -1878,7 +1878,10 @@
             .Single();
 
         // Act
-        await cut.InvokeAsync(() => grid.CloseColumnHeaderUIAsync(restoreFocus: true));
+        await cut.Find("table").TriggerEventAsync("onclosecolumnheaderui", new ColumnHeaderUICloseEventArgs
+         {
+             RestoreFocus = true,
+         });
 
         // Assert
         cut.WaitForAssertion(() =>
@@ -1913,7 +1916,10 @@
         var focusCount = JSInterop.Invocations["Blazor._internal.domWrapper.focus"].Count;
 
         // Act
-        await cut.InvokeAsync(() => grid.CloseColumnHeaderUIAsync(restoreFocus: false));
+        await cut.Find("table").TriggerEventAsync("onclosecolumnheaderui", new ColumnHeaderUICloseEventArgs
+         {
+             RestoreFocus = false,
+         });
 
         // Assert
         Assert.Equal(focusCount, JSInterop.Invocations["Blazor._internal.domWrapper.focus"].Count);
