@@ -28,7 +28,7 @@
                display-mode="@(DisplayMode == DataGridDisplayMode.Grid ? "grid" : "table")"
                auto-fit="@(AutoFit ? bool.TrueString.ToLowerInvariant() : null)"
                loading="@(_pendingDataLoadCancellationTokenSource is not null ? bool.TrueString.ToLowerInvariant() : null)"
-               @onclosecolumnheaderui="CloseColumnHeaderUIAsync"
+               @onclosecolumnheaderui="args => CloseColumnHeaderUIAsync(args.RestoreFocus)"
                @attributes="AdditionalAttributes">
             @if (GenerateHeader != DataGridGeneratedHeaderType.None)
             {
