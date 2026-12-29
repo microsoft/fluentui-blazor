@@ -70,7 +70,7 @@
     </div>
     @if (ActionTemplate is not null && ActionTemplatePosition == SettingsExpanderActionTemplatePosition.Below)
     {
-        <div action inert="@Disabled">
+        <div action inert="@Disabled" @onclick:stopPropagation="true">
             @ActionTemplate
         </div>
     }

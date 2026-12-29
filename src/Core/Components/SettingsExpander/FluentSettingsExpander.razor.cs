@@ -99,12 +99,6 @@ public partial class FluentSettingsExpander : FluentComponentBase
     public RenderFragment? ChildContent { get; set; }
 
     /// <summary>
-    /// Gets or sets the panel content
-    /// </summary>
-    [Parameter]
-    public RenderFragment? PanelContent { get; set; }
-
-    /// <summary>
     /// Gets or sets whether the panel is expanded. Defaults to false.
     /// </summary>
     [Parameter]

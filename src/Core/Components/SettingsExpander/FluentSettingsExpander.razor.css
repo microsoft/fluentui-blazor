@@ -145,6 +145,10 @@
       pointer-events: none;
     }
 
+  .fluent-settings-expander[disabled] > [action] {
+    opacity: 0.5;
+  }
+
   .fluent-settings-expander > [action] {
     position: relative;
     display: flex;
