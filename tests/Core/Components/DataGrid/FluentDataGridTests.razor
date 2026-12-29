@@ -1852,6 +1852,72 @@
     }
 
     [Fact]
+    public async Task FluentDataGrid_CloseColumnHeaderUIAsync_WithRestoreFocus_PutsFocusBackOnTheOptionsButton()
+    {
+        // Arrange
+        FluentDataGrid<Customer>? grid = default!;
+        var cut = Render<FluentDataGrid<Customer>>(
+            @<FluentDataGrid Items="@GetCustomers().AsQueryable()" @ref="@grid">
+                <ChildContent>
+                    <PropertyColumn Property="@(x => x.Name)" IsDefaultSortColumn="true">
+                        <ColumnOptions>
+                            <div class="options">Hello!</div>
+                        </ColumnOptions>
+                    </PropertyColumn>
+                </ChildContent>
+            </FluentDataGrid>
+        );
+
+        await grid.ShowColumnOptionsAsync(0);
+
+        var optionsButton = cut.FindComponents<FluentButton>()
+            .Select(button => button.Instance)
+            .Where(button => button.AdditionalAttributes?.ContainsKey("col-options-button") == true)
+            .Single();
+
+        // Act
+        await cut.InvokeAsync(() => grid.CloseColumnHeaderUIAsync(restoreFocus: true));
+
+        // Assert
+        cut.WaitForAssertion(() =>
+        {
+            var focused = JSInterop.Invocations["Blazor._internal.domWrapper.focus"]
+                .Select(invocation => invocation.Arguments[0])
+                .OfType<ElementReference>()
+                .Last();
+
+            Assert.Equal(optionsButton.Element.Id, focused.Id);
+        });
+    }
+
+    [Fact]
+    public async Task FluentDataGrid_CloseColumnHeaderUIAsync_WithoutRestoreFocus_DoesNotMoveFocus()
+    {
+        // Arrange
+        FluentDataGrid<Customer>? grid = default!;
+        var cut = Render<FluentDataGrid<Customer>>(
+            @<FluentDataGrid Items="@GetCustomers().AsQueryable()" @ref="@grid">
+                <ChildContent>
+                    <PropertyColumn Property="@(x => x.Name)" IsDefaultSortColumn="true">
+                        <ColumnOptions>
+                            <div class="options">Hello!</div>
+                        </ColumnOptions>
+                    </PropertyColumn>
+                </ChildContent>
+            </FluentDataGrid>
+        );
+
+        await grid.ShowColumnOptionsAsync(0);
+        var focusCount = JSInterop.Invocations["Blazor._internal.domWrapper.focus"].Count;
+
+        // Act
+        await cut.InvokeAsync(() => grid.CloseColumnHeaderUIAsync(restoreFocus: false));
+
+        // Assert
+        Assert.Equal(focusCount, JSInterop.Invocations["Blazor._internal.domWrapper.focus"].Count);
+    }
+
+    [Fact]
     public async Task FluentDataGrid_ShowColumnResizeAsync()
     {
         // Arrange && Act
