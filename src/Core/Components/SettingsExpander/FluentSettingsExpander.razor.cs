@@ -86,6 +86,12 @@ public partial class FluentSettingsExpander : FluentComponentBase
     public RenderFragment? ActionTemplate { get; set; }
 
     /// <summary>
+    /// Gets or sets the postion of the <see cref="ActionTemplate"/>.
+    /// </summary>
+    [Parameter]
+    public SettingsExpanderActionTemplatePosition ActionTemplatePosition { get; set; } = SettingsExpanderActionTemplatePosition.After;
+
+    /// <summary>
     /// Gets or sets the expandable panel content, including nested settings expanders.
     /// When set, the expand/collapse button is displayed.
     /// </summary>

@@ -1,4 +1,4 @@
-@using Microsoft.FluentUI.AspNetCore.Components
+﻿@using Microsoft.FluentUI.AspNetCore.Components
 @using Xunit
 @inherits FluentUITestContext
 
@@ -158,6 +158,7 @@
         Assert.False(expanded);
         Assert.True(cut.Find("[panel]").HasAttribute("hidden"));
     }
+
     [Fact]
     public void FluentSettingsExpander_Disabled_ActionIsInert_AndReactivates()
     {
@@ -169,5 +170,22 @@
 
         cut.Render(p => p.Add(c => c.Disabled, false));
 
-        Assert.False(cut.Find("[action]").HasAttribute("inert"));    }
+        Assert.False(cut.Find("[action]").HasAttribute("inert"));
+    }
+
+    [Fact]
+    public void FluentSettingsExpander_ActionTemplatePosition_After_RendersInHeader()
+    {
+        var cut = Render(@<FluentSettingsExpander Title="Voice" ActionTemplatePosition="SettingsExpanderActionTemplatePosition.After"><ActionTemplate>My action</ActionTemplate></FluentSettingsExpander>);
+        Assert.Equal("My action", cut.Find("[action]").TextContent.Trim());
+        Assert.Equal(cut.Find("[header]"), cut.Find("[action]").ParentElement);
+    }
+
+    [Fact]
+    public void FluentSettingsExpander_ActionTemplatePosition_Below_RendersBelowHeader()
+    {
+        var cut = Render(@<FluentSettingsExpander Title="Voice" ActionTemplatePosition="SettingsExpanderActionTemplatePosition.Below"><ActionTemplate>My action</ActionTemplate></FluentSettingsExpander>);
+        Assert.Equal("My action", cut.Find("[action]").TextContent.Trim());
+        Assert.Equal(cut.Find("div.fluent-settings-expander"), cut.Find("[action]").ParentElement);
+    }
 }
