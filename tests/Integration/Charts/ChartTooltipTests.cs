@@ -23,12 +23,32 @@ public class ChartTooltipTests : FluentPlaywrightBaseTest
         var chart = page.Locator("#scatter-chart");
         var tooltip = chart.Locator(".tooltip-body");
 
-        await chart.Locator(".scatter-point").HoverAsync();
+        // Keep the FAST template from satisfying the assertions before the HTML renderer runs.
+        await chart.EvaluateAsync("chart => chart.setTooltipRenderer(() => '')");
+        await chart.Locator(".scatter-point").First.HoverAsync();
+        await tooltip.WaitForAsync(new() { State = WaitForSelectorState.Attached });
+        await chart.EvaluateAsync("chart => chart.setTooltipRenderer((point, renderDefault) => renderDefault(point))");
 
         await Assertions.Expect(tooltip.Locator(".tooltip-header")).ToHaveTextAsync("<i>East</i>");
         await Assertions.Expect(tooltip.Locator(".tooltip-legend-text")).ToHaveTextAsync("<b>Sales &amp; support</b>");
         await Assertions.Expect(tooltip.Locator(".tooltip-primary-value")).ToHaveTextAsync("<u>High</u>");
         await Assertions.Expect(tooltip.Locator("[data-test]")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task FluentScatterChart_NonFiniteXAndInvalidColor_RendersLabelWithFallbackColorAsync()
+    {
+        var page = await WaitOpenPageAsync("/charts/tooltip");
+        var chart = page.Locator("#scatter-chart");
+        var point = chart.Locator(".scatter-point").Last;
+        var tooltip = chart.Locator(".tooltip-body");
+
+        await point.FocusAsync();
+
+        await Assertions.Expect(tooltip.Locator(".tooltip-header")).ToHaveTextAsync("null");
+        await Assertions.Expect(tooltip.Locator(".tooltip-primary-value")).ToHaveTextAsync("Low");
+        Assert.True(await point.EvaluateAsync<bool>("point => CSS.supports('color', point.getAttribute('stroke'))"));
+        await Assertions.Expect(tooltip.Locator(".tooltip-info")).ToHaveCSSAsync("opacity", "1");
     }
 
     [Fact]

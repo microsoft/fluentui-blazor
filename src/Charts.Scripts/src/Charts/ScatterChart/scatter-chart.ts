@@ -198,24 +198,27 @@ export class ScatterChart extends CartesianChartBase {
       return;
     }
 
-    const normalizedSeries = seriesData.map((series, index) => ({
-      legend: series.legend,
-      color: series.color ? getColorFromToken(series.color) : getNextColor(index, 0),
-      data: series.data.map(point => {
-        const x = normalizeXValue(point.x);
-        return {
-          ...point,
-          x,
-          xLabel:
-            x instanceof Date
-              ? formatDateValue(this, x)
-              : typeof x === 'number'
-              ? formatPointNumber(x, this.xAxisTickFormat, this.culture)
-              : x,
-          yLabel: String(point.y),
-        };
-      }),
-    }));
+    const normalizedSeries = seriesData.map((series, index) => {
+      const color = series.color && getColorFromToken(series.color);
+      return {
+        legend: series.legend,
+        color: color && CSS.supports('color', color) ? color : getNextColor(index, 0),
+        data: series.data.map(point => {
+          const x = normalizeXValue(point.x);
+          return {
+            ...point,
+            x,
+            xLabel:
+              x instanceof Date
+                ? formatDateValue(this, x)
+                : typeof x === 'number'
+                ? formatPointNumber(x, this.xAxisTickFormat, this.culture)
+                : String(x),
+            yLabel: String(point.y),
+          };
+        }),
+      };
+    });
     const markerSizes = normalizedSeries.flatMap(series =>
       series.data.flatMap(point => (point.markerSize === undefined ? [] : point.markerSize)),
     );

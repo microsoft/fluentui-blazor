@@ -15,6 +15,13 @@
             CustomColor = "red\" data-test=\"color",
             Data = [new() { X = "<i>East</i>", Y = "<u>High</u>" }],
         },
+        new()
+        {
+            Legend = "Other",
+            Color = DataVizPalette.Custom,
+            CustomColor = "red; opacity: 0.5",
+            Data = [new() { X = double.NaN, Y = "Low" }],
+        },
     ];
 
     private readonly IReadOnlyList<LineChartSeries> _lineData =
