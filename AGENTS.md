@@ -128,7 +128,7 @@ public partial class FluentComponentName : FluentComponentBase
 
 1. **Rebase** your branch from the target branch (do NOT use `git merge`)
 2. Run all unit tests: `dotnet test tests/Core/Components.Tests.csproj`
-3. Ensure the build passes: `dotnet build Microsoft.FluentUI-v5.sln`
+3. Ensure the build passes: `dotnet build Microsoft.FluentUI-v5.slnx`
 4. Update documentation if needed
 
 ### Commit Messages
