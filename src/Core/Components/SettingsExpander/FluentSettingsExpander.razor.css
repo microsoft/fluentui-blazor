@@ -145,6 +145,19 @@
       pointer-events: none;
     }
 
+  .fluent-settings-expander > [action] {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacingVerticalS) var(--spacingHorizontalL);
+    min-height: 48px;
+    box-sizing: border-box;
+    margin-inline-start: var(--spacingHorizontalL);
+    margin-inline-end: var(--spacingHorizontalL);
+    margin-bottom: var(--spacingVerticalM);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .fluent-settings-expander > [header] > [expand-button] svg {
       transition: none;
