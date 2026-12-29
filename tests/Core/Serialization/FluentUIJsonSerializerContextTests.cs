@@ -12,6 +12,19 @@ namespace Microsoft.FluentUI.AspNetCore.Components.Tests.Serialization;
 public class FluentUIJsonSerializerContextTests
 {
     [Theory]
+    [InlineData("""{"restoreFocus":true}""", true)]
+    [InlineData("""{"restoreFocus":false}""", false)]
+    [InlineData("""{}""", false)]
+    public void ColumnHeaderUICloseEventArgs_DeserializesRestoreFocus(string json, bool restoreFocus)
+    {
+        var context = new FluentUIJsonSerializerContext(new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        var result = JsonSerializer.Deserialize(json, context.ColumnHeaderUICloseEventArgs);
+
+        Assert.NotNull(result);
+        Assert.Equal(restoreFocus, result.RestoreFocus);
+    }
+
+    [Theory]
     [InlineData("""{"id":"tabs","activeid":"tab1","isAttributeSynchronized":true}""", true)]
     [InlineData("""{"id":"tabs","activeid":"tab1","isAttributeSynchronized":false}""", false)]
     [InlineData("""{"id":"tabs","activeid":"tab1"}""", false)]

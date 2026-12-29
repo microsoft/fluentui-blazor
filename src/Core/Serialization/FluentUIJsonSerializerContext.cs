@@ -24,6 +24,7 @@ namespace Microsoft.FluentUI.AspNetCore.Components;
 [JsonSerializable(typeof(KeyPress))]
 [JsonSerializable(typeof(KeyPress[]))]
 [JsonSerializable(typeof(AccordionItemEventArgs))]
+[JsonSerializable(typeof(ColumnHeaderUICloseEventArgs))]
 [JsonSerializable(typeof(DialogToggleEventArgs))]
 [JsonSerializable(typeof(DropdownEventArgs))]
 [JsonSerializable(typeof(MenuItemEventArgs))]

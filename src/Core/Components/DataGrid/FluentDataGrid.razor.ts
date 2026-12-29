@@ -2,8 +2,11 @@ export namespace Microsoft.FluentUI.Blazor.DataGrid {
 
   const headerUiSelector = '[col-header-ui]';
 
-  const closeHeaderUi = (gridElement: HTMLElement) => {
-    gridElement.dispatchEvent(new CustomEvent('closecolumnheaderui', { bubbles: true }));
+  const closeHeaderUi = (gridElement: HTMLElement, restoreFocus: boolean = false) => {
+    gridElement.dispatchEvent(new CustomEvent('fluentclosecolumnheaderui', {
+      bubbles: true,
+      detail: { restoreFocus }
+    }));
   };
 
   const hideHeaderUi = (gridElement: HTMLElement) => {
@@ -93,7 +96,7 @@ export namespace Microsoft.FluentUI.Blazor.DataGrid {
       start.focus();
     }
 
-    const tryCloseHeaderUi = (event?: Event) => {
+    const tryCloseHeaderUi = (event?: Event, restoreFocus: boolean = false) => {
       const element = gridElement?.querySelector(headerUiSelector);
       if (!element) {
         return false;
@@ -103,7 +106,7 @@ export namespace Microsoft.FluentUI.Blazor.DataGrid {
         return false;
       }
 
-      closeHeaderUi(gridElement);
+      closeHeaderUi(gridElement, restoreFocus);
       return true;
     };
 
@@ -121,10 +124,7 @@ export namespace Microsoft.FluentUI.Blazor.DataGrid {
 
     const bodyKeyDownHandler = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        const closedHeaderUi = tryCloseHeaderUi();
-        if (closedHeaderUi) {
-          gridElement.focus();
-        }
+        tryCloseHeaderUi(undefined, event.composedPath().includes(gridElement));
       }
     };
     // The adjacent-cell lookups return undefined when navigating past the first/last row, so the
@@ -716,9 +716,7 @@ export namespace Microsoft.FluentUI.Blazor.DataGrid {
       });
     }
 
-    gridElement.dispatchEvent(
-      new CustomEvent('closecolumnheaderui', { bubbles: true })
-    );
+    closeHeaderUi(gridElement, false);
 
     gridElement.focus();
   }
@@ -945,7 +943,7 @@ export namespace Microsoft.FluentUI.Blazor.DataGrid {
       gridElement.style.gridTemplateColumns = columns.join(' ');
     }
 
-    gridElement.dispatchEvent(new CustomEvent('closecolumnheaderui', { bubbles: true }));
+    closeHeaderUi(gridElement, false);
     gridElement.focus();
   }
 

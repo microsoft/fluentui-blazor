@@ -203,6 +203,17 @@ export namespace Microsoft.FluentUI.Blazor.FluentUICustomEvents {
     });
   }
 
+  export function CloseColumnHeaderUI(blazor: Blazor) {
+    registerCustomEventType(blazor, 'closecolumnheaderui', {
+      browserEventName: 'fluentclosecolumnheaderui',
+      createEventArgs: (event: any) => {
+        return {
+          restoreFocus: event.detail?.restoreFocus ?? false,
+        };
+      }
+    });
+  }
+
   export function Overflow(blazor: Blazor) {
     registerCustomEventType(blazor, 'overflowchange', {
       // .NET 11 requires a custom event name to differ from its browser event name.
