@@ -322,7 +322,7 @@ export class LineChart extends CartesianChartBase {
         entry =>
           `<div class="tooltip-info" style="border-color: ${escapeHtml(entry.color)};">` +
           `<div class="tooltip-legend-text">${escapeHtml(entry.legend)}</div>` +
-          `<div class="tooltip-primary-value" style="color: ${escapeHtml(entry.color)};">${entry.value}</div>` +
+          `<div class="tooltip-primary-value" style="color: ${escapeHtml(entry.color)};">${escapeHtml(entry.value)}</div>` +
           `</div>`,
       ),
     ].join('');

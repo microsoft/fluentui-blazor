@@ -19,6 +19,7 @@ import {
   toOptionalAxisNumber as toOptionalNumber,
 } from '../Utilities/cartesian-axis-shared.js';
 import {
+  escapeHtml,
   formatAxisNumber,
   formatPointNumber,
   getColorFromToken,
@@ -169,12 +170,12 @@ export class ScatterChart extends CartesianChartBase {
 
   protected override _buildDefaultTooltipHTML(): string {
     return [
-      `<div class="tooltip-header">${this.tooltipProps.xValue}</div>`,
+      `<div class="tooltip-header">${escapeHtml(this.tooltipProps.xValue)}</div>`,
       ...this.tooltipProps.entries.map(entry =>
         [
-          `<div class="tooltip-info" style="border-color: ${entry.color};">`,
-          `<div class="tooltip-legend-text">${entry.legend}</div>`,
-          `<div class="tooltip-primary-value" style="color: ${entry.color};">${entry.yValue}</div>`,
+          `<div class="tooltip-info" style="border-color: ${escapeHtml(entry.color)};">`,
+          `<div class="tooltip-legend-text">${escapeHtml(entry.legend)}</div>`,
+          `<div class="tooltip-primary-value" style="color: ${escapeHtml(entry.color)};">${escapeHtml(entry.yValue)}</div>`,
           `</div>`,
         ].join(''),
       ),
