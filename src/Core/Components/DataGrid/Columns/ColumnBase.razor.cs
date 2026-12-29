@@ -70,7 +70,7 @@ public abstract partial class ColumnBase<TGridItem>
     /// <summary>
     /// Puts focus back on the button that opens this column's header popup.
     /// </summary>
-    internal Task FocusOptionsButtonAsync() => FocusAsync(_optionsButton);
+    internal Task FocusOptionsButtonAsync() => FocusAsync(Grid.HeaderCellAsButtonWithMenu ? _headerButton : _optionsButton);
 
     private static async Task FocusAsync(FluentButton? button)
     {

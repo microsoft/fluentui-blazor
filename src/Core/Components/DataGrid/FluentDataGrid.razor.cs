@@ -172,6 +172,7 @@ public partial class FluentDataGrid<TGridItem> : FluentComponentBase, IHandleEve
     private readonly EventCallbackSubscriber<PaginationState> _currentPageItemsChanged;
 
     /// <summary />
+    [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(ColumnHeaderUICloseEventArgs))]
     public FluentDataGrid(LibraryConfiguration configuration) : base(configuration)
     {
         Id = Identifier.NewId();
