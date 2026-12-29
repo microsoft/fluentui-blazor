@@ -1,4 +1,4 @@
-@namespace Microsoft.FluentUI.AspNetCore.Components
+﻿@namespace Microsoft.FluentUI.AspNetCore.Components
 @using Microsoft.FluentUI.AspNetCore.Components.Extensions
 @inherits FluentComponentBase
 
@@ -34,7 +34,7 @@
                 <span description id="@DescriptionId">@Description</span>
             }
         </div>
-        @if (ActionTemplate is not null)
+        @if (ActionTemplate is not null && ActionTemplatePosition == SettingsExpanderActionTemplatePosition.After)
         {
             <div action inert="@Disabled" @onclick:stopPropagation="true">
                 @ActionTemplate
@@ -68,10 +68,17 @@
                           OnClick="@ToggleAsync" />
         }
     </div>
+    @if (ActionTemplate is not null && ActionTemplatePosition == SettingsExpanderActionTemplatePosition.Below)
+    {
+        <div action inert="@Disabled" @onclick:stopPropagation="true">
+            @ActionTemplate
+        </div>
+    }
     @if (IsExpandable)
     {
         <div panel id="@PanelId" role="group" aria-labelledby="@(HasTitle ? TitleId : null)" hidden="@(!Expanded)">
             @ChildContent
         </div>
     }
+
 </div>
