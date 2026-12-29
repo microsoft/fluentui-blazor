@@ -124,7 +124,7 @@ export namespace Microsoft.FluentUI.Blazor.DataGrid {
 
     const bodyKeyDownHandler = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        tryCloseHeaderUi(undefined, true);
+        tryCloseHeaderUi(undefined, event.composedPath().includes(gridElement));
       }
     };
     // The adjacent-cell lookups return undefined when navigating past the first/last row, so the
