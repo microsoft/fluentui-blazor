@@ -43,6 +43,8 @@ public class ChartTooltipTests : FluentPlaywrightBaseTest
         var point = chart.Locator(".scatter-point").Last;
         var tooltip = chart.Locator(".tooltip-body");
 
+        // Unlike FocusAsync, this waits for a stable marker after the initial chart layout.
+        await point.ScrollIntoViewIfNeededAsync();
         await point.FocusAsync();
 
         await Assertions.Expect(tooltip.Locator(".tooltip-header")).ToHaveTextAsync("null");
