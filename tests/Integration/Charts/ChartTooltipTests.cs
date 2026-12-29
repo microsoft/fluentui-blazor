@@ -43,9 +43,7 @@ public class ChartTooltipTests : FluentPlaywrightBaseTest
         var point = chart.Locator(".scatter-point").Last;
         var tooltip = chart.Locator(".tooltip-body");
 
-        // Unlike FocusAsync, this waits for a stable marker after the initial chart layout.
-        await point.ScrollIntoViewIfNeededAsync();
-        await point.FocusAsync();
+        await FocusChartPointAsync(point);
 
         await Assertions.Expect(tooltip.Locator(".tooltip-header")).ToHaveTextAsync("null");
         await Assertions.Expect(tooltip.Locator(".tooltip-primary-value")).ToHaveTextAsync("Low");
@@ -59,9 +57,17 @@ public class ChartTooltipTests : FluentPlaywrightBaseTest
         var page = await WaitOpenPageAsync("/charts/tooltip");
         var chart = page.Locator("#line-chart");
 
-        await chart.Locator(".data-point-focus-target").First.FocusAsync();
+        await FocusChartPointAsync(chart.Locator(".data-point-focus-target").First);
+        await chart.Locator(".tooltip-custom-content").WaitForAsync(new() { State = WaitForSelectorState.Attached });
         await chart.EvaluateAsync("chart => chart.setTooltipRenderer((point, renderDefault) => renderDefault(point))");
 
         await Assertions.Expect(chart.Locator(".tooltip-custom-content .tooltip-primary-value")).ToHaveTextAsync("<b>Ten</b>");
+    }
+
+    private static async Task FocusChartPointAsync(ILocator point)
+    {
+        // A trial hover retries if the initial layout replaces the SVG point, without opening the tooltip.
+        await point.HoverAsync(new() { Trial = true });
+        await point.FocusAsync();
     }
 }
