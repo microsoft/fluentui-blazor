@@ -166,6 +166,13 @@ public partial class FluentSlider<[DynamicallyAccessedMembers(DynamicallyAccesse
         return this.TryParseSelectableValueFromString(value, out result, out validationErrorMessage);
     }
 
+    /// <inheritdoc />
+    public override ValueTask DisposeAsync()
+    {
+        _debounce.Dispose();
+        return base.DisposeAsync();
+    }
+
     // Only for Unit Tests
     internal string? FormatValueAsStringOrNull(TValue? value)
     {
