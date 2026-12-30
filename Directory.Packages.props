@@ -25,10 +25,10 @@
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
     <PackageVersion Include="AngleSharp.CSS" Version="1.0.0-beta.157" />
     <!-- Shared dependencies -->
-    <PackageVersion Include="Markdig.Signed" Version="1.6.0" />
+    <PackageVersion Include="Markdig.Signed" Version="1.8.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
-    <PackageVersion Include="Microsoft.OData.Client" Version="8.5.0" />
+    <PackageVersion Include="Microsoft.OData.Client" Version="8.5.2" />
     <PackageVersion Include="Microsoft.VisualStudio.Threading.Analyzers" Version="18.13.4" />
     <PackageVersion Include="Microsoft.VisualStudioEng.MicroBuild.Core" Version="1.0.0" />
   </ItemGroup>
