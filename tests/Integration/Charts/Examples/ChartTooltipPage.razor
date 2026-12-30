@@ -1,0 +1,39 @@
+@page "/charts/tooltip"
+@using Microsoft.FluentUI.AspNetCore.Components.Charts
+
+<FluentScatterChart Id="scatter-chart" ChartData="@_scatterData" Width="500px" Height="300px" />
+<FluentLineChart Id="line-chart" ChartData="@_lineData" Width="500px" Height="300px" />
+
+@code
+{
+    private readonly IReadOnlyList<ScatterChartSeries> _scatterData =
+    [
+        new()
+        {
+            Legend = "<b>Sales &amp; support</b>",
+            Color = DataVizPalette.Custom,
+            CustomColor = "red\" data-test=\"color",
+            Data = [new() { X = "<i>East</i>", Y = "<u>High</u>" }],
+        },
+        new()
+        {
+            Legend = "Other",
+            Color = DataVizPalette.Custom,
+            CustomColor = "red; opacity: 0.5",
+            Data = [new() { X = double.NaN, Y = "Low" }],
+        },
+    ];
+
+    private readonly IReadOnlyList<LineChartSeries> _lineData =
+    [
+        new()
+        {
+            Legend = "Sales",
+            Data =
+            [
+                new() { X = 1, Y = 10, YAxisCalloutData = "<b>Ten</b>" },
+                new() { X = 2, Y = 20 },
+            ],
+        },
+    ];
+}
