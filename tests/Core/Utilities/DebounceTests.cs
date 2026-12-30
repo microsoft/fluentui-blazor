@@ -232,4 +232,121 @@ public class DebounceTests
             Assert.Equal(2, actionCalledCount);
         }
     }
+
+    [Fact]
+    public async Task Debounce_ThrowIfCancellationRequested_IgnoresOperationCanceledException()
+    {
+        var debounce = new Debounce();
+        var step1Started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var allowStep1Continue = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var t1 = debounce.RunAsync(1, async ct =>
+        {
+            step1Started.SetResult();
+            await allowStep1Continue.Task;
+            ct.ThrowIfCancellationRequested();
+        }, TestContext.Current.CancellationToken);
+
+        await step1Started.Task;
+        debounce.Cancel();
+        allowStep1Continue.SetResult();
+
+        await t1;
+
+        Assert.False(debounce.IsCompleted);
+    }
+
+    [Fact]
+    public async Task Debounce_SupersededRun_DoesNotMarkIsCompletedWhileNewerRunIsPending()
+    {
+        var timeProvider = new FakeTimeProvider();
+        var debounce = new Debounce(timeProvider);
+        var step1Started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var allowStep1Finish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var t1 = debounce.RunAsync(10, async _ =>
+        {
+            step1Started.SetResult();
+            await allowStep1Finish.Task;
+        }, TestContext.Current.CancellationToken);
+
+        timeProvider.Advance(TimeSpan.FromMilliseconds(10));
+        await step1Started.Task;
+
+        var t2 = debounce.RunAsync(50, () => Task.CompletedTask, TestContext.Current.CancellationToken);
+
+        allowStep1Finish.SetResult();
+        await t1;
+
+        Assert.False(debounce.IsCompleted);
+
+        timeProvider.Advance(TimeSpan.FromMilliseconds(50));
+        await t2;
+
+        Assert.True(debounce.IsCompleted);
+    }
+
+    [Fact]
+    public async Task Debounce_Dispose_CancelsRunningTask()
+    {
+        var timeProvider = new FakeTimeProvider();
+        var debounce = new Debounce(timeProvider);
+        var actionCalled = false;
+
+        var task = debounce.RunAsync(50, () =>
+        {
+            actionCalled = true;
+            return Task.CompletedTask;
+        }, TestContext.Current.CancellationToken);
+
+        debounce.Dispose();
+        timeProvider.Advance(TimeSpan.FromMilliseconds(50));
+        await task;
+
+        Assert.False(actionCalled);
+        Assert.False(debounce.IsCompleted);
+    }
+
+    [Fact]
+    public async Task Debounce_UnrelatedOperationCanceledException_IsNotSuppressed()
+    {
+        var debounce = new Debounce();
+        using var unrelatedCts = new CancellationTokenSource();
+        unrelatedCts.Cancel();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(async () =>
+        {
+            await debounce.RunAsync(1, _ =>
+            {
+                unrelatedCts.Token.ThrowIfCancellationRequested();
+                return Task.CompletedTask;
+            }, TestContext.Current.CancellationToken);
+        });
+
+        Assert.False(debounce.IsCompleted);
+    }
+
+    [Fact]
+    public async Task Debounce_ParentCancellationToken_InFuncTaskOverload_SuppressesCancellation()
+    {
+        var debounce = new Debounce();
+        using var parentCts = new CancellationTokenSource();
+        var actionStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var allowActionContinue = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var task = debounce.RunAsync(1, async () =>
+        {
+            actionStarted.SetResult();
+            await allowActionContinue.Task;
+            parentCts.Token.ThrowIfCancellationRequested();
+        }, parentCts.Token);
+
+        await actionStarted.Task;
+        parentCts.Cancel();
+        allowActionContinue.SetResult();
+
+        await task;
+
+        Assert.False(debounce.IsCompleted);
+    }
 }
