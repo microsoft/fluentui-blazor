@@ -29,13 +29,13 @@
     "@types/d3-array": "^3.2.2",
     "@types/d3-hierarchy": "^3.1.7",
     "@types/d3-sankey": "^0.12.5",
-    "@typescript-eslint/eslint-plugin": "8.76.0",
-    "@typescript-eslint/parser": "8.76.0",
+    "@typescript-eslint/eslint-plugin": "8.77.0",
+    "@typescript-eslint/parser": "8.77.0",
     "esbuild": "0.28.2",
     "esbuild-plugin-inline-css": "0.0.1",
     "eslint": "10.17.0",
-    "glob": "^15.0.5",
-    "rimraf": "6.1.5",
+    "glob": "^15.0.10",
+    "rimraf": "6.1.6",
     "typescript": "6.0.3"
   },
   "dependencies": {
