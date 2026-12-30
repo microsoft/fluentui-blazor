@@ -23,7 +23,7 @@
     <PackageVersion Include="LoxSmoke.DocXml" Version="3.9.0" />
     <!-- MCP SDK (aligned with the MCP 2026-07-28 specification) -->
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
-    <PackageVersion Include="ModelContextProtocol" Version="2.5.0" />
+    <PackageVersion Include="ModelContextProtocol" Version="2.4.1" />
     <!-- Test dependencies -->
     <PackageVersion Include="bunit" Version="2.15.2" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
