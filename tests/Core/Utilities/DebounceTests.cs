@@ -349,4 +349,22 @@ public class DebounceTests
 
         Assert.False(debounce.IsCompleted);
     }
+
+    [Fact]
+    public async Task Debounce_CompletedRun_DetachesFromParentToken()
+    {
+        var debounce = new Debounce();
+        using var parentCts = new CancellationTokenSource();
+        CancellationToken capturedToken = default;
+
+        await debounce.RunAsync(1, ct =>
+        {
+            capturedToken = ct;
+            return Task.CompletedTask;
+        }, parentCts.Token);
+
+        parentCts.Cancel();
+
+        Assert.False(capturedToken.IsCancellationRequested);
+    }
 }

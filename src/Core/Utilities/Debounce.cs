@@ -61,7 +61,8 @@ public class Debounce : IDisposable
     /// Ensures that a function is invoked only once within a specified interval, even if multiple invocations are requested.
     /// </summary>
     /// <remarks>
-    /// This implementation will swallow any exceptions that is thrown by the invoked task.
+    /// Cancellation caused by the debounce or linked <paramref name="cancellationToken"/> is suppressed;
+    /// other exceptions thrown by <paramref name="action"/> propagate to the caller.
     /// </remarks>
     /// <param name="milliseconds">The interval in milliseconds to wait before invoking the action.</param>
     /// <param name="action">The function that returns a Task to be invoked asynchronously.</param>
@@ -80,7 +81,8 @@ public class Debounce : IDisposable
     /// Ensures that a function is invoked only once within a specified interval, even if multiple invocations are requested.
     /// </summary>
     /// <remarks>
-    /// This implementation will swallow any exceptions that is thrown by the invoked task.
+    /// Cancellation caused by the debounce or linked <paramref name="cancellationToken"/> is suppressed;
+    /// other exceptions thrown by <paramref name="action"/> propagate to the caller.
     /// </remarks>
     /// <param name="milliseconds">The interval in milliseconds to wait before invoking the action.</param>
     /// <param name="action">The function that returns a Task to be invoked asynchronously.</param>
@@ -95,7 +97,7 @@ public class Debounce : IDisposable
 
         try
         {
-            await CancelPreviousAsync(previousCts);
+            _ = CancelPreviousAsync(previousCts);
 
             if (Volatile.Read(ref _disposedValue))
             {
