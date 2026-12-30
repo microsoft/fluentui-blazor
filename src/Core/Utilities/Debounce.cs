@@ -119,7 +119,7 @@ public class Debounce : IDisposable
                 MarkCompletedIfCurrent(localCts, localToken);
             }
             catch (OperationCanceledException ex) when (
-                ex.CancellationToken == localToken ||
+                (localToken.IsCancellationRequested && ex.CancellationToken == localToken) ||
                 (cancellationToken.IsCancellationRequested && ex.CancellationToken == cancellationToken))
             {
                 // If the task was canceled, ignore it

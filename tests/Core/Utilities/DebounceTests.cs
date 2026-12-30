@@ -367,4 +367,17 @@ public class DebounceTests
 
         Assert.False(capturedToken.IsCancellationRequested);
     }
+
+    [Fact]
+    public async Task Debounce_UncanceledLocalToken_OperationCanceledException_IsNotSuppressed()
+    {
+        var debounce = new Debounce();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(async () =>
+        {
+            await debounce.RunAsync(1, ct => throw new OperationCanceledException(ct), TestContext.Current.CancellationToken);
+        });
+
+        Assert.False(debounce.IsCompleted);
+    }
 }
