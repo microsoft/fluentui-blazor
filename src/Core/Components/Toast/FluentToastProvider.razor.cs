@@ -13,6 +13,15 @@ namespace Microsoft.FluentUI.AspNetCore.Components;
 public partial class FluentToastProvider : FluentComponentBase, IDisposable
 {
     private readonly LibraryConfiguration configuration;
+    private readonly object announcementLock = new();
+    private readonly Queue<string> politeAnnouncements = new();
+    private readonly Queue<string> assertiveAnnouncements = new();
+    private bool politeProcessorRunning;
+    private bool assertiveProcessorRunning;
+
+    private string? PoliteAnnouncement { get; set; }
+
+    private string? AssertiveAnnouncement { get; set; }
 
     /// <summary />
     public FluentToastProvider(LibraryConfiguration configuration) : base(configuration)
@@ -106,6 +115,165 @@ public partial class FluentToastProvider : FluentComponentBase, IDisposable
         };
     }
 
+    private async Task EnqueueAnnouncementAsync(IToastInstance toast)
+    {
+        var text = BuildAnnouncementText(toast);
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return;
+        }
+
+        var assertive = GetPoliteness(toast) == ToastPoliteness.Assertive;
+        lock (announcementLock)
+        {
+            if (assertive)
+            {
+                assertiveAnnouncements.Enqueue(text);
+            }
+            else
+            {
+                politeAnnouncements.Enqueue(text);
+            }
+        }
+
+        if (assertive)
+        {
+            await ProcessAnnouncementsAsync(isAssertive: true);
+        }
+        else
+        {
+            await ProcessAnnouncementsAsync(isAssertive: false);
+        }
+    }
+
+    private async Task ProcessAnnouncementsAsync(bool isAssertive)
+    {
+        if (!TryStartAnnouncementProcessor(isAssertive))
+        {
+            return;
+        }
+
+        while (await ProcessNextAnnouncementAsync(isAssertive))
+        {
+        }
+
+        await FinishAnnouncementProcessorAsync(isAssertive);
+    }
+
+    private bool TryStartAnnouncementProcessor(bool isAssertive)
+    {
+        lock (announcementLock)
+        {
+            if (isAssertive)
+            {
+                if (assertiveProcessorRunning)
+                {
+                    return false;
+                }
+
+                assertiveProcessorRunning = true;
+            }
+            else
+            {
+                if (politeProcessorRunning)
+                {
+                    return false;
+                }
+
+                politeProcessorRunning = true;
+            }
+        }
+
+        return true;
+    }
+
+    private async Task<bool> ProcessNextAnnouncementAsync(bool isAssertive)
+    {
+        string? text;
+        lock (announcementLock)
+        {
+            var queue = isAssertive ? assertiveAnnouncements : politeAnnouncements;
+            if (queue.Count == 0)
+            {
+                return false;
+            }
+
+            text = queue.Dequeue();
+        }
+
+        SetAnnouncement(isAssertive, null);
+        await InvokeAsync(StateHasChanged);
+        await Task.Delay(50);
+
+        SetAnnouncement(isAssertive, text);
+        await InvokeAsync(StateHasChanged);
+        await Task.Delay(750);
+        return true;
+    }
+
+    private async Task FinishAnnouncementProcessorAsync(bool isAssertive)
+    {
+        var hasQueuedAnnouncement = false;
+        lock (announcementLock)
+        {
+            if (isAssertive)
+            {
+                assertiveProcessorRunning = false;
+                hasQueuedAnnouncement = assertiveAnnouncements.Count > 0;
+            }
+            else
+            {
+                politeProcessorRunning = false;
+                hasQueuedAnnouncement = politeAnnouncements.Count > 0;
+            }
+        }
+
+        if (hasQueuedAnnouncement)
+        {
+            await ProcessAnnouncementsAsync(isAssertive);
+            return;
+        }
+
+        SetAnnouncement(isAssertive, null);
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void SetAnnouncement(bool isAssertive, string? text)
+    {
+        if (isAssertive)
+        {
+            AssertiveAnnouncement = text;
+        }
+        else
+        {
+            PoliteAnnouncement = text;
+        }
+    }
+
+    private static ToastPoliteness GetPoliteness(IToastInstance toast)
+    {
+        if (toast.Options.Politeness.HasValue)
+        {
+            return toast.Options.Politeness.Value;
+        }
+
+        return toast.Options.Intent is ToastIntent.Warning or ToastIntent.Error or ToastIntent.Success
+            ? ToastPoliteness.Assertive
+            : ToastPoliteness.Polite;
+    }
+
+    private static string BuildAnnouncementText(IToastInstance toast)
+    {
+        var parts = new[]
+        {
+            toast.Options.Title,
+            toast.Options.Message,
+            toast.Options.Subtitle,
+        };
+
+        return string.Join(" ", parts.Where(part => !string.IsNullOrWhiteSpace(part)));
+    }
+
     private TimeSpan? GetLifetime(IToastInstance toast)
     {
         // If the toast has a specific lifetime defined, use it.
@@ -194,6 +362,7 @@ public partial class FluentToastProvider : FluentComponentBase, IDisposable
             if (toast is ToastInstance instance)
             {
                 instance.SetStatus(ToastLifecycleStatus.Visible);
+                _ = EnqueueAnnouncementAsync(instance);
                 activeCount++;
             }
         }

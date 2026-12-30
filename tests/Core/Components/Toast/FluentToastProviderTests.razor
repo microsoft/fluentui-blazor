@@ -44,6 +44,73 @@
     }
 
     [Fact]
+    public void FluentToastProvider_RendersPersistentAnnouncementRegions()
+    {
+        // Arrange & Act
+        var cut = Render(@<FluentToastProvider />);
+
+        // Assert
+        var polite = cut.Find("[toast-status=\"polite\"]");
+        Assert.Equal("status", polite.GetAttribute("role"));
+        Assert.Equal("polite", polite.GetAttribute("aria-live"));
+        Assert.Equal("true", polite.GetAttribute("aria-atomic"));
+        Assert.Empty(polite.TextContent);
+
+        var assertive = cut.Find("[toast-status=\"assertive\"]");
+        Assert.Equal("alert", assertive.GetAttribute("role"));
+        Assert.Equal("assertive", assertive.GetAttribute("aria-live"));
+        Assert.Equal("true", assertive.GetAttribute("aria-atomic"));
+        Assert.Empty(assertive.TextContent);
+    }
+
+    [Fact(Timeout = TEST_TIMEOUT)]
+    public async Task FluentToastProvider_InfoToast_AnnouncesPlainTextPolite()
+    {
+        Xunit.TestContext.Current.CancellationToken.ThrowIfCancellationRequested();
+
+        // Arrange
+        var cut = Render(@<FluentToastProvider />);
+
+        // Act
+        _ = NotificationService.ShowToastAsync(options =>
+        {
+            options.Title = "Info toast";
+            options.Message = "Info message";
+            options.Intent = ToastIntent.Info;
+        });
+        await Task.CompletedTask;
+        await Task.Delay(200, Xunit.TestContext.Current.CancellationToken);
+
+        // Assert
+        cut.WaitForAssertion(() =>
+        {
+            var polite = cut.Find("[toast-status=\"polite\"]");
+            Assert.Equal("Info toast Info message", polite.TextContent.Trim());
+        });
+    }
+
+    [Fact(Timeout = TEST_TIMEOUT)]
+    public async Task FluentToastProvider_ErrorToast_AnnouncesAssertively()
+    {
+        Xunit.TestContext.Current.CancellationToken.ThrowIfCancellationRequested();
+
+        // Arrange
+        var cut = Render(@<FluentToastProvider />);
+
+        // Act
+        _ = NotificationService.ShowErrorToastAsync("Error toast", "Something failed");
+        await Task.CompletedTask;
+        await Task.Delay(200, Xunit.TestContext.Current.CancellationToken);
+
+        // Assert
+        cut.WaitForAssertion(() =>
+        {
+            var assertive = cut.Find("[toast-status=\"assertive\"]");
+            Assert.Equal("Error toast Something failed", assertive.TextContent.Trim());
+        });
+    }
+
+    [Fact]
     public void FluentToastProvider_GeneratesId()
     {
         // Arrange & Act

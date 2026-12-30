@@ -510,15 +510,10 @@ export namespace Microsoft.FluentUI.Blazor.Components.Toast {
     }
 
     private updateAccessibility() {
-      const intent = (this.getAttribute('intent') || '').toLowerCase();
-      const politeness = (this.getAttribute('politeness') || '').toLowerCase();
-
-      const live = politeness === 'polite' || politeness === 'assertive'
-        ? politeness
-        : ((intent !== '' && intent !== 'info') ? 'assertive' : 'polite');
-
-      this.dialog.setAttribute('aria-live', live);
-      this.dialog.setAttribute('role', live === 'assertive' ? 'alert' : 'status');
+      // Live-region announcements are owned by the Razor provider or standalone
+      // toast so the region is mounted before its text changes.
+      this.dialog.removeAttribute('aria-live');
+      this.dialog.removeAttribute('role');
     }
 
     private attributeIsTrue(attributeName: string): boolean {
