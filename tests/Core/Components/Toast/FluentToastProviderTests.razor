@@ -74,8 +74,8 @@
         // Act
         _ = NotificationService.ShowToastAsync(options =>
         {
-            options.Title = "Info toast";
-            options.Message = "Info message";
+            options.Title = "Info <strong>toast</strong>";
+            options.Message = "<b>Info message</b>";
             options.Intent = ToastIntent.Info;
         });
         await Task.CompletedTask;
@@ -86,6 +86,83 @@
         {
             var polite = cut.Find("[toast-status=\"polite\"]");
             Assert.Equal("Info toast Info message", polite.TextContent.Trim());
+        });
+    }
+
+    [Fact(Timeout = TEST_TIMEOUT)]
+    public async Task FluentToastProvider_ProgressToast_AnnouncesAssertivelyByDefault()
+    {
+        Xunit.TestContext.Current.CancellationToken.ThrowIfCancellationRequested();
+
+        // Arrange
+        var cut = Render(@<FluentToastProvider />);
+
+        // Act
+        _ = NotificationService.ShowProgressToastAsync("Downloading", "Progress is 50 percent");
+        await Task.CompletedTask;
+        await Task.Delay(200, Xunit.TestContext.Current.CancellationToken);
+
+        // Assert
+        cut.WaitForAssertion(() =>
+        {
+            var assertive = cut.Find("[toast-status=\"assertive\"]");
+            Assert.Equal("Downloading Progress is 50 percent", assertive.TextContent.Trim());
+            Assert.Empty(cut.Find("[toast-status=\"polite\"]").TextContent);
+        });
+    }
+
+    [Fact(Timeout = TEST_TIMEOUT)]
+    public async Task FluentToastProvider_ProgressToast_ExplicitPoliteTakesPrecedence()
+    {
+        Xunit.TestContext.Current.CancellationToken.ThrowIfCancellationRequested();
+
+        // Arrange
+        var cut = Render(@<FluentToastProvider />);
+
+        // Act
+        _ = NotificationService.ShowToastAsync(options =>
+        {
+            options.Title = "Downloading";
+            options.Message = "Progress is 25 percent";
+            options.Intent = ToastIntent.Progress;
+            options.Politeness = ToastPoliteness.Polite;
+        });
+        await Task.CompletedTask;
+        await Task.Delay(200, Xunit.TestContext.Current.CancellationToken);
+
+        // Assert
+        cut.WaitForAssertion(() =>
+        {
+            var polite = cut.Find("[toast-status=\"polite\"]");
+            Assert.Equal("Downloading Progress is 25 percent", polite.TextContent.Trim());
+            Assert.Empty(cut.Find("[toast-status=\"assertive\"]").TextContent);
+        });
+    }
+
+    [Fact(Timeout = TEST_TIMEOUT)]
+    public async Task FluentToastProvider_CustomAnnouncementText_OverridesFallbackAndStripsHtml()
+    {
+        Xunit.TestContext.Current.CancellationToken.ThrowIfCancellationRequested();
+
+        // Arrange
+        var cut = Render(@<FluentToastProvider />);
+
+        // Act
+        _ = NotificationService.ShowToastAsync(options =>
+        {
+            options.Title = "Ignored title";
+            options.Message = "Ignored message";
+            options.AnnouncementText = "<strong>Custom</strong> &amp; <b>announcement</b>";
+            options.Intent = ToastIntent.Info;
+        });
+        await Task.CompletedTask;
+        await Task.Delay(200, Xunit.TestContext.Current.CancellationToken);
+
+        // Assert
+        cut.WaitForAssertion(() =>
+        {
+            var polite = cut.Find("[toast-status=\"polite\"]");
+            Assert.Equal("Custom & announcement", polite.TextContent.Trim());
         });
     }
 

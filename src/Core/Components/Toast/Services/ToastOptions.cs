@@ -129,6 +129,13 @@ public class ToastOptions : IFluentComponentBase
     public string? Subtitle { get; set; }
 
     /// <summary>
+    /// Gets or sets the plain-text message announced by assistive technologies.
+    /// HTML tags are removed before the text is announced.
+    /// When not set, the title, message, and subtitle are used for the announcement.
+    /// </summary>
+    public string? AnnouncementText { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether the timeout pauses while hovering the toast.
     /// </summary>
     public bool? PauseOnHover { get; set; }

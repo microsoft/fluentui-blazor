@@ -93,9 +93,15 @@ from showing both a spinner icon and a progress bar in the same toast, but we re
 
 ## Accessibility
 
-Toasts are announced with an alert role and live region behavior based on intent. Use the `Intent` value in `ToastOptions` to apply semantic styling and announcement priority.
+Toasts are announced with an alert role and live region behavior based on intent. Use the `Intent` value in `ToastOptions` to apply
+semantic styling and announcement priority.
 
 Use assertive intents carefully, because too many interruptions can disrupt screen reader users.
+
+Use the `AnnouncementText` property in `ToastOptions` to customize the text announced by assistive technologies.
+This property has the highest priority in determining the announced text. If omitted, the announcement is
+composed of the title, subtitle, and message. When using a custom components for Toast content, you must set the `AnnouncementText`
+property to ensure that assistive technologies announce the toast content.
 
 ## Default values
 

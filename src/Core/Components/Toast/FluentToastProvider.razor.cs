@@ -3,6 +3,8 @@
 // ------------------------------------------------------------------------
 
 using System.Globalization;
+using System.Net;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.FluentUI.AspNetCore.Components.Utilities;
@@ -13,7 +15,11 @@ namespace Microsoft.FluentUI.AspNetCore.Components;
 public partial class FluentToastProvider : FluentComponentBase, IDisposable
 {
     private readonly LibraryConfiguration configuration;
+#if NET9_0_OR_GREATER
+    private readonly System.Threading.Lock announcementLock = new();
+#else
     private readonly object announcementLock = new();
+#endif
     private readonly Queue<string> politeAnnouncements = new();
     private readonly Queue<string> assertiveAnnouncements = new();
     private bool politeProcessorRunning;
@@ -189,7 +195,7 @@ public partial class FluentToastProvider : FluentComponentBase, IDisposable
 
     private async Task<bool> ProcessNextAnnouncementAsync(bool isAssertive)
     {
-        string? text;
+        string text;
         lock (announcementLock)
         {
             var queue = isAssertive ? assertiveAnnouncements : politeAnnouncements;
@@ -201,7 +207,7 @@ public partial class FluentToastProvider : FluentComponentBase, IDisposable
             text = queue.Dequeue();
         }
 
-        SetAnnouncement(isAssertive, null);
+        SetAnnouncement(isAssertive, default);
         await InvokeAsync(StateHasChanged);
         await Task.Delay(50);
 
@@ -234,7 +240,7 @@ public partial class FluentToastProvider : FluentComponentBase, IDisposable
             return;
         }
 
-        SetAnnouncement(isAssertive, null);
+        SetAnnouncement(isAssertive, default);
         await InvokeAsync(StateHasChanged);
     }
 
@@ -257,22 +263,47 @@ public partial class FluentToastProvider : FluentComponentBase, IDisposable
             return toast.Options.Politeness.Value;
         }
 
-        return toast.Options.Intent is ToastIntent.Warning or ToastIntent.Error or ToastIntent.Success
+        return toast.Options.Intent is ToastIntent.Success or ToastIntent.Warning or ToastIntent.Error or ToastIntent.Progress
             ? ToastPoliteness.Assertive
             : ToastPoliteness.Polite;
     }
 
     private static string BuildAnnouncementText(IToastInstance toast)
     {
+        if (!string.IsNullOrWhiteSpace(toast.Options.AnnouncementText))
+        {
+            return StripHtml(toast.Options.AnnouncementText);
+        }
+
         var parts = new[]
         {
             toast.Options.Title,
             toast.Options.Message,
             toast.Options.Subtitle,
-        };
+        }
+        .Where(part => !string.IsNullOrWhiteSpace(part))
+        .Select(StripHtml);
 
-        return string.Join(" ", parts.Where(part => !string.IsNullOrWhiteSpace(part)));
+        return string.Join(" ", parts);
     }
+
+    private static string StripHtml(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return string.Empty;
+        }
+
+        var withoutTags = HtmlTagRegex().Replace(value, " ");
+        var decoded = WebUtility.HtmlDecode(withoutTags);
+        return WhitespaceRegex().Replace(decoded, " ").Trim();
+    }
+
+    [GeneratedRegex("<[^>]*>", RegexOptions.NonBacktracking)]
+    private static partial Regex HtmlTagRegex();
+
+    [GeneratedRegex("\\s+", RegexOptions.NonBacktracking)]
+    private static partial Regex WhitespaceRegex();
 
     private TimeSpan? GetLifetime(IToastInstance toast)
     {
