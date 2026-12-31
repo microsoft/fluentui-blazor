@@ -8,6 +8,8 @@ hidden: true
 If you are already up-and-running and upgrading from an earlier version of the library,
 please go to the [What's New page](/WhatsNew) for information on additions, fixes and (breaking) changes.
 
+{{ INCLUDE NEWS-POSTS }}
+
 ## Components & render modes
 
 As described in the [Blazor documentation](https://learn.microsoft.com/en-us/aspnet/core/blazor/components/render-modes):

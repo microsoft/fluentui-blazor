@@ -52,6 +52,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="**\*.md" />
+    <EmbeddedResource Include="..\..\..\NEWS-POSTS.md"
+                      LogicalName="$(RootNamespace).Documentation.NEWS-POSTS.md" />
     <EmbeddedResource Remove="DebugPages\_README.md" />
     <EmbeddedResource Remove="wwwroot\skills\**\*.md" />
     <AdditionalFiles Include="$(ProjectDir)/*.xml" />

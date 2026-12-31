@@ -11,3 +11,5 @@ icon: Info
 See the [Migration Guides for V5](/MigrationV5), for details on the changes introduced in Version 5.
 
 All new features and fixes are documented on [GitHub Releases Page](https://github.com/microsoft/fluentui-blazor/releases/).
+
+{{ INCLUDE NEWS-POSTS }}
