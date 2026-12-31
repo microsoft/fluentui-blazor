@@ -414,4 +414,46 @@ public class DebounceTests
         Assert.True(debounce.IsCompleted);
         Assert.Equal(1, Volatile.Read(ref callbackCount));
     }
+
+    [Fact]
+    public async Task Debounce_Cancel_WithBlockedCallback_DoesNotDisposeSourcePrematurely()
+    {
+        var timeProvider = new FakeTimeProvider();
+        var debounce = new Debounce(timeProvider);
+        var actionStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var callbackStarted = new ManualResetEventSlim(false);
+        var allowCallbackFinish = new ManualResetEventSlim(false);
+        var allowActionFinish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        WaitHandle? accessedWaitHandle = null;
+
+        var runTask = debounce.RunAsync(10, async ct =>
+        {
+            ct.Register(() =>
+            {
+                callbackStarted.Set();
+                allowCallbackFinish.Wait();
+                accessedWaitHandle = ct.WaitHandle;
+            });
+
+            actionStarted.SetResult();
+            await allowActionFinish.Task;
+        }, TestContext.Current.CancellationToken);
+
+        timeProvider.Advance(TimeSpan.FromMilliseconds(10));
+        await actionStarted.Task;
+
+        var cancelTask = Task.Run(debounce.Cancel, TestContext.Current.CancellationToken);
+        callbackStarted.Wait(TestContext.Current.CancellationToken);
+
+        // Let the action finish while Cancel() is still blocked inside the callback.
+        allowActionFinish.SetResult();
+        await Task.Delay(20, TestContext.Current.CancellationToken);
+        Assert.False(runTask.IsCompleted);
+
+        allowCallbackFinish.Set();
+        await Task.WhenAll(cancelTask, runTask);
+
+        Assert.NotNull(accessedWaitHandle);
+        Assert.False(debounce.IsCompleted);
+    }
 }

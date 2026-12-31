@@ -152,13 +152,34 @@ public class Debounce : IDisposable
     /// </summary>
     public void Cancel()
     {
+        Run? current;
+        TaskCompletionSource? cancelTcs = null;
+        lock (_syncLock)
+        {
+            current = _current;
+            if (current is not null && current.Cancellation.IsCompleted)
+            {
+                cancelTcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                current.Cancellation = cancelTcs.Task;
+            }
+        }
+
+        if (current is null)
+        {
+            return;
+        }
+
         try
         {
-            _current?.Source.Cancel();
+            current.Source.Cancel();
         }
         catch (ObjectDisposedException)
         {
             // The run finished between reading _current and calling Cancel.
+        }
+        finally
+        {
+            cancelTcs?.TrySetResult();
         }
     }
 
