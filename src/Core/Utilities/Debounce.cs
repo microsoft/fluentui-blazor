@@ -37,10 +37,15 @@ namespace Microsoft.FluentUI.AspNetCore.Components.Utilities;
 /// </example>
 public class Debounce : IDisposable
 {
-    private bool _isCompleted;
-    private CancellationTokenSource? _cancellationTokenSource;
-    private bool _disposedValue;
+#if NET9_0_OR_GREATER
+    private readonly Lock _syncLock = new();
+#else
+    private readonly object _syncLock = new();
+#endif
     private readonly TimeProvider _timeProvider;
+    private volatile Run? _current;
+    private volatile bool _isCompleted;
+    private bool _disposedValue;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="Debounce"/> class.
@@ -60,7 +65,8 @@ public class Debounce : IDisposable
     /// Ensures that a function is invoked only once within a specified interval, even if multiple invocations are requested.
     /// </summary>
     /// <remarks>
-    /// This implementation will swallow any exceptions that is thrown by the invoked task.
+    /// Cancellation requested through <paramref name="cancellationToken"/> is suppressed.
+    /// Other exceptions thrown by <paramref name="action"/> propagate to the caller.
     /// </remarks>
     /// <param name="milliseconds">The interval in milliseconds to wait before invoking the action.</param>
     /// <param name="action">The function that returns a Task to be invoked asynchronously.</param>
@@ -68,10 +74,7 @@ public class Debounce : IDisposable
     /// <returns>A Task representing the asynchronous operation with minimal delay.</returns>
     public Task RunAsync(int milliseconds, Func<Task> action, CancellationToken cancellationToken = default)
     {
-        return RunAsync(milliseconds, async ct =>
-        {
-            await action.Invoke();
-        }, cancellationToken);
+        return RunAsync(milliseconds, _ => action(), cancellationToken);
     }
 
     /// <summary>
@@ -79,7 +82,8 @@ public class Debounce : IDisposable
     /// Ensures that a function is invoked only once within a specified interval, even if multiple invocations are requested.
     /// </summary>
     /// <remarks>
-    /// This implementation will swallow any exceptions that is thrown by the invoked task.
+    /// Cancellation requested through the debounce token or <paramref name="cancellationToken"/> is suppressed.
+    /// Other exceptions thrown by <paramref name="action"/> propagate to the caller.
     /// </remarks>
     /// <param name="milliseconds">The interval in milliseconds to wait before invoking the action.</param>
     /// <param name="action">The function that returns a Task to be invoked asynchronously.</param>
@@ -87,46 +91,100 @@ public class Debounce : IDisposable
     /// <returns>A Task representing the asynchronous operation with minimal delay.</returns>
     public async Task RunAsync(int milliseconds, Func<CancellationToken, Task> action, CancellationToken cancellationToken = default)
     {
-        // Cancel the previous debounce task if it exists
-        _cancellationTokenSource?.CancelAsync();
-        _isCompleted = false;
-
-        // If the object has been disposed, do not proceed
-        if (_disposedValue)
+        Run run;
+        lock (_syncLock)
         {
-            return;
+            _isCompleted = false;
+            if (_disposedValue)
+            {
+                return;
+            }
+
+            run = new Run(cancellationToken);
+            if (_current is { } previous && previous.Cancellation.IsCompleted)
+            {
+                previous.Cancellation = previous.Source.CancelAsync();
+            }
+
+            _current = run;
         }
 
-        // Create a new cancellation token source linked with provided token
-        _cancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        cancellationToken = _cancellationTokenSource.Token;
-
-        await Task.Delay(TimeSpan.FromMilliseconds(milliseconds), _timeProvider, cancellationToken)
-            .ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
-
-        if (cancellationToken.IsCancellationRequested)
-        {
-            return;
-        }
-
+        using var source = run.Source;
+        var token = source.Token;
+        var completed = false;
         try
         {
-            await action.Invoke(cancellationToken);
-            _isCompleted = true;
+            await Task.Delay(TimeSpan.FromMilliseconds(milliseconds), _timeProvider, token)
+                .ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+
+            if (token.IsCancellationRequested)
+            {
+                return;
+            }
+
+            await action(token);
+            completed = true;
         }
-        catch (TaskCanceledException)
+        catch (OperationCanceledException ex) when (
+            (token.IsCancellationRequested && ex.CancellationToken == token) ||
+            (cancellationToken.IsCancellationRequested && ex.CancellationToken == cancellationToken))
         {
-            // If the task was canceled, ignore it
+            // Only suppress cancellation requested by this run or its parent.
+        }
+        finally
+        {
+            lock (_syncLock)
+            {
+                if (ReferenceEquals(_current, run))
+                {
+                    _isCompleted = completed && !token.IsCancellationRequested;
+                    _current = null;
+                }
+            }
+
+            // The superseded run waits for its own callbacks before disposing its source.
+            await run.Cancellation.ConfigureAwait(false);
         }
     }
 
     /// <summary>
     /// Cancel the current debounced task.
     /// </summary>
-    public void Cancel() => _cancellationTokenSource?.Cancel();
+    public void Cancel()
+    {
+        Run? current;
+        TaskCompletionSource? cancelTcs = null;
+        lock (_syncLock)
+        {
+            current = _current;
+            if (current is not null && current.Cancellation.IsCompleted)
+            {
+                cancelTcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                current.Cancellation = cancelTcs.Task;
+            }
+        }
+
+        if (current is null || cancelTcs is null)
+        {
+            return;
+        }
+
+        try
+        {
+            current.Source.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // The run finished between reading _current and calling Cancel.
+        }
+        finally
+        {
+            cancelTcs?.TrySetResult();
+        }
+    }
 
     /// <summary>
-    /// Gets a value indicating whether the action has been completed.
+    /// Gets a value indicating whether the latest action completed successfully without cancellation.
     /// </summary>
     public bool IsCompleted => _isCompleted;
 
@@ -136,14 +194,19 @@ public class Debounce : IDisposable
     /// <param name="disposing">true to release both managed and unmanaged resources; false to release only unmanaged resources.</param>
     protected virtual void Dispose(bool disposing)
     {
-        if (!_disposedValue)
+        lock (_syncLock)
         {
-            if (disposing)
+            if (_disposedValue)
             {
-                Cancel();
+                return;
             }
 
             _disposedValue = true;
+        }
+
+        if (disposing)
+        {
+            Cancel();
         }
     }
 
@@ -155,5 +218,11 @@ public class Debounce : IDisposable
         // Do not change this code. Put cleanup code in 'Dispose(bool disposing)' method
         Dispose(disposing: true);
         GC.SuppressFinalize(this);
+    }
+
+    private sealed class Run(CancellationToken parent)
+    {
+        public CancellationTokenSource Source { get; } = CancellationTokenSource.CreateLinkedTokenSource(parent);
+        public Task Cancellation { get; set; } = Task.CompletedTask;
     }
 }
