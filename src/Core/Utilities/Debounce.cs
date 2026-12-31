@@ -37,7 +37,11 @@ namespace Microsoft.FluentUI.AspNetCore.Components.Utilities;
 /// </example>
 public class Debounce : IDisposable
 {
+#if NET9_0_OR_GREATER
+    private readonly Lock _syncLock = new();
+#else
     private readonly object _syncLock = new();
+#endif
     private bool _isCompleted;
     private CancellationTokenSource? _cancellationTokenSource;
     private bool _disposedValue;
