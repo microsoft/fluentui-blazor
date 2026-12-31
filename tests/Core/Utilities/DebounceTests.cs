@@ -380,4 +380,38 @@ public class DebounceTests
 
         Assert.False(debounce.IsCompleted);
     }
+
+    [Fact]
+    public async Task Debounce_SupersededRun_ExecutesCancellationCallbacksOnceBeforeDisposing()
+    {
+        var timeProvider = new FakeTimeProvider();
+        var debounce = new Debounce(timeProvider);
+        var step1Started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var allowStep1Finish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var callbackCount = 0;
+
+        var t1 = debounce.RunAsync(10, async ct =>
+        {
+            ct.Register(() => Interlocked.Increment(ref callbackCount));
+            step1Started.SetResult();
+            await allowStep1Finish.Task;
+        }, TestContext.Current.CancellationToken);
+
+        timeProvider.Advance(TimeSpan.FromMilliseconds(10));
+        await step1Started.Task;
+
+        var t2 = debounce.RunAsync(50, () => Task.CompletedTask, TestContext.Current.CancellationToken);
+
+        allowStep1Finish.SetResult();
+        await t1;
+
+        Assert.Equal(1, Volatile.Read(ref callbackCount));
+        Assert.False(debounce.IsCompleted);
+
+        timeProvider.Advance(TimeSpan.FromMilliseconds(50));
+        await t2;
+
+        Assert.True(debounce.IsCompleted);
+        Assert.Equal(1, Volatile.Read(ref callbackCount));
+    }
 }
