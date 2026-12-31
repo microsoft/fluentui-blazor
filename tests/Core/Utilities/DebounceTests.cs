@@ -456,4 +456,97 @@ public class DebounceTests
         Assert.NotNull(accessedWaitHandle);
         Assert.False(debounce.IsCompleted);
     }
+
+    [Fact]
+    public async Task Debounce_SupersededRunAfterCancel_PreservesInFlightCancellationTask()
+    {
+        var timeProvider = new FakeTimeProvider();
+        var debounce = new Debounce(timeProvider);
+        var actionStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var callbackStarted = new ManualResetEventSlim(false);
+        var allowCallbackFinish = new ManualResetEventSlim(false);
+        var allowActionFinish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        WaitHandle? accessedWaitHandle = null;
+
+        var t1 = debounce.RunAsync(10, async ct =>
+        {
+            ct.Register(() =>
+            {
+                callbackStarted.Set();
+                allowCallbackFinish.Wait();
+                accessedWaitHandle = ct.WaitHandle;
+            });
+
+            actionStarted.SetResult();
+            await allowActionFinish.Task;
+        }, TestContext.Current.CancellationToken);
+
+        timeProvider.Advance(TimeSpan.FromMilliseconds(10));
+        await actionStarted.Task;
+
+        var cancelTask = Task.Run(debounce.Cancel, TestContext.Current.CancellationToken);
+        callbackStarted.Wait(TestContext.Current.CancellationToken);
+
+        // Supersede t1 while Cancel() is still blocked in t1's callback.
+        var t2 = debounce.RunAsync(50, () => Task.CompletedTask, TestContext.Current.CancellationToken);
+
+        allowActionFinish.SetResult();
+        await Task.Delay(20, TestContext.Current.CancellationToken);
+        Assert.False(t1.IsCompleted);
+
+        allowCallbackFinish.Set();
+        await Task.WhenAll(cancelTask, t1);
+
+        Assert.NotNull(accessedWaitHandle);
+
+        timeProvider.Advance(TimeSpan.FromMilliseconds(50));
+        await t2;
+
+        Assert.True(debounce.IsCompleted);
+    }
+
+    [Fact]
+    public async Task Debounce_ConcurrentCancelCalls_DoNotCompleteCancellationEarly()
+    {
+        var timeProvider = new FakeTimeProvider();
+        var debounce = new Debounce(timeProvider);
+        var actionStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var callbackStarted = new ManualResetEventSlim(false);
+        var allowCallbackFinish = new ManualResetEventSlim(false);
+        var allowActionFinish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        WaitHandle? accessedWaitHandle = null;
+
+        var runTask = debounce.RunAsync(10, async ct =>
+        {
+            ct.Register(() =>
+            {
+                callbackStarted.Set();
+                allowCallbackFinish.Wait();
+                accessedWaitHandle = ct.WaitHandle;
+            });
+
+            actionStarted.SetResult();
+            await allowActionFinish.Task;
+        }, TestContext.Current.CancellationToken);
+
+        timeProvider.Advance(TimeSpan.FromMilliseconds(10));
+        await actionStarted.Task;
+
+        var cancelTask1 = Task.Run(debounce.Cancel, TestContext.Current.CancellationToken);
+        callbackStarted.Wait(TestContext.Current.CancellationToken);
+
+        // Second concurrent Cancel() must not complete cancellation early while cancelTask1 is in its callback.
+        var cancelTask2 = Task.Run(debounce.Cancel, TestContext.Current.CancellationToken);
+        await cancelTask2;
+
+        allowActionFinish.SetResult();
+        await Task.Delay(20, TestContext.Current.CancellationToken);
+        Assert.False(runTask.IsCompleted);
+
+        allowCallbackFinish.Set();
+        await Task.WhenAll(cancelTask1, runTask);
+
+        Assert.NotNull(accessedWaitHandle);
+        Assert.False(debounce.IsCompleted);
+    }
 }

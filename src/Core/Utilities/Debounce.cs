@@ -101,7 +101,7 @@ public class Debounce : IDisposable
             }
 
             run = new Run(cancellationToken);
-            if (_current is { } previous)
+            if (_current is { } previous && previous.Cancellation.IsCompleted)
             {
                 previous.Cancellation = previous.Source.CancelAsync();
             }
@@ -164,7 +164,7 @@ public class Debounce : IDisposable
             }
         }
 
-        if (current is null)
+        if (current is null || cancelTcs is null)
         {
             return;
         }
