@@ -3,6 +3,7 @@
 // ------------------------------------------------------------------------
 
 using System.Globalization;
+using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Components;
 
 namespace Microsoft.FluentUI.AspNetCore.Components;
@@ -55,7 +56,7 @@ public class Emoji : EmojiInfo
     public virtual MarkupString ToMarkup(string? size = null)
     {
         var styleWidth = size ?? string.Create(CultureInfo.InvariantCulture, $"{(int)Size}px");
-        return new MarkupString(string.Create(CultureInfo.InvariantCulture, $"<svg viewBox=\"0 0 {(int)Size} {(int)Size}\" style=\"width: {styleWidth};\" aria-hidden=\"true\">{Content}</svg>"));
+        return new MarkupString(string.Create(CultureInfo.InvariantCulture, $"<svg viewBox=\"0 0 {(int)Size} {(int)Size}\" style=\"width: {HtmlEncoder.Default.Encode(styleWidth)};\" aria-hidden=\"true\">{Content}</svg>"));
     }
 
     /// <summary>
