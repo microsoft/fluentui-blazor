@@ -34,6 +34,7 @@ public class ToastOptionsTests
         Assert.Null(options.Title);
         Assert.Null(options.Message);
         Assert.Null(options.Subtitle);
+        Assert.Null(options.AnnouncementText);
         Assert.Null(options.PauseOnHover);
         Assert.Null(options.PauseOnWindowBlur);
         Assert.Null(options.AllowDismiss);
@@ -83,6 +84,7 @@ public class ToastOptionsTests
             Title = "Title",
             Message = "Message",
             Subtitle = "Subtitle",
+            AnnouncementText = "Announcement",
             PauseOnHover = true,
             PauseOnWindowBlur = true,
             AllowDismiss = true,
@@ -105,6 +107,7 @@ public class ToastOptionsTests
         Assert.Equal("Title", options.Title);
         Assert.Equal("Message", options.Message);
         Assert.Equal("Subtitle", options.Subtitle);
+        Assert.Equal("Announcement", options.AnnouncementText);
         Assert.True(options.PauseOnHover);
         Assert.True(options.PauseOnWindowBlur);
         Assert.True(options.AllowDismiss);
