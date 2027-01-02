@@ -3,6 +3,7 @@
 // ------------------------------------------------------------------------
 
 using System.Globalization;
+using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Components;
 using Microsoft.FluentUI.AspNetCore.Components.Extensions;
 using Microsoft.FluentUI.AspNetCore.Components.Utilities;
@@ -110,9 +111,9 @@ public class Icon : IconInfo
             var styleWidth = size ?? $"{sizeAsString}px";
             var styleColor = color ?? Color ?? DefaultColor;
             var styleBackgroundColor = backgroundColor ?? "var(--colorNeutralBackground1)";
-            var slotAttribute = string.IsNullOrEmpty(slotName) ? string.Empty : $" slot=\"{slotName}\"";
-            var roleAttribute = string.IsNullOrEmpty(role) ? string.Empty : $" role=\"{role}\"";
-            return new MarkupString($"<svg viewBox=\"0 0 {sizeAsString} {sizeAsString}\" width=\"{styleWidth}\" fill=\"{styleColor}\" style=\"background-color: {styleBackgroundColor}; width: {styleWidth};\" aria-hidden=\"true\" {slotAttribute}{roleAttribute}>{Content}</svg>");
+            var slotAttribute = string.IsNullOrEmpty(slotName) ? string.Empty : $" slot=\"{HtmlEncoder.Default.Encode(slotName)}\"";
+            var roleAttribute = string.IsNullOrEmpty(role) ? string.Empty : $" role=\"{HtmlEncoder.Default.Encode(role)}\"";
+            return new MarkupString($"<svg viewBox=\"0 0 {sizeAsString} {sizeAsString}\" width=\"{HtmlEncoder.Default.Encode(styleWidth)}\" fill=\"{HtmlEncoder.Default.Encode(styleColor)}\" style=\"background-color: {HtmlEncoder.Default.Encode(styleBackgroundColor)}; width: {HtmlEncoder.Default.Encode(styleWidth)};\" aria-hidden=\"true\" {slotAttribute}{roleAttribute}>{Content}</svg>");
         }
 
         if (string.IsNullOrEmpty(size) && string.IsNullOrEmpty(color))
