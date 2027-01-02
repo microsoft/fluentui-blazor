@@ -127,7 +127,7 @@ public class Icon : IconInfo
             .AddStyle("width", size, when: () => !string.IsNullOrEmpty(size))
             .Build();
 
-        return new MarkupString($"<div style=\"{attributes}\">{Content}</div>");
+        return new MarkupString($"<div style=\"{HtmlEncoder.Default.Encode(attributes)}\">{Content}</div>");
     }
 
     /// <summary>
