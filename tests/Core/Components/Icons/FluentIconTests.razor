@@ -10,6 +10,18 @@
     }
 
     [Fact]
+    public void Icon_ToMarkup_EncodesAttributeValues()
+    {
+        var payload = "red\"/><img src=x onerror=alert(1)>";
+        var byColor = new Icons.Samples.Info().WithColor(payload).ToMarkup().Value;
+        var bySize = new Icons.Samples.Info().ToMarkup(size: payload).Value;
+        Assert.DoesNotContain("<img", byColor);
+        Assert.DoesNotContain("<img", bySize);
+        Assert.Contains("&quot;", byColor);
+        Assert.Contains("&quot;", bySize);
+    }
+
+    [Fact]
     public void FluentIcon_Default()
     {
         // Arrange & Act
