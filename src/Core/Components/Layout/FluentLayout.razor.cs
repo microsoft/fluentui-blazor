@@ -224,15 +224,39 @@ public partial class FluentLayout : FluentComponentBase
     internal string ContentHeight => Areas.Find(i => i.Area == LayoutArea.Content)?.Height ?? DEFAULT_CONTENT_HEIGHT;
 
     /// <summary />
+    private static string EscapeCssIdentifier(string? id)
+    {
+        if (string.IsNullOrEmpty(id))
+        {
+            return string.Empty;
+        }
+
+        var builder = new System.Text.StringBuilder(id.Length);
+        foreach (var c in id)
+        {
+            if (char.IsLetterOrDigit(c) || c == '-' || c == '_')
+            {
+                builder.Append(c);
+            }
+            else
+            {
+                builder.Append('\');
+                builder.Append(c);
+            }
+        }
+
+        return builder.ToString();
+    }
+
     internal string GetContainerMobileStyles()
     {
         return CssBuilder.MinifyCss(@$"
-            #{Id}-container {{
+            #{EscapeCssIdentifier(Id)}-container {{
                 container-type: inline-size;
-                container-name: layout-{Id};
+                container-name: layout-{EscapeCssIdentifier(Id)};
             }}
 
-            @container layout-{Id} (max-width: {Convert.ToString(MobileBreakdownWidth, CultureInfo.InvariantCulture)}px) {{
+            @container layout-{EscapeCssIdentifier(Id)} (max-width: {Convert.ToString(MobileBreakdownWidth, CultureInfo.InvariantCulture)}px) {{
                 .fluent-layout {{
                     grid-template-areas: ""header"" ""content"" ""footer"";
                     grid-template-columns: 1fr;

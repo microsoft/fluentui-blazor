@@ -14,6 +14,15 @@
     }
 
     [Fact]
+    public void FluentLayout_Id_IsCssEscapedInMobileStyles()
+    {
+        var payload = "x</style><img src=x onerror=alert(1)>";
+        var cut = Render(@<FluentLayout Id="@payload"><FluentLayoutItem Area="LayoutArea.Content">Content</FluentLayoutItem></FluentLayout>);
+        Assert.DoesNotContain("</style><img", cut.Markup);
+        Assert.Contains("\\</style\\>", cut.Markup);
+    }
+
+    [Fact]
     public void FluentLayout_Default()
     {
         // Arrange && Act
